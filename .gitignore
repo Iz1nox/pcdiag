@@ -1,0 +1,5 @@
+# Cargo build output
+/target/
+
+# pcdiag portable-mode data (see PLAN.md section 3.5)
+pcdiag-data/
