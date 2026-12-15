@@ -1,7 +1,13 @@
 //! pcdiag engine: the `Check` trait, the runner, the result model,
 //! the fix registry and reports (PLAN.md section 3).
-//!
-//! M0: skeleton only. The model and the runner arrive in M1.
+
+pub mod id;
+pub mod model;
+pub mod text;
+
+pub use id::{CheckId, FixId, InvalidId};
+pub use model::{Category, CheckResult, Detail, Finding, Mode, Severity, Status};
+pub use text::Text;
 
 /// Program version, shared by both executables.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
