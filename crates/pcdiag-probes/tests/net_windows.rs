@@ -240,3 +240,49 @@ mod http {
         );
     }
 }
+
+mod dns {
+    use pcdiag_core::probe::{AdapterKind, DnsRecordType, NetProbe};
+    use pcdiag_probes::net::WindowsNet;
+
+    #[tokio::test]
+    async fn system_path_resolves_localhost_without_network() {
+        let answer = WindowsNet
+            .dns_query("localhost", DnsRecordType::A, None)
+            .await;
+        assert_eq!(answer, Ok(vec!["127.0.0.1".to_owned()]));
+    }
+
+    #[tokio::test]
+    async fn missing_name_is_empty() {
+        // .invalid never exists (RFC 6761).
+        let answer = WindowsNet
+            .dns_query("pcdiag-test.invalid", DnsRecordType::A, None)
+            .await;
+        assert_eq!(answer, Ok(vec![]));
+    }
+
+    /// Asks the first DNS server of a connected adapter directly, the way
+    /// `domain.dns_srv` will. Needs internet (NCSI name), like the CI runner.
+    #[tokio::test]
+    async fn explicit_server_answers() {
+        let adapters = WindowsNet.adapters().await.unwrap();
+        let Some(server) = adapters
+            .iter()
+            .filter(|a| a.up && a.kind != AdapterKind::Other && !a.gateways.is_empty())
+            .flat_map(|a| a.dns_servers.iter())
+            .find(|ip| ip.is_ipv4())
+        else {
+            eprintln!("no connected adapter with an IPv4 DNS server; skipped");
+            return;
+        };
+        let answer = WindowsNet
+            .dns_query("dns.msftncsi.com", DnsRecordType::A, Some(*server))
+            .await;
+        assert_eq!(
+            answer,
+            Ok(vec!["131.107.255.255".to_owned()]),
+            "via {server}"
+        );
+    }
+}

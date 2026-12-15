@@ -2,6 +2,8 @@
 //! traits defined in `pcdiag_core::probe` (PLAN.md section 3.1).
 
 mod blocking;
+#[cfg(windows)]
+mod dns;
 mod http;
 #[cfg(windows)]
 mod icmp;

@@ -16,6 +16,7 @@ tokio = { workspace = true, features = ["net", "io-util"] }
 workspace = true
 features = [
     "Win32_Foundation",
+    "Win32_NetworkManagement_Dns",
     "Win32_NetworkManagement_IpHelper",
     "Win32_NetworkManagement_Ndis",
     "Win32_NetworkManagement_NetManagement",

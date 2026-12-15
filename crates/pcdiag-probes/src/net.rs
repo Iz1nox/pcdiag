@@ -1,7 +1,7 @@
 //! `NetProbe` for Windows.
 //!
-//! Built step by step; methods not written yet answer `Unavailable` so a
-//! check using them ends with a clear error instead of a wrong result.
+//! Adapters, ping and DNS use the Windows API; TCP and HTTP use tokio
+//! sockets.
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
@@ -22,11 +22,15 @@ use windows::Win32::Networking::WinSock::{
 use windows::core::PWSTR;
 
 use crate::blocking::blocking;
+use crate::dns;
 use crate::http;
 use crate::icmp;
 use crate::tcp;
 
 const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
+/// The resolver gives up on its own after its retries (about 10 s with
+/// several servers); this caps how long a check waits for it.
+const DNS_TIMEOUT: Duration = Duration::from_secs(8);
 const PING_MARGIN: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Default)]
@@ -46,11 +50,12 @@ impl NetProbe for WindowsNet {
 
     async fn dns_query(
         &self,
-        _name: &str,
-        _record: DnsRecordType,
-        _server: Option<IpAddr>,
+        name: &str,
+        record: DnsRecordType,
+        server: Option<IpAddr>,
     ) -> ProbeResult<Vec<String>> {
-        Err(not_yet("dns_query"))
+        let name = name.to_owned();
+        blocking(DNS_TIMEOUT, move || dns::query(&name, record, server)).await
     }
 
     async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool> {
@@ -60,10 +65,6 @@ impl NetProbe for WindowsNet {
     async fn http_get(&self, url: &str, timeout: Duration) -> ProbeResult<HttpResponse> {
         http::get(url, timeout).await
     }
-}
-
-fn not_yet(what: &str) -> ProbeError {
-    ProbeError::Unavailable(format!("net.{what} is not implemented yet"))
 }
 
 /// All adapters except the loopback pseudo-interface, in system order.
