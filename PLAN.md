@@ -113,7 +113,9 @@ pub trait Check: Send + Sync {
 
 `#[async_trait]` zostaje, bo runner trzyma checki jako `Box<dyn Check>`, a natywne `async fn` w traitach nie są dyn-kompatybilne.
 
-`Ctx` daje dostęp do probe'ów przez **traity** (`WmiProbe`, `RegistryProbe`, `EventLogProbe`, `NetProbe`, `ProcessProbe`), żeby w testach podmienić je na mocki zasilane fixture'ami. To kluczowe: logika checków musi dać się testować bez Windowsa.
+`Ctx` daje dostęp do probe'ów przez **traity** (`WmiProbe`, `RegistryProbe`, `SystemProbe`, `NetProbe`, a od M2 `EventLogProbe` i `ProcessProbe`), żeby w testach podmienić je na mocki zasilane fixture'ami. To kluczowe: logika checków musi dać się testować bez Windowsa.
+
+Położenie: **traity w `pcdiag-core`** (bo `Ctx` je przechowuje; w `pcdiag-probes` dałyby zależność cykliczną), **implementacje Windows w `pcdiag-probes`**, **mock `MockMachine`** w `pcdiag-core` za cechą `test-support`. Mock odpowiada na wszystkie probe'y z jednego fixture'a JSON, zapisuje każde wywołanie (do testu trybu offline) i głośno zawodzi, gdy wywołanie nie ma wpisu w fixturze. Każdy pakiet wysyłany przez program idzie przez `NetProbe`.
 
 ### 3.2 Runner
 
