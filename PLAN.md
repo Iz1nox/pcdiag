@@ -99,11 +99,16 @@ pub struct Finding {
 pub trait Check: Send + Sync {
     fn id(&self) -> CheckId;
     fn title(&self) -> Text;               // "Kanał zabezpieczeń z domeną"
-    fn modes(&self) -> &[Mode];            // Home, ServiceDesk
-    fn requires_admin(&self) -> bool;
-    fn requires_domain(&self) -> bool;
+    fn category(&self) -> Category;        // potrzebne też dla wyników Skipped/Error, których check sam nie tworzy
+    fn modes(&self) -> &'static [Mode];    // HOME_AND_DESK (sekcja 4) albo DESK_ONLY (sekcja 5)
+    fn requires_admin(&self) -> bool { false }
+    fn requires_domain(&self) -> bool { false }
     async fn run(&self, ctx: &Ctx) -> CheckResult;
 }
+// Ctx { env: Environment { is_admin, domain: Option<String>, offline }, ...probe'y }
+// Registry: unikalne ID, for_mode(), select(mode, --only): pełne ID albo pierwszy segment ("gpo"),
+//           nieznany selektor = błąd (literówki nie znikają po cichu).
+// gate(check, env): Skipped przed startem; brak domeny ma pierwszeństwo przed brakiem admina.
 ```
 
 `#[async_trait]` zostaje, bo runner trzyma checki jako `Box<dyn Check>`, a natywne `async fn` w traitach nie są dyn-kompatybilne.
