@@ -4,6 +4,7 @@ use async_trait::async_trait;
 
 use crate::id::CheckId;
 use crate::model::{Category, CheckResult, Mode};
+use crate::probe::Probes;
 use crate::text::Text;
 
 /// Modes for a check from section 4: home checks run in both modes,
@@ -34,11 +35,12 @@ impl Environment {
 
 /// Everything a check gets when it runs.
 ///
-/// Access to the system goes only through probe traits stored here (added
-/// in the next step), so checks can be tested with mocks fed by fixtures.
-#[derive(Debug, Clone, Default)]
+/// Access to the system goes only through the probe traits in `probes`,
+/// so checks can be tested with mocks fed by fixtures.
+#[derive(Clone)]
 pub struct Ctx {
     pub env: Environment,
+    pub probes: Probes,
 }
 
 /// One diagnostic check. One implementation per file (PLAN.md section 2,

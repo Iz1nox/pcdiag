@@ -1,0 +1,575 @@
+//! Mock machine for tests: answers every probe from a JSON fixture and
+//! records each call (feature `test-support`).
+//!
+//! A call with no matching fixture entry fails loudly with
+//! `ProbeError::Other("mock: no fixture for ...")`, so a test never passes
+//! because of data that silently was not there.
+//!
+//! Fixture format (every section is optional):
+//!
+//! ```json
+//! {
+//!   "system": { "computer_name": "PC-DOM-01", "elevated": false,
+//!               "join": {"status": "workgroup", "name": "WORKGROUP"},
+//!               "domain_dns_name": null, "computer_object_dn": null },
+//!   "wmi": [ { "namespace": "root\\cimv2",
+//!              "query": "SELECT * FROM Win32_LogicalDisk",
+//!              "rows": [ {"DeviceID": "C:", "Size": "128034676736"} ] } ],
+//!   "registry": [ { "hive": "HKLM", "path": "SOFTWARE\\X",
+//!                   "values": {"Name": {"dword": 1}}, "subkeys": ["A"] } ],
+//!   "net": { "adapters": [], "ping": [], "dns": [], "tcp": [], "http": [] }
+//! }
+//! ```
+
+use std::collections::BTreeMap;
+use std::net::IpAddr;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use async_trait::async_trait;
+use serde::Deserialize;
+
+use crate::probe::{
+    Adapter, DnsRecordType, Hive, HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult,
+    Probes, RegValue, RegistryProbe, SystemProbe, WmiProbe, WmiRow,
+};
+
+/// Answer or error, as written in a fixture.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+enum Answer<T> {
+    Error { error: ProbeError },
+    Value(T),
+}
+
+impl<T: Clone> Answer<T> {
+    fn get(&self) -> ProbeResult<T> {
+        match self {
+            Self::Value(v) => Ok(v.clone()),
+            Self::Error { error } => Err(error.clone()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SystemFixture {
+    computer_name: Option<String>,
+    elevated: Option<bool>,
+    join: Option<JoinStatus>,
+    /// `null` in JSON = "not in a domain"; missing = no fixture.
+    #[serde(default, deserialize_with = "present")]
+    domain_dns_name: Option<Option<String>>,
+    #[serde(default, deserialize_with = "present")]
+    computer_object_dn: Option<Option<String>>,
+}
+
+/// Distinguishes a field set to `null` (`Some(None)`) from a missing one.
+fn present<'de, D, T>(de: D) -> Result<Option<Option<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(de).map(Some)
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct WmiEntry {
+    namespace: String,
+    query: String,
+    #[serde(flatten)]
+    answer: WmiAnswer,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum WmiAnswer {
+    Rows(Vec<WmiRow>),
+    Error(ProbeError),
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RegKey {
+    hive: Hive,
+    path: String,
+    #[serde(default)]
+    values: BTreeMap<String, RegValue>,
+    #[serde(default)]
+    subkeys: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NetFixture {
+    adapters: Option<Vec<Adapter>>,
+    #[serde(default)]
+    ping: Vec<PingEntry>,
+    #[serde(default)]
+    dns: Vec<DnsEntry>,
+    #[serde(default)]
+    tcp: Vec<TcpEntry>,
+    #[serde(default)]
+    http: Vec<HttpEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PingEntry {
+    addr: IpAddr,
+    /// `null` = no reply.
+    reply_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct DnsEntry {
+    name: String,
+    #[serde(rename = "type")]
+    record: DnsRecordType,
+    #[serde(default)]
+    server: Option<IpAddr>,
+    #[serde(flatten)]
+    answer: Answer<DnsAnswers>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct DnsAnswers {
+    answers: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TcpEntry {
+    addr: IpAddr,
+    port: u16,
+    open: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct HttpEntry {
+    url: String,
+    #[serde(flatten)]
+    answer: Answer<HttpResponse>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Fixture {
+    #[serde(default)]
+    system: SystemFixture,
+    #[serde(default)]
+    wmi: Vec<WmiEntry>,
+    #[serde(default)]
+    registry: Vec<RegKey>,
+    #[serde(default)]
+    net: NetFixture,
+}
+
+/// A fake computer described by a fixture.
+#[derive(Debug, Default)]
+pub struct MockMachine {
+    fixture: Fixture,
+    calls: Mutex<Vec<String>>,
+}
+
+impl MockMachine {
+    /// Builds a machine from fixture JSON.
+    ///
+    /// # Errors
+    /// Malformed fixture (unknown fields are rejected, to catch typos).
+    pub fn from_json(json: &str) -> Result<Arc<Self>, serde_json::Error> {
+        Ok(Arc::new(Self {
+            fixture: serde_json::from_str(json)?,
+            calls: Mutex::new(Vec::new()),
+        }))
+    }
+
+    /// A machine with no data at all: every probe call fails.
+    #[must_use]
+    pub fn empty() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    /// The machine as the probe set a `Ctx` needs.
+    #[must_use]
+    pub fn probes(self: &Arc<Self>) -> Probes {
+        Probes {
+            wmi: self.clone(),
+            registry: self.clone(),
+            net: self.clone(),
+            system: self.clone(),
+        }
+    }
+
+    /// Every probe call so far, e.g. `net.http_get http://...`.
+    #[must_use]
+    pub fn calls(&self) -> Vec<String> {
+        self.calls
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn record(&self, call: String) {
+        self.calls
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(call);
+    }
+}
+
+fn missing<T>(what: &str) -> ProbeResult<T> {
+    Err(ProbeError::Other(format!("mock: no fixture for {what}")))
+}
+
+fn fixture_value<T: Clone>(value: Option<&T>, what: &str) -> ProbeResult<T> {
+    value.cloned().map_or_else(|| missing(what), Ok)
+}
+
+/// WQL and namespaces are case-insensitive; whitespace is not significant.
+fn normalize(s: &str) -> String {
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+#[async_trait]
+impl WmiProbe for MockMachine {
+    async fn query(&self, namespace: &str, wql: &str) -> ProbeResult<Vec<WmiRow>> {
+        self.record(format!("wmi.query {namespace} {wql}"));
+        let (ns, q) = (normalize(namespace), normalize(wql));
+        let entry = self
+            .fixture
+            .wmi
+            .iter()
+            .find(|e| normalize(&e.namespace) == ns && normalize(&e.query) == q);
+        match entry.map(|e| &e.answer) {
+            Some(WmiAnswer::Rows(rows)) => Ok(rows.clone()),
+            Some(WmiAnswer::Error(err)) => Err(err.clone()),
+            None => missing(&format!("WMI {namespace}: {wql}")),
+        }
+    }
+}
+
+impl MockMachine {
+    fn reg_key(&self, hive: Hive, path: &str) -> Option<&RegKey> {
+        let path = path.trim_matches('\\').to_lowercase();
+        self.fixture
+            .registry
+            .iter()
+            .find(|k| k.hive == hive && k.path.trim_matches('\\').to_lowercase() == path)
+    }
+}
+
+#[async_trait]
+impl RegistryProbe for MockMachine {
+    async fn value(&self, hive: Hive, path: &str, name: &str) -> ProbeResult<Option<RegValue>> {
+        self.record(format!("registry.value {hive:?}\\{path} {name}"));
+        Ok(self.reg_key(hive, path).and_then(|k| {
+            k.values
+                .iter()
+                .find(|(n, _)| n.eq_ignore_ascii_case(name))
+                .map(|(_, v)| v.clone())
+        }))
+    }
+
+    async fn subkeys(&self, hive: Hive, path: &str) -> ProbeResult<Vec<String>> {
+        self.record(format!("registry.subkeys {hive:?}\\{path}"));
+        Ok(self
+            .reg_key(hive, path)
+            .map(|k| k.subkeys.clone())
+            .unwrap_or_default())
+    }
+
+    async fn key_exists(&self, hive: Hive, path: &str) -> ProbeResult<bool> {
+        self.record(format!("registry.key_exists {hive:?}\\{path}"));
+        Ok(self.reg_key(hive, path).is_some())
+    }
+}
+
+#[async_trait]
+impl SystemProbe for MockMachine {
+    async fn computer_name(&self) -> ProbeResult<String> {
+        self.record("system.computer_name".into());
+        fixture_value(self.fixture.system.computer_name.as_ref(), "computer_name")
+    }
+
+    async fn is_elevated(&self) -> ProbeResult<bool> {
+        self.record("system.is_elevated".into());
+        fixture_value(self.fixture.system.elevated.as_ref(), "elevated")
+    }
+
+    async fn join_status(&self) -> ProbeResult<JoinStatus> {
+        self.record("system.join_status".into());
+        fixture_value(self.fixture.system.join.as_ref(), "join")
+    }
+
+    async fn domain_dns_name(&self) -> ProbeResult<Option<String>> {
+        self.record("system.domain_dns_name".into());
+        fixture_value(
+            self.fixture.system.domain_dns_name.as_ref(),
+            "domain_dns_name",
+        )
+    }
+
+    async fn computer_object_dn(&self) -> ProbeResult<Option<String>> {
+        self.record("system.computer_object_dn".into());
+        fixture_value(
+            self.fixture.system.computer_object_dn.as_ref(),
+            "computer_object_dn",
+        )
+    }
+}
+
+#[async_trait]
+impl NetProbe for MockMachine {
+    async fn adapters(&self) -> ProbeResult<Vec<Adapter>> {
+        self.record("net.adapters".into());
+        fixture_value(self.fixture.net.adapters.as_ref(), "net.adapters")
+    }
+
+    async fn ping(&self, addr: IpAddr, _timeout: Duration) -> ProbeResult<Option<Duration>> {
+        self.record(format!("net.ping {addr}"));
+        match self.fixture.net.ping.iter().find(|p| p.addr == addr) {
+            Some(p) => Ok(p.reply_ms.map(Duration::from_millis)),
+            None => missing(&format!("ping {addr}")),
+        }
+    }
+
+    async fn dns_query(
+        &self,
+        name: &str,
+        record: DnsRecordType,
+        server: Option<IpAddr>,
+    ) -> ProbeResult<Vec<String>> {
+        let via = server.map_or_else(|| "system".to_owned(), |s| s.to_string());
+        self.record(format!("net.dns_query {name} {record:?} via {via}"));
+        let entry = self.fixture.net.dns.iter().find(|d| {
+            d.name.eq_ignore_ascii_case(name) && d.record == record && d.server == server
+        });
+        match entry {
+            Some(d) => d.answer.get().map(|a| a.answers),
+            None => missing(&format!("DNS {name} {record:?} via {via}")),
+        }
+    }
+
+    async fn tcp_connect(&self, addr: IpAddr, port: u16, _timeout: Duration) -> ProbeResult<bool> {
+        self.record(format!("net.tcp_connect {addr}:{port}"));
+        match self
+            .fixture
+            .net
+            .tcp
+            .iter()
+            .find(|t| t.addr == addr && t.port == port)
+        {
+            Some(t) => Ok(t.open),
+            None => missing(&format!("TCP {addr}:{port}")),
+        }
+    }
+
+    async fn http_get(&self, url: &str, _timeout: Duration) -> ProbeResult<HttpResponse> {
+        self.record(format!("net.http_get {url}"));
+        match self.fixture.net.http.iter().find(|h| h.url == url) {
+            Some(h) => h.answer.get(),
+            None => missing(&format!("HTTP GET {url}")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FIXTURE: &str = r#"{
+        "system": {
+            "computer_name": "PC-DOM-01",
+            "elevated": false,
+            "join": {"status": "workgroup", "name": "WORKGROUP"},
+            "domain_dns_name": null
+        },
+        "wmi": [
+            {"namespace": "root\\cimv2",
+             "query": "SELECT DeviceID, Size FROM Win32_LogicalDisk",
+             "rows": [{"DeviceID": "C:", "Size": "128034676736"}]},
+            {"namespace": "root\\Microsoft\\Windows\\Storage",
+             "query": "SELECT * FROM MSFT_PhysicalDisk",
+             "error": {"kind": "access_denied"}}
+        ],
+        "registry": [
+            {"hive": "HKLM",
+             "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+             "values": {"DisplayVersion": {"sz": "24H2"}, "UBR": {"dword": 2605}},
+             "subkeys": ["Winlogon"]}
+        ],
+        "net": {
+            "adapters": [{"name": "Wi-Fi", "description": "Intel Wi-Fi", "kind": "wifi",
+                          "up": true, "addresses": ["192.0.2.10"],
+                          "gateways": ["192.0.2.1"], "dns_servers": ["192.0.2.1"]}],
+            "ping": [{"addr": "192.0.2.1", "reply_ms": 3},
+                     {"addr": "192.0.2.99", "reply_ms": null}],
+            "dns": [{"name": "dns.msftncsi.com", "type": "A",
+                     "answers": ["131.107.255.255"]},
+                    {"name": "_ldap._tcp.dc._msdcs.firma.local", "type": "Srv",
+                     "server": "192.0.2.1", "error": {"kind": "timeout"}}],
+            "tcp": [{"addr": "192.0.2.1", "port": 53, "open": true}],
+            "http": [{"url": "http://www.msftconnecttest.com/connecttest.txt",
+                      "status": 200, "body": "Microsoft Connect Test"}]
+        }
+    }"#;
+
+    fn machine() -> Arc<MockMachine> {
+        MockMachine::from_json(FIXTURE).unwrap()
+    }
+
+    #[tokio::test]
+    async fn wmi_matches_regardless_of_case_and_spacing() {
+        let m = machine();
+        let rows = m
+            .query(
+                "ROOT\\CIMV2",
+                "select  DeviceID,\n Size from win32_logicaldisk",
+            )
+            .await
+            .unwrap();
+        assert_eq!(rows[0]["Size"].as_u64(), Some(128_034_676_736));
+
+        let err = m
+            .query(
+                "root\\Microsoft\\Windows\\Storage",
+                "SELECT * FROM MSFT_PhysicalDisk",
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(err, ProbeError::AccessDenied);
+    }
+
+    #[tokio::test]
+    async fn missing_fixture_fails_loudly() {
+        let err = machine()
+            .query("root\\cimv2", "SELECT * FROM Win32_BIOS")
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&err, ProbeError::Other(m) if m.contains("no fixture") && m.contains("Win32_BIOS")),
+            "{err}"
+        );
+        assert!(MockMachine::empty().computer_name().await.is_err());
+    }
+
+    #[tokio::test]
+    async fn registry_is_case_insensitive_and_absent_means_none() {
+        let m = machine();
+        let path = "software\\microsoft\\windows nt\\currentversion";
+        let v = m
+            .value(Hive::LocalMachine, path, "displayversion")
+            .await
+            .unwrap();
+        assert_eq!(v.unwrap().as_str(), Some("24H2"));
+        assert_eq!(
+            m.value(Hive::LocalMachine, path, "UBR")
+                .await
+                .unwrap()
+                .unwrap()
+                .as_u64(),
+            Some(2605)
+        );
+        assert_eq!(
+            m.value(Hive::LocalMachine, path, "Nope").await.unwrap(),
+            None
+        );
+        assert_eq!(m.value(Hive::CurrentUser, path, "UBR").await.unwrap(), None);
+        assert!(m.key_exists(Hive::LocalMachine, path).await.unwrap());
+        assert_eq!(
+            m.subkeys(Hive::LocalMachine, path).await.unwrap(),
+            ["Winlogon"]
+        );
+        assert!(
+            m.subkeys(Hive::LocalMachine, "SOFTWARE\\Nope")
+                .await
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[tokio::test]
+    async fn null_domain_differs_from_missing_fixture() {
+        let m = machine();
+        assert_eq!(m.domain_dns_name().await.unwrap(), None);
+        assert!(m.computer_object_dn().await.is_err());
+        assert_eq!(
+            m.join_status().await.unwrap(),
+            JoinStatus::Workgroup("WORKGROUP".into())
+        );
+    }
+
+    #[tokio::test]
+    async fn network_answers_and_errors_come_from_the_fixture() {
+        let m = machine();
+        let gw: IpAddr = "192.0.2.1".parse().unwrap();
+        let t = Duration::from_secs(1);
+        assert_eq!(m.adapters().await.unwrap()[0].gateways, [gw]);
+        assert_eq!(m.ping(gw, t).await.unwrap(), Some(Duration::from_millis(3)));
+        assert_eq!(
+            m.ping("192.0.2.99".parse().unwrap(), t).await.unwrap(),
+            None
+        );
+        assert_eq!(
+            m.dns_query("DNS.MSFTNCSI.COM", DnsRecordType::A, None)
+                .await
+                .unwrap(),
+            ["131.107.255.255"]
+        );
+        assert_eq!(
+            m.dns_query(
+                "_ldap._tcp.dc._msdcs.firma.local",
+                DnsRecordType::Srv,
+                Some(gw)
+            )
+            .await
+            .unwrap_err(),
+            ProbeError::Timeout
+        );
+        // Same name through the system resolver is a different fixture entry.
+        assert!(
+            m.dns_query("_ldap._tcp.dc._msdcs.firma.local", DnsRecordType::Srv, None)
+                .await
+                .is_err()
+        );
+        assert!(m.tcp_connect(gw, 53, t).await.unwrap());
+        let http = m
+            .http_get("http://www.msftconnecttest.com/connecttest.txt", t)
+            .await
+            .unwrap();
+        assert_eq!(
+            (http.status, http.body.as_str()),
+            (200, "Microsoft Connect Test")
+        );
+    }
+
+    #[tokio::test]
+    async fn calls_are_recorded_in_order() {
+        let m = machine();
+        let probes = m.probes();
+        let _ = probes.system.computer_name().await;
+        let _ = probes
+            .net
+            .http_get("http://example.invalid/", Duration::from_secs(1))
+            .await;
+        assert_eq!(
+            m.calls(),
+            [
+                "system.computer_name",
+                "net.http_get http://example.invalid/"
+            ]
+        );
+    }
+
+    #[test]
+    fn typo_in_fixture_is_rejected() {
+        let err = MockMachine::from_json(r#"{"sytem": {}}"#).unwrap_err();
+        assert!(err.to_string().contains("sytem"), "{err}");
+        let err = MockMachine::from_json(r#"{"system": {"elevatd": true}}"#).unwrap_err();
+        assert!(err.to_string().contains("elevatd"), "{err}");
+    }
+}

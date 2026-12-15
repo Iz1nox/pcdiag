@@ -7,9 +7,15 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
+[features]
+# Mock machine fed from JSON fixtures, for tests of other crates.
+test-support = ["dep:serde_json"]
+
 [dependencies]
 async-trait.workspace = true
 serde.workspace = true
+serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
+tokio.workspace = true
 serde_json.workspace = true

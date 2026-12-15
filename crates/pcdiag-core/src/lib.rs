@@ -3,13 +3,17 @@
 
 pub mod check;
 pub mod id;
+#[cfg(any(test, feature = "test-support"))]
+pub mod mock;
 pub mod model;
+pub mod probe;
 pub mod registry;
 pub mod text;
 
 pub use check::{Check, Ctx, DESK_ONLY, Environment, HOME_AND_DESK};
 pub use id::{CheckId, FixId, InvalidId};
 pub use model::{Category, CheckResult, Detail, Finding, Mode, Severity, Status};
+pub use probe::{ProbeError, ProbeResult, Probes};
 pub use registry::{DuplicateCheck, Registry, UnknownSelector, gate};
 pub use text::Text;
 
