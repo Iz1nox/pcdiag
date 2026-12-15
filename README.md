@@ -52,7 +52,7 @@ pcdiag nie wysyła żadnych danych o komputerze ani użytkowniku. Nie sprawdza a
 |---|---|---|---|
 | brama domyślna | ICMP (ping) | czy sieć lokalna działa | `net.basics` |
 | serwery DNS skonfigurowane na kartach | DNS | czy rozwiązywanie nazw działa | `net.basics`, `domain.dns_srv` |
-| `www.msftconnecttest.com` (`/connecttest.txt`) | HTTP | dostęp do internetu, wykrycie portalu logowania; ten sam adres, którego używa sam Windows (NCSI) | `net.basics` |
+| `www.msftconnecttest.com` (`/connecttest.txt`) | HTTP, bezpośrednio (bez proxy) | dostęp do internetu, wykrycie portalu logowania; ten sam adres, którego używa sam Windows (NCSI) | `net.basics` |
 | `dns.msftncsi.com` | DNS | jak wyżej | `net.basics` |
 | kontrolery domeny | DNS, LDAP, Kerberos, SMB, NTP, TCP (porty 53, 88, 135, 389, 445, 464, 3268) | testy domenowe | checki `domain.*`, `gpo.*` |
 | serwery z zasad (WSUS, udziały, drukarki, proxy) | zależnie od usługi | czy odpowiadają | `updates.wsus`, `drives.mapped`, `printers.gpo`, `net.proxy` |
