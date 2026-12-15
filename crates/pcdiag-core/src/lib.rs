@@ -1,12 +1,16 @@
 //! pcdiag engine: the `Check` trait, the runner, the result model,
 //! the fix registry and reports (PLAN.md section 3).
 
+pub mod check;
 pub mod id;
 pub mod model;
+pub mod registry;
 pub mod text;
 
+pub use check::{Check, Ctx, DESK_ONLY, Environment, HOME_AND_DESK};
 pub use id::{CheckId, FixId, InvalidId};
 pub use model::{Category, CheckResult, Detail, Finding, Mode, Severity, Status};
+pub use registry::{DuplicateCheck, Registry, UnknownSelector, gate};
 pub use text::Text;
 
 /// Program version, shared by both executables.
