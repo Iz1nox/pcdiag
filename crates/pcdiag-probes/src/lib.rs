@@ -5,3 +5,6 @@ pub mod pool;
 
 #[cfg(windows)]
 pub mod wmi;
+
+#[cfg(windows)]
+pub mod system;

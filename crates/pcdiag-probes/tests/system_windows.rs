@@ -1,0 +1,72 @@
+//! Integration tests for `WindowsSystem`, cross-checked against other
+//! sources: the COMPUTERNAME variable and WMI `Win32_ComputerSystem`.
+//! They pass on a workgroup PC (developer, CI runner) and in the AD lab.
+
+#![cfg(windows)]
+
+use pcdiag_core::probe::{JoinStatus, SystemProbe, WmiProbe};
+use pcdiag_probes::system::WindowsSystem;
+use pcdiag_probes::wmi::WindowsWmi;
+
+#[tokio::test]
+async fn computer_name_matches_environment() {
+    let name = WindowsSystem.computer_name().await.unwrap();
+    let env = std::env::var("COMPUTERNAME").unwrap();
+    assert!(name.eq_ignore_ascii_case(&env), "{name} vs {env}");
+}
+
+#[tokio::test]
+async fn elevation_agrees_with_whoami() {
+    // whoami inherits our token. An elevated token has the High (or
+    // System) mandatory label; a filtered admin or plain user has Medium.
+    let out = std::process::Command::new("whoami")
+        .arg("/groups")
+        .output()
+        .unwrap();
+    let groups = String::from_utf8_lossy(&out.stdout);
+    let high = groups.contains("S-1-16-12288") || groups.contains("S-1-16-16384");
+    assert_eq!(WindowsSystem.is_elevated().await.unwrap(), high);
+}
+
+#[tokio::test]
+async fn membership_agrees_with_wmi() {
+    let rows = WindowsWmi::default()
+        .query(
+            r"root\cimv2",
+            "SELECT PartOfDomain, Domain, Workgroup FROM Win32_ComputerSystem",
+        )
+        .await
+        .unwrap();
+    let cs = &rows[0];
+    let in_domain = cs["PartOfDomain"].as_bool().unwrap();
+
+    let join = WindowsSystem.join_status().await.unwrap();
+    let dns = WindowsSystem.domain_dns_name().await.unwrap();
+    let dn = WindowsSystem.computer_object_dn().await;
+
+    if in_domain {
+        // WMI Domain is the DNS name of the domain.
+        let wmi_domain = cs["Domain"].as_str().unwrap();
+        assert!(matches!(join, JoinStatus::Domain(_)), "{join:?}");
+        assert!(
+            dns.as_deref().unwrap().eq_ignore_ascii_case(wmi_domain),
+            "{dns:?}"
+        );
+        // The DN needs a domain controller; when one answers, the DN names
+        // this computer.
+        if let Ok(Some(dn)) = &dn {
+            assert!(dn.to_uppercase().starts_with("CN="), "{dn}");
+        }
+    } else {
+        let JoinStatus::Workgroup(group) = &join else {
+            panic!("WMI says not in a domain, probe says {join:?}");
+        };
+        let wmi_group = cs["Workgroup"].as_str().unwrap();
+        assert!(
+            group.eq_ignore_ascii_case(wmi_group),
+            "{group} vs {wmi_group}"
+        );
+        assert_eq!(dns, None);
+        assert_eq!(dn, Ok(None));
+    }
+}

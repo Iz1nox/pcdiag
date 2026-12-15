@@ -1,0 +1,255 @@
+//! `SystemProbe` for Windows: computer name, elevation and domain
+//! membership from local APIs (no WMI, no network except the AD lookup in
+//! `computer_object_dn`).
+
+use std::time::Duration;
+
+use async_trait::async_trait;
+use pcdiag_core::probe::{JoinStatus, SystemProbe};
+use pcdiag_core::{ProbeError, ProbeResult};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_MORE_DATA,
+    ERROR_NO_SUCH_DOMAIN, GetLastError, HANDLE, WIN32_ERROR,
+};
+use windows::Win32::NetworkManagement::NetManagement::{
+    NETSETUP_JOIN_STATUS, NetApiBufferFree, NetGetJoinInformation, NetSetupDomainName,
+    NetSetupUnjoined, NetSetupWorkgroupName,
+};
+use windows::Win32::Networking::ActiveDirectory::{
+    DSROLE_PRIMARY_DOMAIN_INFO_BASIC, DsRoleFreeMemory, DsRoleGetPrimaryDomainInformation,
+    DsRolePrimaryDomainInfoBasic,
+};
+use windows::Win32::Security::Authentication::Identity::{
+    GetComputerObjectNameW, NameFullyQualifiedDN,
+};
+use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
+use windows::Win32::System::SystemInformation::{ComputerNameNetBIOS, GetComputerNameExW};
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+use windows::core::{PCWSTR, PWSTR};
+
+/// Local calls answer in microseconds; this only guards against a hung
+/// LSA. The AD lookup talks to a domain controller and gets longer.
+const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
+const AD_TIMEOUT: Duration = Duration::from_secs(8);
+
+/// Machine roles of `DSROLE_MACHINE_ROLE` that mean "in a domain":
+/// member workstation, member server, backup and primary DC.
+const DOMAIN_ROLES: [i32; 4] = [1, 3, 4, 5];
+
+#[derive(Debug, Default)]
+pub struct WindowsSystem;
+
+#[async_trait]
+impl SystemProbe for WindowsSystem {
+    async fn computer_name(&self) -> ProbeResult<String> {
+        blocking(LOCAL_TIMEOUT, computer_name).await
+    }
+
+    async fn is_elevated(&self) -> ProbeResult<bool> {
+        blocking(LOCAL_TIMEOUT, is_elevated).await
+    }
+
+    async fn join_status(&self) -> ProbeResult<JoinStatus> {
+        blocking(LOCAL_TIMEOUT, join_status).await
+    }
+
+    async fn domain_dns_name(&self) -> ProbeResult<Option<String>> {
+        blocking(LOCAL_TIMEOUT, domain_dns_name).await
+    }
+
+    async fn computer_object_dn(&self) -> ProbeResult<Option<String>> {
+        // Outside a domain there is no object to look up (and the call
+        // would only fail with a less clear error).
+        if self.domain_dns_name().await?.is_none() {
+            return Ok(None);
+        }
+        blocking(AD_TIMEOUT, computer_object_dn).await.map(Some)
+    }
+}
+
+/// Runs a blocking call on tokio's blocking pool with a time limit. A call
+/// that never returns keeps its thread, but the caller gets `Timeout`.
+async fn blocking<T, F>(timeout: Duration, f: F) -> ProbeResult<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> ProbeResult<T> + Send + 'static,
+{
+    match tokio::time::timeout(timeout, tokio::task::spawn_blocking(f)).await {
+        Ok(Ok(result)) => result,
+        Ok(Err(join)) => Err(ProbeError::Other(format!("system probe failed: {join}"))),
+        Err(_) => Err(ProbeError::Timeout),
+    }
+}
+
+fn computer_name() -> ProbeResult<String> {
+    let mut buffer = [0u16; 64];
+    let mut len = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    // SAFETY: buffer and its length match.
+    unsafe {
+        GetComputerNameExW(
+            ComputerNameNetBIOS,
+            Some(PWSTR(buffer.as_mut_ptr())),
+            &mut len,
+        )
+    }
+    .map_err(|e| {
+        win32_error(
+            WIN32_ERROR::from_error(&e).unwrap_or_default(),
+            "GetComputerNameExW",
+        )
+    })?;
+    Ok(String::from_utf16_lossy(&buffer[..len as usize]))
+}
+
+fn is_elevated() -> ProbeResult<bool> {
+    let mut token = HANDLE::default();
+    // SAFETY: pseudo-handle of this process; token closed below.
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.map_err(|e| {
+        win32_error(
+            WIN32_ERROR::from_error(&e).unwrap_or_default(),
+            "OpenProcessToken",
+        )
+    })?;
+    let mut elevation = TOKEN_ELEVATION::default();
+    let mut returned = 0u32;
+    // SAFETY: output buffer is a TOKEN_ELEVATION of the given size.
+    let result = unsafe {
+        GetTokenInformation(
+            token,
+            TokenElevation,
+            Some((&raw mut elevation).cast()),
+            u32::try_from(size_of::<TOKEN_ELEVATION>()).unwrap_or(0),
+            &mut returned,
+        )
+    };
+    // SAFETY: token was opened above.
+    unsafe {
+        let _ = CloseHandle(token);
+    }
+    result.map_err(|e| {
+        win32_error(
+            WIN32_ERROR::from_error(&e).unwrap_or_default(),
+            "GetTokenInformation",
+        )
+    })?;
+    Ok(elevation.TokenIsElevated != 0)
+}
+
+fn join_status() -> ProbeResult<JoinStatus> {
+    let mut name = PWSTR::null();
+    let mut status = NETSETUP_JOIN_STATUS::default();
+    // SAFETY: local query; the buffer is freed below.
+    let code = unsafe { NetGetJoinInformation(PCWSTR::null(), &mut name, &mut status) };
+    if code != 0 {
+        return Err(win32_error(WIN32_ERROR(code), "NetGetJoinInformation"));
+    }
+    // SAFETY: on success `name` is a valid NUL-terminated string or null.
+    let text = unsafe { pwstr_to_string(name) };
+    // SAFETY: buffer allocated by NetGetJoinInformation.
+    unsafe {
+        let _ = NetApiBufferFree(Some(name.0.cast_const().cast()));
+    }
+    if status == NetSetupDomainName {
+        Ok(JoinStatus::Domain(text))
+    } else if status == NetSetupWorkgroupName {
+        Ok(JoinStatus::Workgroup(text))
+    } else if status == NetSetupUnjoined {
+        Ok(JoinStatus::Unjoined)
+    } else {
+        Err(ProbeError::Other(format!(
+            "NetGetJoinInformation: unknown status {}",
+            status.0
+        )))
+    }
+}
+
+fn domain_dns_name() -> ProbeResult<Option<String>> {
+    let mut buffer: *mut u8 = std::ptr::null_mut();
+    // SAFETY: local query; the buffer is freed below.
+    let code = unsafe {
+        DsRoleGetPrimaryDomainInformation(PCWSTR::null(), DsRolePrimaryDomainInfoBasic, &mut buffer)
+    };
+    if code != 0 {
+        return Err(win32_error(
+            WIN32_ERROR(code),
+            "DsRoleGetPrimaryDomainInformation",
+        ));
+    }
+    // SAFETY: on success the buffer holds DSROLE_PRIMARY_DOMAIN_INFO_BASIC.
+    let name = unsafe {
+        let info = &*buffer.cast::<DSROLE_PRIMARY_DOMAIN_INFO_BASIC>();
+        if DOMAIN_ROLES.contains(&info.MachineRole.0) {
+            // NT4-style domains have no DNS name; fall back to NetBIOS.
+            let dns = pwstr_to_string(info.DomainNameDns);
+            Some(if dns.is_empty() {
+                pwstr_to_string(info.DomainNameFlat)
+            } else {
+                dns
+            })
+        } else {
+            None
+        }
+    };
+    // SAFETY: buffer allocated by DsRoleGetPrimaryDomainInformation.
+    unsafe { DsRoleFreeMemory(buffer.cast()) };
+    Ok(name)
+}
+
+fn computer_object_dn() -> ProbeResult<String> {
+    let mut len = 0u32;
+    // First call asks for the size.
+    // SAFETY: null buffer with zero length is the documented size query.
+    let ok = unsafe { GetComputerObjectNameW(NameFullyQualifiedDN, None, &mut len) };
+    if !ok {
+        // SAFETY: reads this thread's last error.
+        let err = unsafe { GetLastError() };
+        if err != ERROR_INSUFFICIENT_BUFFER && err != ERROR_MORE_DATA {
+            return Err(win32_error(err, "GetComputerObjectNameW"));
+        }
+    }
+    let mut buffer = vec![0u16; len as usize + 1];
+    let mut len = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    // SAFETY: buffer and its length match.
+    let ok = unsafe {
+        GetComputerObjectNameW(
+            NameFullyQualifiedDN,
+            Some(PWSTR(buffer.as_mut_ptr())),
+            &mut len,
+        )
+    };
+    if !ok {
+        // SAFETY: reads this thread's last error.
+        return Err(win32_error(
+            unsafe { GetLastError() },
+            "GetComputerObjectNameW",
+        ));
+    }
+    let end = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
+    Ok(String::from_utf16_lossy(&buffer[..end]))
+}
+
+/// # Safety
+/// `s` must be null or a valid NUL-terminated UTF-16 string.
+unsafe fn pwstr_to_string(s: PWSTR) -> String {
+    if s.is_null() {
+        String::new()
+    } else {
+        // SAFETY: guaranteed by the caller.
+        String::from_utf16_lossy(unsafe { s.as_wide() })
+    }
+}
+
+fn win32_error(code: WIN32_ERROR, call: &str) -> ProbeError {
+    match code {
+        ERROR_ACCESS_DENIED => ProbeError::AccessDenied,
+        // No domain controller could be reached.
+        ERROR_NO_SUCH_DOMAIN => {
+            ProbeError::Unavailable(format!("{call}: domain controller not reachable"))
+        }
+        other => ProbeError::Other(format!(
+            "{call}: {} ({})",
+            other.0,
+            windows::core::HRESULT::from_win32(other.0).message()
+        )),
+    }
+}
