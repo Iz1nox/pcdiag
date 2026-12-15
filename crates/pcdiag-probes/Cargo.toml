@@ -10,7 +10,7 @@ publish = false
 [dependencies]
 async-trait.workspace = true
 pcdiag-core.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["net", "io-util"] }
 
 [target.'cfg(windows)'.dependencies.windows]
 workspace = true

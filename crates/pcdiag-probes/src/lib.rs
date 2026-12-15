@@ -5,6 +5,7 @@ mod blocking;
 #[cfg(windows)]
 mod icmp;
 pub mod pool;
+mod tcp;
 
 #[cfg(windows)]
 pub mod wmi;

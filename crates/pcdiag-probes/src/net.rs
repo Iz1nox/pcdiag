@@ -23,6 +23,7 @@ use windows::core::PWSTR;
 
 use crate::blocking::blocking;
 use crate::icmp;
+use crate::tcp;
 
 const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
 const PING_MARGIN: Duration = Duration::from_secs(2);
@@ -51,13 +52,8 @@ impl NetProbe for WindowsNet {
         Err(not_yet("dns_query"))
     }
 
-    async fn tcp_connect(
-        &self,
-        _addr: IpAddr,
-        _port: u16,
-        _timeout: Duration,
-    ) -> ProbeResult<bool> {
-        Err(not_yet("tcp_connect"))
+    async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool> {
+        tcp::connect(addr, port, timeout).await
     }
 
     async fn http_get(&self, _url: &str, _timeout: Duration) -> ProbeResult<HttpResponse> {
