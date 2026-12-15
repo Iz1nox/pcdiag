@@ -22,6 +22,7 @@ use windows::Win32::Networking::WinSock::{
 use windows::core::PWSTR;
 
 use crate::blocking::blocking;
+use crate::http;
 use crate::icmp;
 use crate::tcp;
 
@@ -56,8 +57,8 @@ impl NetProbe for WindowsNet {
         tcp::connect(addr, port, timeout).await
     }
 
-    async fn http_get(&self, _url: &str, _timeout: Duration) -> ProbeResult<HttpResponse> {
-        Err(not_yet("http_get"))
+    async fn http_get(&self, url: &str, timeout: Duration) -> ProbeResult<HttpResponse> {
+        http::get(url, timeout).await
     }
 }
 
