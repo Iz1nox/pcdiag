@@ -6,3 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
+
+[dependencies]
+async-trait.workspace = true
+pcdiag-core.workspace = true
+
+[dev-dependencies]
+pcdiag-core = { workspace = true, features = ["test-support"] }
+tokio.workspace = true

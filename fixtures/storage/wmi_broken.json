@@ -1,0 +1,8 @@
+{
+  "wmi": [
+    {"namespace": "root\\cimv2", "query": "SELECT SystemDrive FROM Win32_OperatingSystem",
+     "error": {"kind": "unavailable", "message": "WMI repository is corrupt"}},
+    {"namespace": "root\\cimv2", "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
+     "error": {"kind": "unavailable", "message": "WMI repository is corrupt"}}
+  ]
+}
