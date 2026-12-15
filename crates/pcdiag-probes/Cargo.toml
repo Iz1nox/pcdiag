@@ -11,3 +11,18 @@ publish = false
 async-trait.workspace = true
 pcdiag-core.workspace = true
 tokio.workspace = true
+
+[target.'cfg(windows)'.dependencies.windows]
+workspace = true
+features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Rpc",
+    "Win32_System_Variant",
+    "Win32_System_Wmi",
+]
+
+[dev-dependencies]
+serde_json.workspace = true
+tokio.workspace = true
