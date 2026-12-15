@@ -1,0 +1,91 @@
+# pcdiag
+
+Przenośne narzędzie diagnostyczne dla Windows. Sprawdza komputer i mówi po ludzku, co jest nie tak i co z tym zrobić.
+
+- **Dom:** dla zwykłego użytkownika. Duży przycisk „Sprawdź komputer” i proste wyjaśnienia.
+- **Service desk:** dla technika i komputerów w domenie AD. Domena, GPO, Kerberos, DC, kanał zabezpieczeń, raport do zgłoszenia.
+
+> **Status:** wczesny etap (M0, szkielet projektu). Program jeszcze niczego nie diagnozuje. Pełna specyfikacja i kamienie milowe: [PLAN.md](PLAN.md).
+
+## Zasady
+
+- Domyślnie **tylko odczyt**. Naprawy są osobne i zawsze wymagają potwierdzenia.
+- **Zero telemetrii.** Patrz sekcja [Ruch sieciowy](#ruch-sieciowy).
+- Działa **bez uprawnień administratora**. Testy, które ich wymagają, są pomijane z wyjaśnieniem.
+- Bez instalacji, bez rejestru. Dane zostają lokalnie.
+
+## Pliki programu
+
+| Plik | Dla kogo |
+|---|---|
+| `pcdiag.exe` | interfejs graficzny; użytkownik domowy potrzebuje tylko tego pliku |
+| `pcdiag-cli.exe` | wiersz poleceń do skryptów, Intune, PsExec, RMM (bez interfejsu graficznego, mniejszy) |
+
+Oba działają samodzielnie. Docelowo: Windows 10 22H2+, Windows 11, opcjonalnie Windows Server 2016+.
+
+## Wiersz poleceń (od M1)
+
+```
+pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json] [--html raport.html] [--timeout 10] [--offline]
+pcdiag-cli list
+pcdiag-cli fix <fix-id> [--yes]
+```
+
+Kody wyjścia `run` (wygrywa pierwszy pasujący warunek):
+
+| Kod | Znaczenie |
+|---|---|
+| 2 | co najmniej jeden problem (`Fail`) |
+| 3 | brak problemów, ale co najmniej jeden test się nie wykonał (`Error`, także timeout): diagnoza niepełna |
+| 1 | tylko ostrzeżenia |
+| 0 | wszystko OK (testy pominięte się nie liczą) |
+| 64 | złe argumenty |
+| 70 | błąd wewnętrzny programu |
+
+Kody wyjścia `fix`: 0 = wykonana, 1 = nie udała się, 4 = anulowana albo wymaga uprawnień administratora, 64 = złe argumenty.
+
+## Ruch sieciowy
+
+pcdiag nie wysyła żadnych danych o komputerze ani użytkowniku. Nie sprawdza aktualizacji i niczego nie pobiera. Łączy się z siecią wyłącznie w ramach testów diagnostycznych:
+
+| Dokąd | Czym | Po co | Test |
+|---|---|---|---|
+| brama domyślna | ICMP (ping) | czy sieć lokalna działa | `net.basics` |
+| serwery DNS skonfigurowane na kartach | DNS | czy rozwiązywanie nazw działa | `net.basics`, `domain.dns_srv` |
+| `www.msftconnecttest.com` (`/connecttest.txt`) | HTTP | dostęp do internetu, wykrycie portalu logowania; ten sam adres, którego używa sam Windows (NCSI) | `net.basics` |
+| `dns.msftncsi.com` | DNS | jak wyżej | `net.basics` |
+| kontrolery domeny | DNS, LDAP, Kerberos, SMB, NTP, TCP (porty 53, 88, 135, 389, 445, 464, 3268) | testy domenowe | checki `domain.*`, `gpo.*` |
+| serwery z zasad (WSUS, udziały, drukarki, proxy) | zależnie od usługi | czy odpowiadają | `updates.wsus`, `drives.mapped`, `printers.gpo`, `net.proxy` |
+
+Zapytania HTTP mają nagłówek `User-Agent: pcdiag/<wersja>`, bez nazwy komputera i użytkownika.
+
+Tryb offline (`--offline` albo przełącznik w ustawieniach) wyłącza wszystko, co wychodzi poza sieć lokalną i domenę.
+
+Ta tabela opisuje stan docelowy i będzie aktualizowana razem z kodem: każdy nowy cel połączenia musi się w niej znaleźć.
+
+## Budowanie
+
+Wymagania: Rust (stable, toolchain `x86_64-pc-windows-msvc`), Visual Studio Build Tools z komponentem C++ (MSVC) i Windows SDK.
+
+```powershell
+cargo build --release
+```
+
+Pliki wynikowe: `target\release\pcdiag.exe` i `target\release\pcdiag-cli.exe`.
+
+Przed każdym commitem:
+
+```powershell
+cargo fmt --all; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace
+```
+
+## Licencje
+
+Kod pcdiag jest dostępny na licencji do wyboru:
+
+- MIT ([LICENSE-MIT](LICENSE-MIT)), albo
+- Apache License 2.0 ([LICENSE-APACHE](LICENSE-APACHE)).
+
+Interfejs graficzny (od M5) korzysta z biblioteki [Slint](https://slint.dev) na licencji **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0**. Ta licencja wymaga atrybucji; pcdiag spełnia ją widżetem `AboutSlint` na ekranie „O programie”, dostępnym bezpośrednio z bocznego menu. Wybraliśmy ją zamiast GPLv3 Slinta, żeby kod pcdiag mógł zostać na MIT/Apache. Warunki sprawdzone 2026-12-15.
+
+Licencje pozostałych zależności będą wypisane na ekranie „O programie” (generowane przy budowie).
