@@ -1,0 +1,15 @@
+[package]
+name = "pcdiag-cli"
+description = "pcdiag command-line interface (pcdiag-cli.exe), without Slint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "pcdiag-cli"
+path = "src/main.rs"
+
+[dependencies]
+pcdiag-core.workspace = true
