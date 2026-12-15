@@ -9,3 +9,6 @@ pub mod wmi;
 
 #[cfg(windows)]
 pub mod system;
+
+#[cfg(windows)]
+pub mod registry;
