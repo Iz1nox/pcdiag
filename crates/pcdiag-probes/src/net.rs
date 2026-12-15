@@ -22,8 +22,10 @@ use windows::Win32::Networking::WinSock::{
 use windows::core::PWSTR;
 
 use crate::blocking::blocking;
+use crate::icmp;
 
 const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
+const PING_MARGIN: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Default)]
 pub struct WindowsNet;
@@ -34,8 +36,10 @@ impl NetProbe for WindowsNet {
         blocking(LOCAL_TIMEOUT, adapters).await
     }
 
-    async fn ping(&self, _addr: IpAddr, _timeout: Duration) -> ProbeResult<Option<Duration>> {
-        Err(not_yet("ping"))
+    async fn ping(&self, addr: IpAddr, timeout: Duration) -> ProbeResult<Option<Duration>> {
+        // The ICMP call stops on its own at `timeout`; the margin only
+        // catches a call that ignores it.
+        blocking(timeout + PING_MARGIN, move || icmp::ping(addr, timeout)).await
     }
 
     async fn dns_query(

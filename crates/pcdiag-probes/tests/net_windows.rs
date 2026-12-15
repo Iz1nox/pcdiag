@@ -81,3 +81,31 @@ async fn loopback_is_not_listed() {
         "{adapters:?}"
     );
 }
+
+#[tokio::test]
+async fn ping_loopback_answers() {
+    let timeout = std::time::Duration::from_secs(2);
+    for addr in ["127.0.0.1", "::1"] {
+        let rtt = WindowsNet
+            .ping(addr.parse().unwrap(), timeout)
+            .await
+            .unwrap();
+        assert!(rtt.is_some_and(|t| t < timeout), "{addr}: {rtt:?}");
+    }
+}
+
+#[tokio::test]
+async fn ping_without_answer_is_none_within_timeout() {
+    // 192.0.2.0/24 (TEST-NET-1) is reserved for documentation and never
+    // answers: either the request times out, or a router reports it
+    // unreachable. Both are "no reply", not an error.
+    let timeout = std::time::Duration::from_millis(500);
+    let start = std::time::Instant::now();
+    let rtt = WindowsNet.ping("192.0.2.1".parse().unwrap(), timeout).await;
+    assert_eq!(rtt, Ok(None));
+    assert!(
+        start.elapsed() < std::time::Duration::from_millis(1500),
+        "{:?}",
+        start.elapsed()
+    );
+}
