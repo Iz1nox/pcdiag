@@ -76,7 +76,7 @@ Pliki wynikowe: `target\release\pcdiag.exe` i `target\release\pcdiag-cli.exe`.
 Przed każdym commitem:
 
 ```powershell
-cargo fmt --all; cargo clippy --workspace --all-targets -- -D warnings; cargo test --workspace
+cargo fmt --all; cargo clippy --workspace --all-targets --all-features -- -D warnings; cargo test --workspace
 ```
 
 ## Licencje

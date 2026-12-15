@@ -29,7 +29,7 @@ Po każdym kroku, a obowiązkowo po każdym kamieniu milowym:
 
 ```powershell
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 ```
 
