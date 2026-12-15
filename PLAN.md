@@ -56,32 +56,41 @@ E:\PCDiagAPP\
 
 ```rust
 pub enum Status { Ok, Warning, Fail, Skipped, Error }
+pub enum Severity { Warning, Fail }   // ważność pojedynczego problemu: „OK-owych” findingów nie ma
 
 /// Tekst dla człowieka: klucz tłumaczenia + parametry. Tłumaczy UI/raport.
-pub struct Text { pub key: String, pub args: Vec<(String, String)> }
+/// W JSON: {"key": "...", "args": {"drive": "H:"}} (argumenty posortowane po nazwie).
+pub struct Text { pub key: String, pub args: BTreeMap<String, String> }
 
-pub struct CheckId(String);        // np. "domain.secure_channel" (da się wczytać z JSON)
-pub struct FixId(String);          // np. "gpo.gpupdate_force", opis w rejestrze napraw (sekcja 6)
+pub struct CheckId(String);        // np. "domain.secure_channel": segmenty [a-z][a-z0-9_]* rozdzielone kropką, min. 2;
+pub struct FixId(String);          // np. "gpo.gpupdate_force"; walidowane też przy odczycie z JSON
 
+pub struct Detail { pub label: Text, pub value: String }   // np. "Kod" → "0x80070035"
+
+/// Pola prywatne + konstruktory, żeby status zawsze zgadzał się z findings.
+/// Te same niezmienniki są sprawdzane przy odczycie z JSON.
 pub struct CheckResult {
-    pub id: CheckId,
-    pub category: Category,        // System, Storage, Network, Security, Updates, Domain, Gpo...
-    pub status: Status,            // najgorszy status z findings albo Ok / Skipped / Error
-    pub summary: Text,             // jedno zdanie o całym checku
-    pub findings: Vec<Finding>,    // pusty = bez problemów
-    pub details: Vec<(Text, String)>, // fakty dla technika (wersje, nazwa DC...)
-    pub duration_ms: u64,
+    id: CheckId,
+    category: Category,            // System, Storage, Performance, Security, Updates, Stability,
+                                   // Network, Power, Time, Domain, Gpo, Profile, Certificates, Printing
+    status: Status,                // Ok/Warning/Fail = najgorsza Severity z findings (brak = Ok);
+                                   // Skipped/Error = bez findings, powód w summary
+    summary: Text,                 // jedno zdanie o całym checku
+    findings: Vec<Finding>,        // pusty = bez problemów
+    details: Vec<Detail>,          // fakty dla technika (wersje, nazwa DC...)
+    duration_ms: u64,              // ustawia runner, nie check
 }
+// konstruktory: CheckResult::evaluated(id, category, summary, findings), ::skipped(.., reason), ::error(.., reason)
 
 /// Jeden konkretny problem; jeden check może zwrócić wiele (np. kilka błędów GPO).
 pub struct Finding {
-    pub status: Status,            // Warning / Fail
+    pub severity: Severity,
     pub title: Text,               // "Dysk H: nie podłącza się"
     pub meta: Option<Text>,        // "Mapowanie dysków · 3× dziś, ostatnio 20:59"
     pub what: Text,                // Co się stało
     pub cause: Option<Text>,       // Prawdopodobna przyczyna
     pub steps: Vec<Text>,          // Co sprawdzić (ponumerowane)
-    pub tech: Vec<(Text, String)>, // blok techniczny: Zdarzenie, Kod, GPO, Element
+    pub tech: Vec<Detail>,         // blok techniczny: Zdarzenie, Kod, GPO, Element
     pub fixes: Vec<FixId>,
     pub fix_note: Option<Text>,    // gdy naprawy lokalnie nie ma, np. "Wymaga zmiany w AD"
 }
