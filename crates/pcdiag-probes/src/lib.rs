@@ -1,6 +1,7 @@
 //! pcdiag system access layer: Windows implementations of the probe
 //! traits defined in `pcdiag_core::probe` (PLAN.md section 3.1).
 
+mod blocking;
 pub mod pool;
 
 #[cfg(windows)]

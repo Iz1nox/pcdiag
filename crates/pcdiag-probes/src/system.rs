@@ -27,6 +27,8 @@ use windows::Win32::System::SystemInformation::{ComputerNameNetBIOS, GetComputer
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::{PCWSTR, PWSTR};
 
+use crate::blocking::blocking;
+
 /// Local calls answer in microseconds; this only guards against a hung
 /// LSA. The AD lookup talks to a domain controller and gets longer.
 const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
@@ -64,20 +66,6 @@ impl SystemProbe for WindowsSystem {
             return Ok(None);
         }
         blocking(AD_TIMEOUT, computer_object_dn).await.map(Some)
-    }
-}
-
-/// Runs a blocking call on tokio's blocking pool with a time limit. A call
-/// that never returns keeps its thread, but the caller gets `Timeout`.
-async fn blocking<T, F>(timeout: Duration, f: F) -> ProbeResult<T>
-where
-    T: Send + 'static,
-    F: FnOnce() -> ProbeResult<T> + Send + 'static,
-{
-    match tokio::time::timeout(timeout, tokio::task::spawn_blocking(f)).await {
-        Ok(Ok(result)) => result,
-        Ok(Err(join)) => Err(ProbeError::Other(format!("system probe failed: {join}"))),
-        Err(_) => Err(ProbeError::Timeout),
     }
 }
 
