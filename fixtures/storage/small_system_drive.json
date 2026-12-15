@@ -1,0 +1,25 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT SystemDrive FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "SystemDrive": "C:"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
+      "rows": [
+        {
+          "DeviceID": "C:",
+          "VolumeName": "",
+          "Size": "68719476736",
+          "FreeSpace": "7516192768"
+        }
+      ]
+    }
+  ]
+}

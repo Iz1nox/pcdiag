@@ -1,14 +1,49 @@
 {
   "wmi": [
-    {"namespace": "root\\cimv2", "query": "SELECT SystemDrive FROM Win32_OperatingSystem", "rows": [{"SystemDrive": "C:"}]},
-    {"namespace": "root\\cimv2", "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
-     "rows": [
-       {"DeviceID": "C:", "Size": "1000", "FreeSpace": "100"},
-       {"DeviceID": "D:", "Size": "1000", "FreeSpace": "99"},
-       {"DeviceID": "E:", "Size": "1000", "FreeSpace": "50"},
-       {"DeviceID": "F:", "Size": "1000", "FreeSpace": "49"},
-       {"DeviceID": "G:", "Size": null, "FreeSpace": null},
-       {"DeviceID": "H:", "Size": "0", "FreeSpace": "0"}
-     ]}
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT SystemDrive FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "SystemDrive": "Z:"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
+      "rows": [
+        {
+          "DeviceID": "C:",
+          "Size": "1000",
+          "FreeSpace": "100"
+        },
+        {
+          "DeviceID": "D:",
+          "Size": "1000",
+          "FreeSpace": "99"
+        },
+        {
+          "DeviceID": "E:",
+          "Size": "1000",
+          "FreeSpace": "50"
+        },
+        {
+          "DeviceID": "F:",
+          "Size": "1000",
+          "FreeSpace": "49"
+        },
+        {
+          "DeviceID": "G:",
+          "Size": null,
+          "FreeSpace": null
+        },
+        {
+          "DeviceID": "H:",
+          "Size": "0",
+          "FreeSpace": "0"
+        }
+      ]
+    }
   ]
 }

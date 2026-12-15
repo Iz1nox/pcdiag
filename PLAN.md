@@ -161,7 +161,7 @@ Design (sekcja 8) opiera się na płynnych animacjach: wjazd elementów, przesuw
 | `sys.info` | Wersja/build Windows, model, CPU, RAM, uptime | WMI `Win32_OperatingSystem`, `Win32_ComputerSystem` |
 | `sys.uptime` | Uptime > 14 dni → sugestia restartu | jw. |
 | `sys.pending_reboot` | Oczekujący restart (WU, CBS, PendingFileRenameOperations) | rejestr |
-| `storage.free_space` | Wolne miejsce na dyskach (<10% warn, <5% fail) | WMI `Win32_LogicalDisk` |
+| `storage.free_space` | Wolne miejsce na dyskach lokalnych. Próg = procent rozmiaru z podłogą i sufitem (GB = 1024³ B). Dysk systemowy: warn < 10% (min. 15 GB, maks. 50 GB), fail < 5% (min. 5 GB, maks. 20 GB). Pozostałe: warn < 10% (maks. 50 GB), fail < 5% (maks. 10 GB) | WMI `Win32_LogicalDisk` (`DriveType = 3`), `Win32_OperatingSystem.SystemDrive` |
 | `storage.health` | Stan dysków fizycznych (HealthStatus, OperationalStatus), SMART predict failure | WMI `root\Microsoft\Windows\Storage` `MSFT_PhysicalDisk`, `MSStorageDriver_FailurePredictStatus` |
 | `mem.pressure` | Zużycie RAM, plik stronicowania | WMI / `GlobalMemoryStatusEx` |
 | `startup.programs` | Lista programów autostartu (Run keys, Startup folder, zadania logon) | rejestr, system plików, Task Scheduler |

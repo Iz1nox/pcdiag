@@ -1,11 +1,37 @@
 {
   "wmi": [
-    {"namespace": "root\\cimv2", "query": "SELECT SystemDrive FROM Win32_OperatingSystem", "rows": [{"SystemDrive": "C:"}]},
-    {"namespace": "root\\cimv2", "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
-     "rows": [
-       {"DeviceID": "C:", "VolumeName": "System", "Size": "254721126400", "FreeSpace": "9000000000"},
-       {"DeviceID": "D:", "VolumeName": "Dane",   "Size": "1000202039296", "FreeSpace": "80000000000"},
-       {"DeviceID": "E:", "VolumeName": "Zdjecia", "Size": "500000000000", "FreeSpace": "200000000000"}
-     ]}
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT SystemDrive FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "SystemDrive": "C:"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
+      "rows": [
+        {
+          "DeviceID": "C:",
+          "VolumeName": "System",
+          "Size": "254721126400",
+          "FreeSpace": "9000000000"
+        },
+        {
+          "DeviceID": "D:",
+          "VolumeName": "Dane",
+          "Size": "1000202039296",
+          "FreeSpace": "30000000000"
+        },
+        {
+          "DeviceID": "E:",
+          "VolumeName": "Zdjecia",
+          "Size": "500000000000",
+          "FreeSpace": "200000000000"
+        }
+      ]
+    }
   ]
 }

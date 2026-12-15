@@ -1,0 +1,43 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT SystemDrive FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "SystemDrive": "C:"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT DeviceID, VolumeName, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3",
+      "rows": [
+        {
+          "DeviceID": "C:",
+          "VolumeName": "System",
+          "Size": "2199023255552",
+          "FreeSpace": "193273528320"
+        },
+        {
+          "DeviceID": "D:",
+          "VolumeName": "Archiwum",
+          "Size": "4398046511104",
+          "FreeSpace": "322122547200"
+        },
+        {
+          "DeviceID": "E:",
+          "VolumeName": "Kopie",
+          "Size": "1099511627776",
+          "FreeSpace": "42949672960"
+        },
+        {
+          "DeviceID": "F:",
+          "VolumeName": "Wideo",
+          "Size": "1099511627776",
+          "FreeSpace": "9663676416"
+        }
+      ]
+    }
+  ]
+}
