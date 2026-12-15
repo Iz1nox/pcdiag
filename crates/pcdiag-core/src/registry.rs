@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::sync::Arc;
 
 use crate::check::{Check, Environment};
 use crate::model::{CheckResult, Mode};
@@ -32,10 +33,11 @@ impl fmt::Display for UnknownSelector {
 
 impl std::error::Error for UnknownSelector {}
 
-/// All known checks, in registration order.
+/// All known checks, in registration order. Checks are shared (`Arc`)
+/// because the runner moves them into tokio tasks.
 #[derive(Default)]
 pub struct Registry {
-    checks: Vec<Box<dyn Check>>,
+    checks: Vec<Arc<dyn Check>>,
 }
 
 impl Registry {
@@ -44,26 +46,25 @@ impl Registry {
         Self::default()
     }
 
-    pub fn register(&mut self, check: Box<dyn Check>) -> Result<(), DuplicateCheck> {
+    pub fn register(&mut self, check: impl Check + 'static) -> Result<(), DuplicateCheck> {
         let id = check.id();
         if self.checks.iter().any(|c| c.id() == id) {
             return Err(DuplicateCheck(id.to_string()));
         }
-        self.checks.push(check);
+        self.checks.push(Arc::new(check));
         Ok(())
     }
 
     #[must_use]
-    pub fn all(&self) -> &[Box<dyn Check>] {
+    pub fn all(&self) -> &[Arc<dyn Check>] {
         &self.checks
     }
 
     /// Checks that run in `mode`, in registration order. Their count is
     /// the number shown in the progress ring.
-    pub fn for_mode(&self, mode: Mode) -> impl Iterator<Item = &dyn Check> {
+    pub fn for_mode(&self, mode: Mode) -> impl Iterator<Item = &Arc<dyn Check>> {
         self.checks
             .iter()
-            .map(AsRef::as_ref)
             .filter(move |c| c.modes().contains(&mode))
     }
 
@@ -78,9 +79,9 @@ impl Registry {
         &self,
         mode: Mode,
         only: Option<&[String]>,
-    ) -> Result<Vec<&dyn Check>, UnknownSelector> {
+    ) -> Result<Vec<Arc<dyn Check>>, UnknownSelector> {
         let Some(selectors) = only else {
-            return Ok(self.for_mode(mode).collect());
+            return Ok(self.for_mode(mode).cloned().collect());
         };
 
         let unknown: Vec<String> = selectors
@@ -94,7 +95,8 @@ impl Registry {
 
         Ok(self
             .for_mode(mode)
-            .filter(|c| selectors.iter().any(|s| matches(*c, s)))
+            .filter(|c| selectors.iter().any(|s| matches(c.as_ref(), s)))
+            .cloned()
             .collect())
     }
 
@@ -154,22 +156,22 @@ mod tests {
         domain: bool,
     }
 
-    fn home(id: &'static str) -> Box<dyn Check> {
-        Box::new(Dummy {
+    fn home(id: &'static str) -> Dummy {
+        Dummy {
             id,
             modes: HOME_AND_DESK,
             admin: false,
             domain: false,
-        })
+        }
     }
 
-    fn desk(id: &'static str) -> Box<dyn Check> {
-        Box::new(Dummy {
+    fn desk(id: &'static str) -> Dummy {
+        Dummy {
             id,
             modes: DESK_ONLY,
             admin: false,
             domain: true,
-        })
+        }
     }
 
     #[async_trait]
@@ -212,8 +214,8 @@ mod tests {
         r
     }
 
-    fn ids(checks: &[&dyn Check]) -> Vec<String> {
-        checks.iter().map(|c| c.id().to_string()).collect()
+    fn ids<C: AsRef<dyn Check>>(checks: &[C]) -> Vec<String> {
+        checks.iter().map(|c| c.as_ref().id().to_string()).collect()
     }
 
     #[test]

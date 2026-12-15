@@ -8,6 +8,7 @@ pub mod mock;
 pub mod model;
 pub mod probe;
 pub mod registry;
+pub mod runner;
 pub mod text;
 
 pub use check::{Check, Ctx, DESK_ONLY, Environment, HOME_AND_DESK};
@@ -15,6 +16,7 @@ pub use id::{CheckId, FixId, InvalidId};
 pub use model::{Category, CheckResult, Detail, Finding, Mode, Severity, Status};
 pub use probe::{ProbeError, ProbeResult, Probes};
 pub use registry::{DuplicateCheck, Registry, UnknownSelector, gate};
+pub use runner::{CancelToken, RunEvent, RunOptions, run_checks};
 pub use text::Text;
 
 /// Program version, shared by both executables.

@@ -15,7 +15,7 @@ test-support = ["dep:serde_json"]
 async-trait.workspace = true
 serde.workspace = true
 serde_json = { workspace = true, optional = true }
+tokio.workspace = true
 
 [dev-dependencies]
-tokio.workspace = true
 serde_json.workspace = true
