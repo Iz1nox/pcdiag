@@ -12,3 +12,6 @@ pub mod system;
 
 #[cfg(windows)]
 pub mod registry;
+
+#[cfg(windows)]
+pub mod net;
