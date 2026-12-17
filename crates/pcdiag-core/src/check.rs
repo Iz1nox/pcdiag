@@ -6,7 +6,7 @@ use async_trait::async_trait;
 
 use crate::id::CheckId;
 use crate::model::{Category, CheckResult, Mode};
-use crate::probe::{OfflineGuard, Probes};
+use crate::probe::{OfflineGuard, Probes, SystemProbe};
 use crate::text::Text;
 
 /// Modes for a check from section 4: home checks run in both modes,
@@ -32,6 +32,17 @@ impl Environment {
     #[must_use]
     pub fn is_domain_joined(&self) -> bool {
         self.domain.is_some()
+    }
+
+    /// Reads the environment through the system probe. A probe that cannot
+    /// answer counts as "no": checks needing admin rights or a domain are
+    /// then skipped with a reason, which is safer than guessing yes.
+    pub async fn detect(system: &dyn SystemProbe, offline: bool) -> Self {
+        Self {
+            is_admin: system.is_elevated().await.unwrap_or(false),
+            domain: system.domain_dns_name().await.unwrap_or(None),
+            offline,
+        }
     }
 }
 
@@ -96,6 +107,36 @@ mod tests {
     use crate::mock::MockMachine;
     use crate::probe::DnsRecordType;
     use crate::probe::ProbeError;
+
+    #[tokio::test]
+    async fn environment_is_read_from_the_system_probe() {
+        let mock = MockMachine::from_json(
+            r#"{"system": {"elevated": true, "domain_dns_name": "firma.local"}}"#,
+        )
+        .unwrap();
+        let env = Environment::detect(mock.probes().system.as_ref(), true).await;
+        assert_eq!(
+            env,
+            Environment {
+                is_admin: true,
+                domain: Some("firma.local".into()),
+                offline: true,
+            }
+        );
+
+        let workgroup =
+            MockMachine::from_json(r#"{"system": {"elevated": false, "domain_dns_name": null}}"#)
+                .unwrap();
+        let env = Environment::detect(workgroup.probes().system.as_ref(), false).await;
+        assert_eq!(env, Environment::default());
+    }
+
+    #[tokio::test]
+    async fn failing_probe_means_no_admin_and_no_domain() {
+        // Empty mock: every system call fails.
+        let env = Environment::detect(MockMachine::empty().probes().system.as_ref(), false).await;
+        assert_eq!(env, Environment::default());
+    }
 
     #[tokio::test]
     async fn offline_context_guards_the_network() {
