@@ -46,3 +46,4 @@ Rules:
 | `storage/disks_healthy.json` | developer PC as returned by the WMI probe, serial numbers not queried: two healthy NVMe SSDs; SMART query not supported (0x8004100C) |
 | `power/no_battery.json` | developer PC (desktop): Win32_Battery empty |
 | `power/battery_worn.json` | synthetic laptop: 57 Wh design, 29.64 Wh full charge (52%), 64% charged; to be checked against a real laptop |
+| `updates/recent.json` | developer PC as returned by the WMI probe: five hotfixes, newest 2026-12-15, service Manual/Running |

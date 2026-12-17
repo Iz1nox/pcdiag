@@ -1,0 +1,25 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT HotFixID, InstalledOn FROM Win32_QuickFixEngineering",
+      "rows": [
+        { "HotFixID": "KB5137299", "InstalledOn": "12/15/2026" },
+        { "HotFixID": "KB5054156", "InstalledOn": "10/23/2025" },
+        { "HotFixID": "KB5121794", "InstalledOn": "10/16/2026" },
+        { "HotFixID": "KB5127936", "InstalledOn": "10/31/2026" },
+        { "HotFixID": "KB5135565", "InstalledOn": "12/13/2026" }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [ { "LocalDateTime": "20261217221000.000000+060" } ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT State, StartMode FROM Win32_Service WHERE Name = 'wuauserv'",
+      "rows": [ { "State": "Running", "StartMode": "Manual" } ]
+    }
+  ]
+}

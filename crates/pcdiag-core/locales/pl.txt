@@ -18,6 +18,14 @@ skip.requires_admin = Wymaga uprawnień administratora
 skip.offline = Pominięty w trybie offline
 
 # --- Shared labels ----------------------------------------------------------
+service.state.running = działa
+service.state.stopped = zatrzymana
+service.state.paused = wstrzymana
+service.start.auto = automatyczne
+service.start.manual = ręczne
+service.start.disabled = wyłączone
+service.start.boot = przy starcie systemu
+service.start.system = przez system
 detail.drive = Dysk {drive}, wolne {free_bytes:bytes} z {size_bytes:bytes} ({percent:percent}%)
 detail.os = System: {os}[ {release}], kompilacja {build}
 detail.uptime = Czas od uruchomienia: {seconds:duration}
@@ -293,3 +301,25 @@ power.battery.step.replace = Rozważ wymianę baterii w serwisie producenta.
 power.battery.step.report = Dokładny raport baterii da polecenie „powercfg /batteryreport” uruchomione w wierszu poleceń.
 power.battery.tech.full = Pełne naładowanie (mWh)
 power.battery.tech.design = Pojemność fabryczna (mWh)
+
+# --- updates.status ----------------------------------------------------------------------
+updates.status.title = Aktualizacje Windows
+updates.status.summary = Ostatnia aktualizacja {date} ({days} dni temu)
+updates.status.summary_unknown = Brak informacji o zainstalowanych aktualizacjach
+updates.status.detail.latest = Ostatnia aktualizacja: {hotfix}, {date}
+updates.status.detail.service = Usługa Windows Update: {state:key}, uruchamianie: {start_mode:key}
+updates.status.old.title = Dawno nie instalowano aktualizacji
+updates.status.old.what = Ostatnią aktualizację zainstalowano {date}, {days} dni temu. Windows dostaje poprawki bezpieczeństwa co miesiąc.
+updates.status.old.cause = Aktualizacje są wstrzymane, kończą się błędem albo komputer rzadko ma dostęp do internetu.
+updates.status.unknown.title = Brak historii aktualizacji
+updates.status.unknown.what = Windows nie podaje żadnej zainstalowanej aktualizacji z datą.
+updates.status.unknown.cause = Aktualizacje nigdy się nie zainstalowały albo historia jest uszkodzona.
+updates.status.service_off.title = Usługa Windows Update jest wyłączona
+updates.status.service_off.what = Usługa Windows Update ma typ uruchomienia „Wyłączony”, więc aktualizacje nie mogą się pobierać ani instalować.
+updates.status.service_off.cause = Usługę wyłączył użytkownik, program „optymalizujący” system albo zasady firmy.
+updates.status.step.check_updates = Otwórz Ustawienia › Windows Update i wybierz „Sprawdź aktualizacje”. Jeśli są wstrzymane, wznów je.
+updates.status.step.restart = Po instalacji uruchom komputer ponownie, żeby aktualizacje się dokończyły.
+updates.status.step.ask_admin = Na komputerze służbowym zapytaj dział IT: aktualizacjami mogą zarządzać zasady firmy.
+updates.status.step.services = W oknie Usługi (services.msc) ustaw dla „Windows Update” typ uruchomienia „Ręczny”.
+updates.status.tech.hotfix = Ostatnia poprawka
+updates.status.tech.start_mode = Typ uruchomienia
