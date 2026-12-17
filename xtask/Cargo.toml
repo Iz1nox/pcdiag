@@ -1,0 +1,12 @@
+[package]
+name = "xtask"
+description = "Developer tasks of the pcdiag repository (cargo xtask ...)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pcdiag-core.workspace = true
+serde_json.workspace = true
