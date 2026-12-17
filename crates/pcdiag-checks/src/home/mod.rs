@@ -4,3 +4,4 @@
 pub mod net_basics;
 pub mod storage_free_space;
 pub mod sys_info;
+pub mod sys_uptime;

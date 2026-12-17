@@ -1,0 +1,14 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LastBootUpTime, LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "LastBootUpTime": "20261107090000.000000+060",
+          "LocalDateTime": "20261217100000.000000+060"
+        }
+      ]
+    }
+  ]
+}

@@ -35,3 +35,5 @@ Rules:
 | `net/portal.json` | synthetic: NCSI HTTP answered with a redirect to a login page |
 | `net/no_internet.json` | synthetic: NCSI HTTP cannot connect, no proxy configured |
 | `net/proxy_only.json` | synthetic: as above, but the user has a proxy configured |
+| `system/uptime_3_days.json` | synthetic: booted 3 days before "now" (both times from WMI) |
+| `system/uptime_40_days.json` | synthetic: booted 40 days before "now" |

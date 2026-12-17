@@ -128,3 +128,12 @@ cli.fixes = Naprawa
 cli.report_saved = Raport JSON zapisany: {path}
 cli.no_checks = Żaden z wybranych testów nie działa w trybie {mode}. Dodaj --mode desk albo zmień --only.
 cli.unknown_selector = Nie ma testów: {names}. Lista testów: pcdiag-cli list
+
+# --- sys.uptime -------------------------------------------------------------------
+sys.uptime.title = Czas od ostatniego uruchomienia
+sys.uptime.summary = Komputer działa od {seconds:duration}
+sys.uptime.long.title = Komputer nie był uruchamiany ponownie od {days} dni
+sys.uptime.long.what = Od ostatniego pełnego uruchomienia minęło {seconds:duration}. Część aktualizacji i poprawek zaczyna działać dopiero po ponownym uruchomieniu.
+sys.uptime.long.cause = Przy włączonym szybkim uruchamianiu „Zamknij” nie wyłącza systemu do końca. Licznik zeruje dopiero „Uruchom ponownie”.
+sys.uptime.step.restart = Zapisz pracę i wybierz Start › Zasilanie › Uruchom ponownie.
+sys.uptime.step.fast_startup = Wyłączenie komputera przyciskiem „Zamknij” nie wystarczy: wybierz właśnie „Uruchom ponownie”.
