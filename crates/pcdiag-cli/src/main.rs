@@ -1,10 +1,288 @@
 //! `pcdiag-cli.exe`: command-line interface for scripts, Intune, PsExec
-//! and RMM (PLAN.md section 7). Commands `run`, `list` and `fix` arrive
-//! in M1 and M6.
+//! and RMM (PLAN.md section 7). Commands `run` and `list`; `fix` and
+//! `--html` arrive in M6.
 
-fn main() {
-    println!(
-        "pcdiag-cli {}: szkielet (M0), polecenia pojawią się w M1",
-        pcdiag_core::VERSION
+mod args;
+mod exit;
+mod output;
+mod report;
+
+use std::io::Write;
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::time::Duration;
+
+use clap::Parser;
+use pcdiag_core::locale::Catalog;
+use pcdiag_core::{
+    CancelToken, CheckResult, Ctx, Environment, Mode, Probes, Registry, RunOptions, Text,
+    run_checks,
+};
+
+use crate::args::{Cli, Command, JsonTarget, ModeArg, RunArgs};
+use crate::exit::{INTERNAL, USAGE};
+
+/// After a run, tasks still stuck in probes get this long before the
+/// process ends anyway (PLAN.md section 3.2: the program closes at once).
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
+
+fn main() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(err) => {
+            // Help and version are not errors; everything else is 64,
+            // not clap's default 2, which means "Fail" here.
+            let _ = err.print();
+            return if err.use_stderr() {
+                ExitCode::from(USAGE)
+            } else {
+                ExitCode::SUCCESS
+            };
+        }
+    };
+    let catalog = Catalog::polish();
+    let mut registry = Registry::new();
+    if let Err(err) = pcdiag_checks::register_all(&mut registry) {
+        eprintln!("internal error: {err}");
+        return ExitCode::from(INTERNAL);
+    }
+    match cli.command {
+        Command::List => {
+            print!("{}", output::list(&registry, catalog));
+            ExitCode::SUCCESS
+        }
+        Command::Run(args) => run(&args, &registry, catalog),
+    }
+}
+
+fn say(catalog: &Catalog, text: &Text) {
+    eprintln!("{}", catalog.render(text));
+}
+
+fn run(args: &RunArgs, registry: &Registry, catalog: &Catalog) -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("internal error: cannot start the runtime: {err}");
+            return ExitCode::from(INTERNAL);
+        }
+    };
+    let code = runtime.block_on(scan(args, registry, catalog, probes()));
+    // Do not wait for probe threads stuck in the system: their results
+    // are already reported as timeouts.
+    runtime.shutdown_timeout(SHUTDOWN_GRACE);
+    ExitCode::from(code)
+}
+
+#[cfg(windows)]
+fn probes() -> Probes {
+    pcdiag_probes::windows_probes()
+}
+
+#[cfg(not(windows))]
+fn probes() -> Probes {
+    unimplemented!("pcdiag runs on Windows only")
+}
+
+/// The whole `run` command on given probes; returns the exit code.
+async fn scan(args: &RunArgs, registry: &Registry, catalog: &Catalog, probes: Probes) -> u8 {
+    let env = Environment::detect(probes.system.as_ref(), args.offline).await;
+    let mode = match args.mode {
+        Some(ModeArg::Home) => Mode::Home,
+        Some(ModeArg::Desk) => Mode::ServiceDesk,
+        None if env.is_domain_joined() => Mode::ServiceDesk,
+        None => Mode::Home,
+    };
+    let mode_text = Text::new(match mode {
+        Mode::Home => "mode.home",
+        Mode::ServiceDesk => "mode.desk",
+    });
+    let checks = match registry.select(mode, args.only.as_deref()) {
+        Ok(checks) if checks.is_empty() => {
+            say(
+                catalog,
+                &Text::new("cli.no_checks").arg("mode", catalog.render(&mode_text)),
+            );
+            return USAGE;
+        }
+        Ok(checks) => checks,
+        Err(unknown) => {
+            say(
+                catalog,
+                &Text::new("cli.unknown_selector").arg("names", unknown.0.join(", ")),
+            );
+            return USAGE;
+        }
+    };
+    let computer = probes.system.computer_name().await.unwrap_or_default();
+    let json_to_stdout = matches!(args.json, Some(JsonTarget::Stdout));
+    if !json_to_stdout {
+        println!(
+            "{}",
+            catalog.render(
+                &Text::new("cli.header")
+                    .arg("version", pcdiag_core::VERSION)
+                    .arg("mode", catalog.render(&mode_text))
+                    .arg("computer", &computer),
+            )
+        );
+    }
+    let options = RunOptions {
+        timeout: Duration::from_secs(args.timeout),
+        ..RunOptions::default()
+    };
+    say(
+        catalog,
+        &Text::new("cli.scanning")
+            .arg("count", checks.len())
+            .arg("seconds", args.timeout),
     );
+
+    let cancel = CancelToken::new();
+    let on_ctrl_c = {
+        let cancel = cancel.clone();
+        tokio::spawn(async move {
+            if tokio::signal::ctrl_c().await.is_ok() {
+                say(Catalog::polish(), &Text::new("cli.cancelling"));
+                cancel.cancel();
+            }
+        })
+    };
+    let ctx = Arc::new(Ctx::new(env.clone(), probes));
+    let (events, _) = tokio::sync::mpsc::unbounded_channel();
+    let results: Vec<CheckResult> = run_checks(checks, ctx, options, cancel, events).await;
+    on_ctrl_c.abort();
+
+    let code = exit::code(&results);
+    if !json_to_stdout {
+        print!("{}", output::results(&results, registry, catalog));
+    }
+    if let Some(target) = &args.json {
+        let report = report::Report::new(&results, registry, catalog, mode, &env, &computer, code);
+        let json = match serde_json::to_string_pretty(&report) {
+            Ok(json) => json,
+            Err(err) => {
+                eprintln!("internal error: cannot build the report: {err}");
+                return INTERNAL;
+            }
+        };
+        match target {
+            JsonTarget::Stdout => {
+                let mut out = std::io::stdout().lock();
+                if writeln!(out, "{json}").is_err() {
+                    return INTERNAL;
+                }
+            }
+            JsonTarget::File(path) => {
+                if let Err(err) = std::fs::write(path, json + "\n") {
+                    eprintln!("cannot write {}: {err}", path.display());
+                    return INTERNAL;
+                }
+                say(
+                    catalog,
+                    &Text::new("cli.report_saved").arg("path", path.display()),
+                );
+            }
+        }
+    }
+    code
+}
+
+#[cfg(test)]
+mod tests {
+    use pcdiag_core::mock::MockMachine;
+
+    use super::*;
+
+    fn args(list: &[&str]) -> RunArgs {
+        let mut argv = vec!["pcdiag-cli", "run"];
+        argv.extend_from_slice(list);
+        match Cli::try_parse_from(argv).unwrap().command {
+            Command::Run(args) => args,
+            Command::List => unreachable!(),
+        }
+    }
+
+    fn registry() -> Registry {
+        let mut registry = Registry::new();
+        pcdiag_checks::register_all(&mut registry).unwrap();
+        registry
+    }
+
+    const HEALTHY_HOME: &str = r#"{
+        "system": {"computer_name": "PC-DOM-01", "elevated": false,
+                   "join": {"status": "workgroup", "name": "WORKGROUP"},
+                   "domain_dns_name": null}
+    }"#;
+
+    #[tokio::test]
+    async fn unknown_selector_is_a_usage_error() {
+        let machine = MockMachine::from_json(HEALTHY_HOME).unwrap();
+        let code = scan(
+            &args(&["--only", "nope"]),
+            &registry(),
+            Catalog::polish(),
+            machine.probes(),
+        )
+        .await;
+        assert_eq!(code, USAGE);
+    }
+
+    #[tokio::test]
+    async fn domain_checks_need_desk_mode() {
+        let machine = MockMachine::from_json(HEALTHY_HOME).unwrap();
+        let reg = registry();
+        let code = scan(
+            &args(&["--only", "domain"]),
+            &reg,
+            Catalog::polish(),
+            machine.probes(),
+        )
+        .await;
+        assert_eq!(code, USAGE);
+        // In desk mode the check is selected, and skipped outside a domain.
+        let code = scan(
+            &args(&["--only", "domain", "--mode", "desk", "--json", "-"]),
+            &reg,
+            Catalog::polish(),
+            machine.probes(),
+        )
+        .await;
+        assert_eq!(code, 0);
+    }
+
+    #[tokio::test]
+    async fn offline_run_sends_nothing_outside() {
+        let machine = MockMachine::from_json(HEALTHY_HOME).unwrap();
+        let dir = std::env::temp_dir().join(format!("pcdiag-cli-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("report.json");
+        let path_arg = path.to_str().unwrap();
+        let code = scan(
+            &args(&["--only", "net", "--offline", "--json", path_arg]),
+            &registry(),
+            Catalog::polish(),
+            machine.probes(),
+        )
+        .await;
+        assert_eq!(code, 0);
+        assert!(
+            machine.calls().iter().all(|c| !c.starts_with("net.")),
+            "{:?}",
+            machine.calls()
+        );
+        let report: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(report["schema_version"], 1);
+        assert_eq!(report["environment"]["offline"], true);
+        assert_eq!(report["results"][0]["status"], "skipped");
+        assert_eq!(
+            report["results"][0]["text"]["summary"],
+            "Pominięty w trybie offline"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

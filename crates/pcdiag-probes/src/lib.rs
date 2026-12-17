@@ -21,3 +21,17 @@ pub mod registry;
 
 #[cfg(windows)]
 pub mod net;
+
+/// The probes of this machine: WMI (pooled, 8 s per query), registry,
+/// network and system information.
+#[cfg(windows)]
+#[must_use]
+pub fn windows_probes() -> pcdiag_core::Probes {
+    use std::sync::Arc;
+    pcdiag_core::Probes {
+        wmi: Arc::new(wmi::WindowsWmi::default()),
+        registry: Arc::new(registry::WindowsRegistry),
+        net: Arc::new(net::WindowsNet),
+        system: Arc::new(system::WindowsSystem),
+    }
+}

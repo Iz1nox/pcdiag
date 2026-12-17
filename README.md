@@ -26,10 +26,15 @@ Oba działają samodzielnie. Docelowo: Windows 10 22H2+, Windows 11, opcjonalnie
 ## Wiersz poleceń (od M1)
 
 ```
-pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json] [--html raport.html] [--timeout 10] [--offline]
+pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json [PLIK]] [--html raport.html] [--timeout 10] [--offline]
 pcdiag-cli list
 pcdiag-cli fix <fix-id> [--yes]
 ```
+
+- `--mode`: domyślnie `desk`, gdy komputer jest w domenie, w innym razie `home`.
+- `--only`: identyfikatory testów albo grupy (pierwszy człon identyfikatora, np. `net`), po przecinku.
+- `--json`: raport JSON (`schema_version`, wyniki z kluczami tekstów i gotowymi zdaniami po polsku). Bez ścieżki albo z `-` trafia na standardowe wyjście zamiast tekstu dla ludzi.
+- `--html` i `fix` pojawią się w M6.
 
 Kody wyjścia `run` (wygrywa pierwszy pasujący warunek):
 

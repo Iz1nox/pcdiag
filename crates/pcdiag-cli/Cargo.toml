@@ -12,4 +12,13 @@ name = "pcdiag-cli"
 path = "src/main.rs"
 
 [dependencies]
+clap = { version = "4", features = ["derive"] }
+pcdiag-checks.workspace = true
 pcdiag-core.workspace = true
+pcdiag-probes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+
+[dev-dependencies]
+pcdiag-core = { workspace = true, features = ["test-support"] }

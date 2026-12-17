@@ -109,3 +109,22 @@ domain.membership.no_dc.cause = Komputer jest poza siecią firmy (brak VPN), sie
 domain.membership.step.network = Sprawdź, czy komputer jest w sieci firmowej.
 domain.membership.step.vpn = Poza biurem połącz się z VPN firmy.
 domain.membership.step.dns = Sprawdź, czy serwerami DNS są serwery firmy, a nie router domowy.
+
+# --- Command line -------------------------------------------------------------
+status.ok = OK
+status.warning = UWAGA
+status.fail = PROBLEM
+status.skipped = POMINIĘTY
+status.error = BŁĄD
+mode.home = Dom
+mode.desk = Service desk
+cli.header = pcdiag {version} · tryb {mode} · komputer {computer}
+cli.scanning = Uruchamiam testy: {count}. Każdy ma limit {seconds} s.
+cli.cancelling = Przerywam skan...
+cli.counts = Wynik: OK {ok}, ostrzeżenia {warning}, problemy {fail}, błędy {error}, pominięte {skipped}
+cli.cause = Prawdopodobna przyczyna
+cli.steps = Co sprawdzić
+cli.fixes = Naprawa
+cli.report_saved = Raport JSON zapisany: {path}
+cli.no_checks = Żaden z wybranych testów nie działa w trybie {mode}. Dodaj --mode desk albo zmień --only.
+cli.unknown_selector = Nie ma testów: {names}. Lista testów: pcdiag-cli list
