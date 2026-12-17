@@ -27,6 +27,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::stability_crashes::StabilityCrashes)?;
     registry.register(home::stability_app_crashes::StabilityAppCrashes)?;
     registry.register(home::integrity_hint::IntegrityHint)?;
+    registry.register(home::startup_programs::StartupPrograms)?;
     registry.register(domain::membership::DomainMembership)?;
     Ok(())
 }

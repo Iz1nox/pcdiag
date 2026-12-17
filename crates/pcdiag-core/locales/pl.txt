@@ -378,3 +378,17 @@ integrity.hint.step.sfc = Potem uruchom sfc /scannow jako administrator.
 integrity.hint.step.restart = Uruchom komputer ponownie i powtórz test. Jeśli uszkodzenia wracają, sprawdź stan dysku.
 integrity.hint.tech.line = Ostatni wpis
 stability.crashes.detail.dumps = Zrzuty awarii (Minidump) z ostatnich 30 dni: {count}
+
+# --- startup.programs --------------------------------------------------------------------
+startup.programs.title = Programy uruchamiane przy starcie
+startup.programs.summary = Włączone: {enabled}, wyłączone: {disabled}
+startup.programs.unreadable = Nie udało się odczytać listy programów uruchamianych przy starcie
+startup.programs.detail.enabled = {name} ({source:key})
+startup.programs.detail.disabled = {name} ({source:key}, wyłączony)
+startup.programs.detail.unreadable = Źródła, których nie udało się odczytać: {count}
+startup.programs.source.user_run = rejestr użytkownika
+startup.programs.source.machine_run = rejestr komputera
+startup.programs.source.user_run_once = rejestr użytkownika, jednorazowo
+startup.programs.source.machine_run_once = rejestr komputera, jednorazowo
+startup.programs.source.user_folder = folder Autostart użytkownika
+startup.programs.source.common_folder = folder Autostart wszystkich użytkowników

@@ -52,3 +52,4 @@ Rules:
 | `stability/app_crashes.json` | synthetic, in the event shapes seen on the developer PC (Application Error 1000, Application Hang 1002, plus the foreign HidHideWatchdog 1000 and Winlogon 1002 found there) |
 | `integrity/cbs_clean.json` | developer PC: the TrustedInstaller start and stop lines of CBS.log, no SFC/DISM entries |
 | `integrity/cbs_corrupt.json` | synthetic, in the line formats sfc /scannow and DISM write: two files SFC could not repair, one it repaired, store damage DISM could not fix |
+| `startup/programs.json` | synthetic, in the shapes seen on the developer PC: Run, WOW6432Node Run, RunOnce, both Startup folders with desktop.ini, StartupApproved flags 01/02/03/06 and a leftover approval without a program |

@@ -1,0 +1,213 @@
+{
+  "registry": [
+    {
+      "hive": "HKCU",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": {
+        "Chat": {
+          "sz": "\"C:\\Program Files\\Chat\\chat.exe\" --minimized"
+        },
+        "Game Launcher": {
+          "sz": "C:\\Games\\launcher.exe -silent"
+        },
+        "Tray Helper": {
+          "expand_sz": "%LOCALAPPDATA%\\Tray\\helper.exe"
+        },
+        "": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKCU",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
+      "values": {
+        "Chat": {
+          "binary": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Game Launcher": {
+          "binary": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            32,
+            48,
+            64
+          ]
+        },
+        "Tray Helper": {
+          "binary": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Removed App": {
+          "binary": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            32,
+            48,
+            64
+          ]
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": {
+        "Audio Service": {
+          "sz": "C:\\Windows\\System32\\audiosvc.exe"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
+      "values": {
+        "Audio Service": {
+          "binary": [
+            6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "values": {
+        "Legacy Updater": {
+          "sz": "\"C:\\Program Files (x86)\\Legacy\\update.exe\""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run32",
+      "values": {
+        "Legacy Updater": {
+          "binary": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "hive": "HKCU",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce",
+      "values": {
+        "Cleanup": {
+          "sz": "C:\\Temp\\cleanup.exe"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\StartupFolder",
+      "values": {
+        "Printer Tool.lnk": {
+          "binary": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            32,
+            48,
+            64
+          ]
+        }
+      }
+    }
+  ],
+  "fs": {
+    "folders": {
+      "startup": "C:\\Users\\a.nowak\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup",
+      "common_startup": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
+    },
+    "dirs": {
+      "C:\\Users\\a.nowak\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup": [
+        {
+          "name": "desktop.ini",
+          "size": 174
+        },
+        {
+          "name": "Notes.lnk",
+          "size": 1200
+        }
+      ],
+      "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Startup": [
+        {
+          "name": "desktop.ini",
+          "size": 174
+        },
+        {
+          "name": "Printer Tool.lnk",
+          "size": 1500
+        }
+      ]
+    }
+  }
+}

@@ -10,6 +10,7 @@ pub mod security_defender;
 pub mod security_firewall;
 pub mod stability_app_crashes;
 pub mod stability_crashes;
+pub mod startup_programs;
 pub mod storage_free_space;
 pub mod storage_health;
 pub mod sys_info;
