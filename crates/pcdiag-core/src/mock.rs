@@ -19,6 +19,7 @@
 //!   "registry": [ { "hive": "HKLM", "path": "SOFTWARE\\X",
 //!                   "values": {"Name": {"dword": 1}}, "subkeys": ["A"] } ],
 //!   "net": { "adapters": [], "ping": [], "dns": [], "tcp": [], "http": [],
+//!            "wifi": [ { "description": "Example Wi-Fi", "link": null } ],
 //!            "sntp": [ { "addr": "192.168.1.10",
 //!                        "reply": {"offset_ms": -120, "delay_ms": 3, "stratum": 3} } ] },
 //!   "events": [ { "log": "System", "provider": "Microsoft-Windows-Kernel-Power",
@@ -55,7 +56,7 @@ use serde::Deserialize;
 use crate::probe::{
     Adapter, DnsRecordType, Event, EventFilter, EventLogProbe, FileEntry, Folder, FsProbe, Hive,
     HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult, Probes, RegValue, RegistryProbe,
-    SntpReply, SystemProbe, WmiProbe, WmiRow,
+    SntpReply, SystemProbe, WifiInterface, WmiProbe, WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -140,6 +141,7 @@ struct NetFixture {
     http: Vec<HttpEntry>,
     #[serde(default)]
     sntp: Vec<SntpEntry>,
+    wifi: Option<Answer<Vec<WifiInterface>>>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -451,6 +453,11 @@ impl NetProbe for MockMachine {
             Some(t) => Ok(t.open),
             None => missing(&format!("TCP {addr}:{port}")),
         }
+    }
+
+    async fn wifi(&self) -> ProbeResult<Vec<WifiInterface>> {
+        self.record("net.wifi".into());
+        fixture_answer(self.fixture.net.wifi.as_ref(), "wifi")
     }
 
     async fn sntp(&self, addr: IpAddr, _timeout: Duration) -> ProbeResult<Option<SntpReply>> {

@@ -11,6 +11,7 @@ mod http;
 mod icmp;
 pub mod pool;
 mod tcp;
+mod wifi;
 
 #[cfg(windows)]
 pub mod wmi;

@@ -7,7 +7,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use pcdiag_core::probe::{Adapter, AdapterKind, DnsRecordType, HttpResponse, NetProbe, SntpReply};
+use pcdiag_core::probe::{
+    Adapter, AdapterKind, DnsRecordType, HttpResponse, NetProbe, SntpReply, WifiInterface,
+};
 use pcdiag_core::{ProbeError, ProbeResult};
 use windows::Win32::Foundation::{ERROR_BUFFER_OVERFLOW, ERROR_NO_DATA, WIN32_ERROR};
 use windows::Win32::NetworkManagement::IpHelper::{
@@ -27,6 +29,7 @@ use crate::http;
 use crate::icmp;
 use crate::ntp;
 use crate::tcp;
+use crate::wifi;
 
 const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
 /// The resolver gives up on its own after its retries (about 10 s with
@@ -61,6 +64,10 @@ impl NetProbe for WindowsNet {
 
     async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool> {
         tcp::connect(addr, port, timeout).await
+    }
+
+    async fn wifi(&self) -> ProbeResult<Vec<WifiInterface>> {
+        blocking(LOCAL_TIMEOUT, wifi::interfaces).await
     }
 
     async fn sntp(&self, addr: IpAddr, timeout: Duration) -> ProbeResult<Option<SntpReply>> {

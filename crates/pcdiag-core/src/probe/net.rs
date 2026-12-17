@@ -39,6 +39,38 @@ pub struct Adapter {
     pub dns_suffix: String,
 }
 
+/// A Wi-Fi adapter as the WLAN service sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WifiInterface {
+    pub description: String,
+    /// The current connection; `None` when not connected.
+    #[serde(default)]
+    pub link: Option<WifiLink>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WifiLink {
+    /// `None` when Windows withholds it (no location permission, Windows
+    /// 11 24H2 and later) or it is not text.
+    #[serde(default)]
+    pub ssid: Option<String>,
+    /// 0-100; Windows maps -100 dBm to 0 and -50 dBm to 100.
+    pub signal_quality: u8,
+    #[serde(default)]
+    pub rssi_dbm: Option<i32>,
+    #[serde(default)]
+    pub channel: Option<u32>,
+    /// Center frequency of the access point's channel.
+    #[serde(default)]
+    pub frequency_mhz: Option<u32>,
+    /// Wi-Fi generation: 4 (802.11n), 5 (ac), 6 (ax), 7 (be); `None` for
+    /// older or unknown.
+    #[serde(default)]
+    pub generation: Option<u8>,
+    pub rx_mbps: u32,
+    pub tx_mbps: u32,
+}
+
 /// Answer of an SNTP server (RFC 4330).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SntpReply {
@@ -91,6 +123,10 @@ pub trait NetProbe: Send + Sync {
 
     /// TCP connect test; `Ok(false)` = refused or no answer within `timeout`.
     async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool>;
+
+    /// Wi-Fi adapters and their connections (local state, no traffic);
+    /// empty when there is no Wi-Fi adapter or WLAN service.
+    async fn wifi(&self) -> ProbeResult<Vec<WifiInterface>>;
 
     /// One SNTP query to UDP port 123; `Ok(None)` = no valid answer within
     /// `timeout` (no reply, wrong reply, "kiss of death").
