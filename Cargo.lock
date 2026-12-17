@@ -185,6 +185,7 @@ dependencies = [
 name = "pcdiag-cli"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "clap",
  "pcdiag-checks",
  "pcdiag-core",

@@ -60,6 +60,13 @@ fn say(catalog: &Catalog, text: &Text) {
 }
 
 fn run(args: &RunArgs, registry: &Registry, catalog: &Catalog) -> ExitCode {
+    ExitCode::from(run_with(args, registry, catalog, probes()))
+}
+
+/// Runtime lifecycle of `run`: scan, then shut down without waiting for
+/// probe threads stuck in the system (their checks are already reported
+/// as timeouts), so the process ends at once.
+fn run_with(args: &RunArgs, registry: &Registry, catalog: &Catalog, probes: Probes) -> u8 {
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -67,14 +74,12 @@ fn run(args: &RunArgs, registry: &Registry, catalog: &Catalog) -> ExitCode {
         Ok(rt) => rt,
         Err(err) => {
             eprintln!("internal error: cannot start the runtime: {err}");
-            return ExitCode::from(INTERNAL);
+            return INTERNAL;
         }
     };
-    let code = runtime.block_on(scan(args, registry, catalog, probes()));
-    // Do not wait for probe threads stuck in the system: their results
-    // are already reported as timeouts.
+    let code = runtime.block_on(scan(args, registry, catalog, probes));
     runtime.shutdown_timeout(SHUTDOWN_GRACE);
-    ExitCode::from(code)
+    code
 }
 
 #[cfg(windows)]
@@ -217,6 +222,92 @@ mod tests {
                    "join": {"status": "workgroup", "name": "WORKGROUP"},
                    "domain_dns_name": null}
     }"#;
+
+    /// WMI that never answers and keeps a blocking thread forever, like a
+    /// broken WMI service without the pool's own timeout.
+    struct HangingWmi;
+
+    #[async_trait::async_trait]
+    impl pcdiag_core::probe::WmiProbe for HangingWmi {
+        async fn query(
+            &self,
+            _: &str,
+            _: &str,
+        ) -> pcdiag_core::ProbeResult<Vec<pcdiag_core::probe::WmiRow>> {
+            let _ = tokio::task::spawn_blocking(|| {
+                loop {
+                    std::thread::sleep(Duration::from_secs(3600));
+                }
+            })
+            .await;
+            unreachable!("the blocking task never ends")
+        }
+    }
+
+    /// PLAN.md section 10, M1: a probe that hangs forever. The scan ends
+    /// in about the timeout, the other checks give results, and the
+    /// program closes at once (runtime shutdown does not wait for the
+    /// stuck thread).
+    #[test]
+    fn hanging_probe_does_not_hold_the_scan_or_the_exit() {
+        let fixture = include_str!("../../../fixtures/net/healthy.json").replacen(
+            '{',
+            r#"{"system": {"computer_name": "PC-DOM-01", "elevated": false, "domain_dns_name": null},"#,
+            1,
+        );
+        let machine = MockMachine::from_json(&fixture).unwrap();
+        let mut probes = machine.probes();
+        probes.wmi = Arc::new(HangingWmi);
+
+        let dir = std::env::temp_dir().join(format!("pcdiag-cli-hang-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("report.json");
+        let started = std::time::Instant::now();
+        let code = run_with(
+            &args(&[
+                "--mode",
+                "home",
+                "--timeout",
+                "1",
+                "--json",
+                path.to_str().unwrap(),
+            ]),
+            &registry(),
+            Catalog::polish(),
+            probes,
+        );
+        let elapsed = started.elapsed();
+
+        // 1 s timeout + 1 s shutdown grace at most, with room for a slow CI.
+        assert!(elapsed < Duration::from_millis(2_800), "took {elapsed:?}");
+        assert_eq!(code, exit::INCOMPLETE);
+        let report: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let status = |id: &str| {
+            report["results"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|r| r["id"] == id)
+                .map(|r| {
+                    (
+                        r["status"].as_str().unwrap().to_owned(),
+                        r["summary"]["key"].as_str().unwrap().to_owned(),
+                    )
+                })
+                .unwrap()
+        };
+        assert_eq!(status("sys.info"), ("error".into(), "error.timeout".into()));
+        assert_eq!(
+            status("storage.free_space"),
+            ("error".into(), "error.timeout".into())
+        );
+        assert_eq!(
+            status("net.basics"),
+            ("ok".into(), "net.basics.summary".into())
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[tokio::test]
     async fn unknown_selector_is_a_usage_error() {
