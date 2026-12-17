@@ -1,0 +1,23 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT TotalVisibleMemorySize, FreePhysicalMemory, TotalVirtualMemorySize, FreeVirtualMemory FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "TotalVisibleMemorySize": "33241956",
+          "FreePhysicalMemory": "17097584",
+          "TotalVirtualMemorySize": "47397732",
+          "FreeVirtualMemory": "26801816"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Name, AllocatedBaseSize, CurrentUsage FROM Win32_PageFileUsage",
+      "rows": [
+        { "Name": "C:\\pagefile.sys", "AllocatedBaseSize": 13824, "CurrentUsage": 136 }
+      ]
+    }
+  ]
+}

@@ -17,6 +17,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::net_basics::NetBasics)?;
     registry.register(home::sys_uptime::SysUptime)?;
     registry.register(home::sys_pending_reboot::SysPendingReboot)?;
+    registry.register(home::mem_pressure::MemPressure)?;
     registry.register(domain::membership::DomainMembership)?;
     Ok(())
 }

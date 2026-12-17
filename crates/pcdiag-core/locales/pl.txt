@@ -150,3 +150,22 @@ sys.pending_reboot.reason.files = Pliki do podmiany przy starcie: {count}
 sys.pending_reboot.reason.rename = Nowa nazwa komputera ({old} → {new}) zacznie obowiązywać po restarcie
 sys.pending_reboot.step.restart = Zapisz pracę i wybierz Start › Zasilanie › Uruchom ponownie.
 sys.pending_reboot.detail.deletes = Pliki tymczasowe do usunięcia przy starcie: {count} (to normalne)
+
+# --- mem.pressure -------------------------------------------------------------------
+mem.pressure.title = Pamięć RAM i plik stronicowania
+mem.pressure.summary = Zajęte {percent:percent}% z {size_bytes:bytes} RAM
+mem.pressure.detail.ram = RAM: zajęte {used_bytes:bytes} z {size_bytes:bytes} ({percent:percent}%)
+mem.pressure.detail.commit = Pamięć zarezerwowana przez programy: {used_bytes:bytes} z {limit_bytes:bytes} ({percent:percent}%)
+mem.pressure.detail.pagefile = Plik stronicowania {path}: {size_bytes:bytes}
+mem.pressure.detail.no_pagefile = Plik stronicowania jest wyłączony
+mem.pressure.commit.title = Brakuje pamięci dla programów
+mem.pressure.commit.what = Programy zarezerwowały {used_bytes:bytes} z dostępnych {limit_bytes:bytes} ({percent:percent}%). Blisko limitu programy zawieszają się albo zgłaszają brak pamięci.
+mem.pressure.commit.cause = Uruchomione jest dużo programów albo któryś zużywa coraz więcej pamięci (wyciek pamięci).
+mem.pressure.commit.cause_no_pagefile = Plik stronicowania jest wyłączony, więc limitem jest sama pamięć RAM.
+mem.pressure.ram.title = Pamięć RAM prawie pełna
+mem.pressure.ram.what = Zajęte {used_bytes:bytes} z {size_bytes:bytes} RAM ({percent:percent}%). Komputer może zwalniać.
+mem.pressure.ram.cause = Uruchomione programy potrzebują więcej pamięci, niż jest w komputerze.
+mem.pressure.step.close_programs = Zamknij programy i karty przeglądarki, których nie używasz.
+mem.pressure.step.task_manager = W Menedżerze zadań (Ctrl+Shift+Esc) posortuj procesy według kolumny „Pamięć” i sprawdź, który zajmuje najwięcej.
+mem.pressure.step.enable_pagefile = Włącz plik stronicowania: Ustawienia zaawansowane systemu › Wydajność › Ustawienia › Zaawansowane › Pamięć wirtualna › „Automatycznie zarządzaj”.
+tech.used_bytes = Zajęte (bajty)
