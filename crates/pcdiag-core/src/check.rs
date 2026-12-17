@@ -1,10 +1,12 @@
 //! The `Check` trait and the context a check runs in (PLAN.md section 3.1).
 
+use std::sync::Arc;
+
 use async_trait::async_trait;
 
 use crate::id::CheckId;
 use crate::model::{Category, CheckResult, Mode};
-use crate::probe::Probes;
+use crate::probe::{OfflineGuard, Probes};
 use crate::text::Text;
 
 /// Modes for a check from section 4: home checks run in both modes,
@@ -43,6 +45,24 @@ pub struct Ctx {
     pub probes: Probes,
 }
 
+impl Ctx {
+    /// Builds the context; in offline mode the network probe is wrapped in
+    /// [`OfflineGuard`], so no check can reach beyond the local network
+    /// and the domain, whatever it does.
+    #[must_use]
+    pub fn new(env: Environment, probes: Probes) -> Self {
+        let probes = if env.offline {
+            Probes {
+                net: Arc::new(OfflineGuard::new(probes.net, env.domain.as_deref())),
+                ..probes
+            }
+        } else {
+            probes
+        };
+        Self { env, probes }
+    }
+}
+
 /// One diagnostic check. One implementation per file (PLAN.md section 2,
 /// rule 6). A check only reads the system; it never changes anything.
 #[async_trait]
@@ -68,4 +88,40 @@ pub trait Check: Send + Sync {
     }
 
     async fn run(&self, ctx: &Ctx) -> CheckResult;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mock::MockMachine;
+    use crate::probe::DnsRecordType;
+    use crate::probe::ProbeError;
+
+    #[tokio::test]
+    async fn offline_context_guards_the_network() {
+        let mock = MockMachine::empty();
+        let env = Environment {
+            offline: true,
+            ..Environment::default()
+        };
+        let ctx = Ctx::new(env, mock.probes());
+        let r = ctx
+            .probes
+            .net
+            .dns_query("dns.msftncsi.com", DnsRecordType::A, None)
+            .await;
+        assert_eq!(r, Err(ProbeError::BlockedOffline));
+        assert!(mock.calls().is_empty());
+
+        // Online: the request reaches the probe (here: a mock without
+        // fixture, which answers with its own error).
+        let ctx = Ctx::new(Environment::default(), mock.probes());
+        let r = ctx
+            .probes
+            .net
+            .dns_query("dns.msftncsi.com", DnsRecordType::A, None)
+            .await;
+        assert!(matches!(r, Err(ProbeError::Other(_))), "{r:?}");
+        assert_eq!(mock.calls().len(), 1);
+    }
 }

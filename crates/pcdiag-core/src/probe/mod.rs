@@ -14,11 +14,13 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 pub mod net;
+pub mod offline;
 pub mod reg;
 pub mod system;
 pub mod wmi;
 
 pub use net::{Adapter, AdapterKind, DnsRecordType, HttpResponse, NetProbe};
+pub use offline::{OfflineGuard, is_local};
 pub use reg::{Hive, RegValue, RegistryProbe};
 pub use system::{JoinStatus, SystemProbe};
 pub use wmi::{WmiProbe, WmiRow, WmiValue};
