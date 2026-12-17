@@ -29,4 +29,80 @@ mod tests {
         register_all(&mut registry).unwrap();
         assert!(!registry.all().is_empty());
     }
+
+    /// Every check on every fixture, at home, in a domain, elevated and
+    /// offline: each text it produces has a Polish template, and carries
+    /// the arguments the template needs.
+    #[tokio::test]
+    async fn every_text_has_a_polish_template() {
+        use pcdiag_core::locale::{Catalog, texts};
+        use pcdiag_core::mock::MockMachine;
+        use pcdiag_core::{Ctx, Environment, Text, gate};
+
+        let catalog = Catalog::polish();
+        let mut registry = Registry::new();
+        register_all(&mut registry).unwrap();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+        let mut fixtures = Vec::new();
+        for dir in std::fs::read_dir(&root).unwrap() {
+            let dir = dir.unwrap().path();
+            if dir.is_dir() {
+                for file in std::fs::read_dir(dir).unwrap() {
+                    fixtures.push(file.unwrap().path());
+                }
+            }
+        }
+        assert!(
+            fixtures.len() > 10,
+            "fixtures not found in {}",
+            root.display()
+        );
+
+        let envs = [
+            Environment::default(),
+            Environment {
+                domain: Some("firma.local".into()),
+                is_admin: true,
+                ..Environment::default()
+            },
+            Environment {
+                offline: true,
+                ..Environment::default()
+            },
+        ];
+        let mut problems = Vec::new();
+        let mut check_text = |text: &Text, origin: &str| {
+            if !catalog.contains(&text.key) {
+                problems.push(format!("{origin}: no template for {}", text.key));
+                return;
+            }
+            for arg in catalog.required_args(&text.key) {
+                if text.get(&arg).is_none() {
+                    problems.push(format!("{origin}: {} lacks argument {arg}", text.key));
+                }
+            }
+        };
+        let mut seen = 0;
+        for check in registry.all() {
+            check_text(&check.title(), check.id().as_str());
+            for env in &envs {
+                if let Some(skipped) = gate(check.as_ref(), env) {
+                    check_text(skipped.summary(), check.id().as_str());
+                    continue;
+                }
+                for path in &fixtures {
+                    let json = std::fs::read_to_string(path).unwrap();
+                    let machine = MockMachine::from_json(&json).unwrap();
+                    let result = check.run(&Ctx::new(env.clone(), machine.probes())).await;
+                    let origin = format!("{} on {}", check.id().as_str(), path.display());
+                    for text in texts(&result) {
+                        check_text(text, &origin);
+                        seen += 1;
+                    }
+                }
+            }
+        }
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+        assert!(seen > 100, "only {seen} texts checked");
+    }
 }

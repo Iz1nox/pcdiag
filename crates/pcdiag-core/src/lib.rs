@@ -3,6 +3,7 @@
 
 pub mod check;
 pub mod id;
+pub mod locale;
 #[cfg(any(test, feature = "test-support"))]
 pub mod mock;
 pub mod model;

@@ -1,0 +1,111 @@
+# Polish texts for pcdiag (PLAN.md section 2, rule 8).
+#
+# Format: one "key = text" per line; lines starting with # are comments.
+# Placeholders: {name} as is, {name:bytes} as GB (1024^3, like Explorer),
+# {name:duration} from seconds, {name:percent} with a decimal comma.
+# A part in [brackets] is shown only when all its placeholders are given.
+
+# --- Results that no check writes itself ---------------------------------
+error.timeout = Test nie zakończył się w ciągu {seconds} s i został przerwany
+error.cancelled = Skan przerwany przed zakończeniem tego testu
+error.panic = Błąd wewnętrzny programu podczas tego testu
+error.access_denied = Brak uprawnień do odczytu potrzebnych danych
+error.probe_timeout = System nie odpowiedział na czas
+error.blocked_offline = Zablokowane przez tryb offline
+error.probe = Nie udało się odczytać danych: {detail}
+skip.not_in_domain = Komputer nie należy do domeny
+skip.requires_admin = Wymaga uprawnień administratora
+skip.offline = Pominięty w trybie offline
+
+# --- Shared labels ----------------------------------------------------------
+detail.drive = Dysk {drive}: wolne {free_bytes:bytes} z {size_bytes:bytes} ({percent:percent}%)
+detail.os = System: {os}[ {release}], kompilacja {build}
+detail.uptime = Czas od uruchomienia: {seconds:duration}
+detail.model = Komputer: {model}
+detail.ram = Pamięć RAM: {bytes:bytes}
+detail.cpu = Procesor: {cpu}[, rdzenie: {cores}][, wątki: {threads}]
+detail.adapter = Karta sieciowa: {adapter}
+detail.gateway = Brama {gateway} odpowiada ({ms:ms} ms)
+detail.dns = Serwery DNS: {servers}
+detail.domain_dns = Domena (DNS)
+detail.domain_netbios = Domena (NetBIOS)
+detail.computer_name = Nazwa komputera
+detail.ou = Jednostka organizacyjna: {path}
+tech.free_bytes = Wolne (bajty)
+tech.size_bytes = Rozmiar (bajty)
+tech.limit_bytes = Próg (bajty)
+tech.adapter = Karta
+tech.gateway = Brama
+tech.dns_servers = Serwery DNS
+tech.error = Błąd
+tech.expected = Oczekiwano
+tech.http_status = Kod HTTP
+tech.redirect = Przekierowanie do
+tech.proxy = Serwer proxy
+
+# --- sys.info -----------------------------------------------------------------
+sys.info.title = Informacje o systemie
+sys.info.summary = {os}, kompilacja {build}
+
+# --- storage.free_space ---------------------------------------------------------
+storage.free_space.title = Wolne miejsce na dyskach
+storage.free_space.summary = Sprawdzone dyski lokalne: {drives}
+storage.free_space.low.title = Mało miejsca na dysku {drive}
+storage.free_space.low.what = Na dysku {drive} zostało {free_bytes:bytes} wolnego z {size_bytes:bytes} ({percent:percent}%). Próg dla tego dysku to {limit_bytes:bytes}.
+storage.free_space.low.cause_system = Na dysku systemowym Windows potrzebuje wolnego miejsca na aktualizacje, plik stronicowania i pliki tymczasowe. Gdy go brakuje, system zwalnia, a aktualizacje się nie instalują.
+storage.free_space.low.cause = Dysk jest prawie pełny. Nowe pliki mogą się nie zapisać.
+storage.free_space.meta.system_drive = Dysk systemowy
+storage.free_space.step.cleanup = Uruchom Oczyszczanie dysku i usuń pliki tymczasowe oraz zawartość Kosza.
+storage.free_space.step.large_files = Przenieś duże pliki (filmy, kopie zapasowe, obrazy dysków) na inny dysk albo do chmury.
+storage.free_space.step.system_files = W Oczyszczaniu dysku wybierz „Oczyść pliki systemowe”, żeby usunąć stare aktualizacje.
+
+# --- net.basics ---------------------------------------------------------------------
+net.basics.title = Połączenie z siecią i internetem
+net.basics.summary = {adapter}, adres {address}
+net.basics.summary_offline = Brak działającego połączenia sieciowego
+net.basics.detail.internet_ok = Internet działa
+net.basics.no_link.title = Brak połączenia z siecią
+net.basics.no_link.what = Żadna karta sieciowa (przewodowa ani Wi-Fi) nie jest połączona.
+net.basics.no_link.cause = Odłączony kabel, wyłączone Wi-Fi, tryb samolotowy albo wyłączona karta sieciowa.
+net.basics.apipa.title = Brak adresu z sieci
+net.basics.apipa.what = Karta {adapter} jest połączona, ale nie dostała adresu IP od routera (adres zaczyna się od 169.254).
+net.basics.apipa.cause = Router lub serwer DHCP nie odpowiada albo sieć Wi-Fi odrzuciła połączenie.
+net.basics.no_gateway.title = Brak bramy domyślnej
+net.basics.no_gateway.what = Karta {adapter} ma adres IP, ale nie ma bramy domyślnej, więc ruch nie wyjdzie poza sieć lokalną.
+net.basics.no_gateway.cause = Ręcznie wpisane ustawienia IP bez bramy albo błędna konfiguracja DHCP.
+net.basics.gateway_silent.title = Router nie odpowiada na ping
+net.basics.gateway_silent.what = Brama {gateway} nie odpowiedziała na dwie próby ping.
+net.basics.gateway_silent.cause = Router może po prostu blokować ping. Jeśli internet też nie działa, problem jest na drodze do routera.
+net.basics.dns_failed.title = Nie działa rozwiązywanie nazw (DNS)
+net.basics.dns_failed.what = Komputer nie potrafi zamienić nazw stron na adresy. Serwery DNS: {servers}.
+net.basics.dns_failed.cause = Serwer DNS nie odpowiada albo jest źle ustawiony. Strony nie otworzą się, nawet jeśli samo połączenie działa.
+net.basics.dns_rewritten.title = Nietypowa odpowiedź DNS
+net.basics.dns_rewritten.what = Nazwa testowa Microsoftu wskazuje na {answer}, a nie na adres Microsoftu.
+net.basics.dns_rewritten.cause = Serwer DNS filtruje lub podmienia odpowiedzi (filtr rodzicielski, firma, portal logowania).
+net.basics.portal.title = Sieć wymaga logowania
+net.basics.portal.what = Zamiast strony testowej Microsoftu sieć zwraca inną stronę. Tak działają sieci w hotelach, na lotniskach i w pociągach.
+net.basics.portal.cause = Portal logowania (captive portal) czeka na akceptację regulaminu albo zalogowanie.
+net.basics.proxy_only.title = Internet tylko przez proxy
+net.basics.proxy_only.what = Bezpośrednie połączenie z internetem nie działa, ale ustawiony jest serwer proxy {proxy}. Przeglądarka może działać normalnie.
+net.basics.proxy_only.cause = W wielu firmach ruch do internetu musi przechodzić przez proxy. Jeśli strony się otwierają, wszystko jest w porządku.
+net.basics.no_internet.title = Brak dostępu do internetu
+net.basics.no_internet.what = Sieć lokalna i DNS działają, ale połączenie z internetem nie dochodzi do skutku.
+net.basics.no_internet.cause = Problem u dostawcy internetu, w routerze albo zapora blokuje ruch.
+net.basics.step.restart_router = Uruchom ponownie router (odłącz zasilanie na 30 sekund).
+net.basics.step.cable_or_wifi = Sprawdź kabel sieciowy albo połącz się ponownie z siecią Wi-Fi.
+net.basics.step.airplane_mode = Sprawdź, czy tryb samolotowy jest wyłączony.
+net.basics.step.ip_settings = Sprawdź ustawienia IP karty: najczęściej powinny być ustawione na „automatycznie”.
+net.basics.step.dns_settings = Sprawdź ustawienia DNS karty: najczęściej powinny być ustawione na „automatycznie”.
+net.basics.step.open_browser = Otwórz przeglądarkę: strona logowania powinna pojawić się sama.
+net.basics.step.provider = Jeśli inne urządzenia też nie mają internetu, skontaktuj się z dostawcą.
+
+# --- domain.membership -------------------------------------------------------------
+domain.membership.title = Przynależność do domeny
+domain.membership.summary = Domena {domain}, jednostka {ou}
+domain.membership.summary_no_ou = Domena {domain}, jednostka organizacyjna nieznana
+domain.membership.no_dc.title = Brak kontaktu z kontrolerem domeny
+domain.membership.no_dc.what = Komputer należy do domeny {domain}, ale żaden kontroler domeny nie odpowiedział.
+domain.membership.no_dc.cause = Komputer jest poza siecią firmy (brak VPN), sieć nie działa albo DNS nie wskazuje kontrolerów domeny.
+domain.membership.step.network = Sprawdź, czy komputer jest w sieci firmowej.
+domain.membership.step.vpn = Poza biurem połącz się z VPN firmy.
+domain.membership.step.dns = Sprawdź, czy serwerami DNS są serwery firmy, a nie router domowy.
