@@ -97,9 +97,17 @@ mod tests {
             }
             for arg in catalog.key_args(&text.key) {
                 for inner in text.get(&arg).unwrap_or_default().split(',') {
-                    if !catalog.contains(inner.trim()) {
+                    let inner = inner.trim();
+                    if !catalog.contains(inner) {
                         problems.push(format!(
                             "{origin}: {} argument {arg} names no text: {inner}",
+                            text.key
+                        ));
+                    } else if !catalog.required_args(inner).is_empty() {
+                        // A key used as an argument is rendered without
+                        // arguments of its own.
+                        problems.push(format!(
+                            "{origin}: {} argument {arg} names a text with placeholders: {inner}",
                             text.key
                         ));
                     }
