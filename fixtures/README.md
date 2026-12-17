@@ -42,3 +42,4 @@ Rules:
 | `memory/healthy.json` | developer PC, memory sizes only (no identifying data): 32 GB RAM half used, 13.5 GB page file |
 | `drivers/problems.json` | first row from the developer PC (XBOX Synthetic Gamepad Bus, code 10; the device id names no machine), the rest synthetic: disabled camera (22), missing driver (28), disconnected USB drive (45) |
 | `security/firewall_on.json` | developer PC as returned by the WMI probe: all three profiles on, no other firewall |
+| `security/defender_on.json` | developer PC as returned by the WMI probe: Defender on, real-time protection on, definitions 0 days old |

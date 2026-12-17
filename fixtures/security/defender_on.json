@@ -1,0 +1,24 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\Microsoft\\Windows\\Defender",
+      "query": "SELECT AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureAge, AMRunningMode FROM MSFT_MpComputerStatus",
+      "rows": [
+        {
+          "AMRunningMode": "Normal",
+          "AMServiceEnabled": true,
+          "AntivirusEnabled": true,
+          "AntivirusSignatureAge": 0,
+          "RealTimeProtectionEnabled": true
+        }
+      ]
+    },
+    {
+      "namespace": "root\\SecurityCenter2",
+      "query": "SELECT displayName, productState FROM AntiVirusProduct",
+      "rows": [
+        { "displayName": "Windows Defender", "productState": 397568 }
+      ]
+    }
+  ]
+}

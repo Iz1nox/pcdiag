@@ -4,6 +4,7 @@
 pub mod drivers_problems;
 pub mod mem_pressure;
 pub mod net_basics;
+pub mod security_defender;
 pub mod security_firewall;
 pub mod storage_free_space;
 pub mod sys_info;
