@@ -1,0 +1,18 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\StandardCimv2",
+      "query": "SELECT Name, Enabled FROM MSFT_NetFirewallProfile",
+      "rows": [
+        { "Enabled": 1, "Name": "Domain" },
+        { "Enabled": 1, "Name": "Private" },
+        { "Enabled": 1, "Name": "Public" }
+      ]
+    },
+    {
+      "namespace": "root\\SecurityCenter2",
+      "query": "SELECT displayName, productState FROM FirewallProduct",
+      "rows": []
+    }
+  ]
+}

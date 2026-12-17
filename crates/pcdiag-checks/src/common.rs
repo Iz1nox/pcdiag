@@ -62,6 +62,46 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+/// A security product registered in Windows Security Center
+/// (`root\SecurityCenter2`: `AntiVirusProduct`, `FirewallProduct`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SecurityProduct {
+    pub name: String,
+    pub enabled: bool,
+    pub up_to_date: bool,
+}
+
+impl SecurityProduct {
+    /// `productState` is undocumented but stable: the nibble at bits
+    /// 12..16 is 1 when the product is on, the nibble at bits 4..8 is 0
+    /// when its definitions are up to date. Example: 0x61100 = on, current.
+    pub(crate) fn from_row(row: &pcdiag_core::probe::WmiRow) -> Option<Self> {
+        let state = row.get("productState")?.as_u64()?;
+        Some(Self {
+            name: row.get("displayName")?.as_str()?.to_owned(),
+            enabled: (state >> 12) & 0xF == 1,
+            up_to_date: (state >> 4) & 0xF == 0,
+        })
+    }
+
+    pub(crate) fn is_windows_defender(&self) -> bool {
+        self.name.eq_ignore_ascii_case("Windows Defender")
+            || self
+                .name
+                .eq_ignore_ascii_case("Microsoft Defender Antivirus")
+    }
+}
+
+/// Products of one Security Center class; none when the namespace is
+/// missing (Windows Server) or unreadable.
+pub(crate) async fn security_products(ctx: &pcdiag_core::Ctx, class: &str) -> Vec<SecurityProduct> {
+    let wql = format!("SELECT displayName, productState FROM {class}");
+    match ctx.probes.wmi.query(r"root\SecurityCenter2", &wql).await {
+        Ok(rows) => rows.iter().filter_map(SecurityProduct::from_row).collect(),
+        Err(_) => Vec::new(),
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod testing {
     use pcdiag_core::mock::MockMachine;
@@ -85,6 +125,28 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn security_center_product_state() {
+        let product = |state: u64| {
+            let mut row = pcdiag_core::probe::WmiRow::new();
+            row.insert(
+                "displayName".into(),
+                pcdiag_core::probe::WmiValue::String("X".into()),
+            );
+            row.insert(
+                "productState".into(),
+                pcdiag_core::probe::WmiValue::U64(state),
+            );
+            SecurityProduct::from_row(&row).unwrap()
+        };
+        // Windows Defender on the developer PC: on, current.
+        let p = product(397_568);
+        assert!(p.enabled && p.up_to_date);
+        // Off (0x60100) and out of date (0x61110).
+        assert!(!product(0x60100).enabled);
+        assert!(!product(0x61110).up_to_date);
+    }
 
     #[test]
     fn cim_datetimes() {

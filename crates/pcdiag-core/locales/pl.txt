@@ -200,3 +200,21 @@ drivers.code.39 = Sterownik jest uszkodzony albo go brakuje (kod 39).
 drivers.code.43 = Urządzenie zgłosiło usterkę i zostało zatrzymane (kod 43). Bywa to usterka sprzętu.
 drivers.code.52 = Sterownik nie ma ważnego podpisu cyfrowego (kod 52).
 drivers.code.other = Menedżer urządzeń zgłasza kod błędu {code}.
+
+# --- security.firewall ---------------------------------------------------------------------
+security.firewall.title = Zapora sieciowa
+security.firewall.summary_on = Zapora Windows jest włączona dla wszystkich sieci
+security.firewall.summary_off = Zapora Windows wyłączona dla sieci: {count}
+security.firewall.summary_other = Ochronę zapewnia zapora {product}
+security.firewall.detail.on = Sieć {profile:key}: zapora włączona
+security.firewall.detail.off = Sieć {profile:key}: zapora wyłączona
+security.firewall.detail.product = Inna zapora: {product}
+security.firewall.off.title = Zapora Windows jest wyłączona
+security.firewall.off.what = Zapora nie chroni komputera w sieciach typu: {profiles:key}. Inne urządzenia w tej samej sieci mogą łączyć się z komputerem bez ograniczeń.
+security.firewall.off.cause = Zaporę wyłączył użytkownik, program albo zasady administratora, a żadna inna zapora jej nie zastępuje.
+security.firewall.step.security_app = Otwórz Zabezpieczenia Windows › Zapora i ochrona sieci i włącz zaporę dla każdej sieci.
+security.firewall.step.ask_admin = Na komputerze służbowym zapytaj dział IT: zaporę mogą wyłączać zasady firmy.
+security.firewall.tech.profiles = Wyłączone profile
+security.firewall.profile.domain = domenowa
+security.firewall.profile.private = prywatna
+security.firewall.profile.public = publiczna
