@@ -5,20 +5,20 @@
 //! fixtures are in [`crate::mock`] (feature `test-support`), so check logic
 //! is tested without Windows.
 //!
-//! Event log and process probes are added in M2, together with the first
-//! checks that need them.
 
 use std::fmt;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+pub mod events;
 pub mod net;
 pub mod offline;
 pub mod reg;
 pub mod system;
 pub mod wmi;
 
+pub use events::{Event, EventFilter, EventLogProbe};
 pub use net::{Adapter, AdapterKind, DnsRecordType, HttpResponse, NetProbe};
 pub use offline::{OfflineGuard, is_local};
 pub use reg::{Hive, RegValue, RegistryProbe};
@@ -65,4 +65,5 @@ pub struct Probes {
     pub registry: Arc<dyn RegistryProbe>,
     pub net: Arc<dyn NetProbe>,
     pub system: Arc<dyn SystemProbe>,
+    pub events: Arc<dyn EventLogProbe>,
 }

@@ -4,6 +4,7 @@
 mod blocking;
 #[cfg(windows)]
 mod dns;
+pub mod events;
 mod http;
 #[cfg(windows)]
 mod icmp;
@@ -33,5 +34,6 @@ pub fn windows_probes() -> pcdiag_core::Probes {
         registry: Arc::new(registry::WindowsRegistry),
         net: Arc::new(net::WindowsNet),
         system: Arc::new(system::WindowsSystem),
+        events: Arc::new(events::WindowsEventLog),
     }
 }

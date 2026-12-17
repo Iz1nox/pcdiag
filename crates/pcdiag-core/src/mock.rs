@@ -18,8 +18,18 @@
 //!              "rows": [ {"DeviceID": "C:", "Size": "128034676736"} ] } ],
 //!   "registry": [ { "hive": "HKLM", "path": "SOFTWARE\\X",
 //!                   "values": {"Name": {"dword": 1}}, "subkeys": ["A"] } ],
-//!   "net": { "adapters": [], "ping": [], "dns": [], "tcp": [], "http": [] }
+//!   "net": { "adapters": [], "ping": [], "dns": [], "tcp": [], "http": [] },
+//!   "events": [ { "log": "System", "provider": "Microsoft-Windows-Kernel-Power",
+//!                 "id": 41, "time": "2026-12-01T10:00:00Z",
+//!                 "data": {"BugcheckCode": "0"} } ]
 //! }
+//! ```
+//!
+//! Events are filtered like the real probe does (log, IDs, providers,
+//! time, newest first). A fixture without an `"events"` section fails
+//! event queries loudly; `"events": []` means an empty log.
+//!
+//! ```text
 //! ```
 
 use std::collections::BTreeMap;
@@ -31,8 +41,9 @@ use async_trait::async_trait;
 use serde::Deserialize;
 
 use crate::probe::{
-    Adapter, DnsRecordType, Hive, HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult,
-    Probes, RegValue, RegistryProbe, SystemProbe, WmiProbe, WmiRow,
+    Adapter, DnsRecordType, Event, EventFilter, EventLogProbe, Hive, HttpResponse, JoinStatus,
+    NetProbe, ProbeError, ProbeResult, Probes, RegValue, RegistryProbe, SystemProbe, WmiProbe,
+    WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -167,6 +178,19 @@ struct Fixture {
     registry: Vec<RegKey>,
     #[serde(default)]
     net: NetFixture,
+    events: Option<Vec<EventEntry>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EventEntry {
+    log: String,
+    provider: String,
+    id: u32,
+    /// `2026-12-01T10:00:00Z`.
+    time: String,
+    #[serde(default)]
+    data: BTreeMap<String, String>,
 }
 
 /// A fake computer described by a fixture.
@@ -202,6 +226,7 @@ impl MockMachine {
             registry: self.clone(),
             net: self.clone(),
             system: self.clone(),
+            events: self.clone(),
         }
     }
 
@@ -382,6 +407,39 @@ impl NetProbe for MockMachine {
             Some(h) => h.answer.get(),
             None => missing(&format!("HTTP GET {url}")),
         }
+    }
+}
+
+#[async_trait]
+impl EventLogProbe for MockMachine {
+    async fn read(&self, log: &str, filter: &EventFilter) -> ProbeResult<Vec<Event>> {
+        self.record(format!("events.read {log} {:?}", filter.ids));
+        let Some(entries) = &self.fixture.events else {
+            return missing("events");
+        };
+        let mut events = Vec::new();
+        for e in entries.iter().filter(|e| e.log.eq_ignore_ascii_case(log)) {
+            let time = crate::probe::events::parse_system_time(&e.time)
+                .ok_or_else(|| ProbeError::Other(format!("mock: bad event time {}", e.time)))?;
+            let wanted = (filter.ids.is_empty() || filter.ids.contains(&e.id))
+                && (filter.providers.is_empty()
+                    || filter
+                        .providers
+                        .iter()
+                        .any(|p| p.eq_ignore_ascii_case(&e.provider)))
+                && time >= filter.since;
+            if wanted {
+                events.push(Event {
+                    provider: e.provider.clone(),
+                    id: e.id,
+                    time,
+                    data: e.data.clone(),
+                });
+            }
+        }
+        events.sort_by_key(|e| std::cmp::Reverse(e.time));
+        events.truncate(filter.max_events);
+        Ok(events)
     }
 }
 
@@ -595,5 +653,38 @@ mod tests {
             Err(ProbeError::Unavailable("no DC".into()))
         );
         assert_eq!(m.is_elevated().await, Err(ProbeError::AccessDenied));
+    }
+
+    #[tokio::test]
+    async fn events_are_filtered_like_the_real_log() {
+        let m = MockMachine::from_json(
+            r#"{"events": [
+                {"log": "Application", "provider": "Application Error", "id": 1000, "time": "2026-12-01T10:00:00Z",
+                 "data": {"AppName": "a.exe"}},
+                {"log": "Application", "provider": "HidHideWatchdog", "id": 1000, "time": "2026-12-02T10:00:00Z"},
+                {"log": "Application", "provider": "Application Error", "id": 1000, "time": "2026-12-03T10:00:00Z"},
+                {"log": "Application", "provider": "Application Error", "id": 1000, "time": "2026-10-01T10:00:00Z"},
+                {"log": "System", "provider": "Application Error", "id": 1000, "time": "2026-12-04T10:00:00Z"}]}"#,
+        )
+        .unwrap();
+        let filter = EventFilter {
+            ids: vec![1000],
+            providers: vec!["application error".into()],
+            since: crate::probe::events::parse_system_time("2026-11-01T00:00:00Z").unwrap(),
+            max_events: 10,
+        };
+        let events = EventLogProbe::read(m.as_ref(), "Application", &filter)
+            .await
+            .unwrap();
+        let days: Vec<i64> = events.iter().map(|e| e.time).collect();
+        assert_eq!(days.len(), 2);
+        assert!(days[0] > days[1], "newest first");
+        assert_eq!(events[1].data["AppName"], "a.exe");
+        let none = MockMachine::from_json("{}").unwrap();
+        assert!(
+            EventLogProbe::read(none.as_ref(), "System", &filter)
+                .await
+                .is_err()
+        );
     }
 }
