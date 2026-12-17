@@ -1,0 +1,9 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Name, EstimatedChargeRemaining FROM Win32_Battery",
+      "rows": []
+    }
+  ]
+}

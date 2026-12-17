@@ -1,0 +1,19 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Name, EstimatedChargeRemaining FROM Win32_Battery",
+      "rows": [ { "Name": "Example Battery", "EstimatedChargeRemaining": 64 } ]
+    },
+    {
+      "namespace": "root\\wmi",
+      "query": "SELECT InstanceName, DesignedCapacity FROM BatteryStaticData",
+      "rows": [ { "InstanceName": "ACPI\\PNP0C0A\\1_0", "DesignedCapacity": 57000 } ]
+    },
+    {
+      "namespace": "root\\wmi",
+      "query": "SELECT InstanceName, FullChargedCapacity FROM BatteryFullChargedCapacity",
+      "rows": [ { "InstanceName": "ACPI\\PNP0C0A\\1_0", "FullChargedCapacity": 29640 } ]
+    }
+  ]
+}

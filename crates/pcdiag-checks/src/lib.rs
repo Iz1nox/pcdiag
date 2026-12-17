@@ -22,6 +22,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::security_firewall::SecurityFirewall)?;
     registry.register(home::security_defender::SecurityDefender)?;
     registry.register(home::storage_health::StorageHealth)?;
+    registry.register(home::power_battery::PowerBattery)?;
     registry.register(domain::membership::DomainMembership)?;
     Ok(())
 }

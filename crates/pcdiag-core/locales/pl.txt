@@ -277,3 +277,19 @@ storage.health.step.replace = Zaplanuj wymianę dysku. Na komputerze służbowym
 storage.health.tech.health = HealthStatus
 storage.health.tech.operational = OperationalStatus
 storage.health.tech.instance = Dysk (SMART)
+
+# --- power.battery -----------------------------------------------------------------------
+skip.no_battery = Komputer nie ma baterii
+power.battery.title = Bateria
+power.battery.summary = Pojemność baterii: {percent:percent}% fabrycznej
+power.battery.summary_unknown = Nie udało się odczytać pojemności baterii
+power.battery.detail.charge = Naładowanie: {percent}%
+power.battery.detail.capacity = Pełne naładowanie: {full_mwh} mWh z fabrycznych {design_mwh} mWh ({percent:percent}%)
+power.battery.detail.no_capacity = Windows nie udostępnia pojemności tej baterii
+power.battery.worn.title = Bateria jest zużyta
+power.battery.worn.what = Naładowana do pełna bateria mieści tylko {percent:percent}% energii, którą mieściła jako nowa. Komputer działa na baterii odpowiednio krócej.
+power.battery.worn.cause = Każda bateria litowo-jonowa traci pojemność z czasem i z liczbą cykli ładowania.
+power.battery.step.replace = Rozważ wymianę baterii w serwisie producenta.
+power.battery.step.report = Dokładny raport baterii da polecenie „powercfg /batteryreport” uruchomione w wierszu poleceń.
+power.battery.tech.full = Pełne naładowanie (mWh)
+power.battery.tech.design = Pojemność fabryczna (mWh)
