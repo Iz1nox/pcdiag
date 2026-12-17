@@ -157,3 +157,26 @@ async fn protected_key_is_access_denied_but_exists() {
     );
     assert_eq!(reg.key_exists(HKLM, "SECURITY").await, Ok(true));
 }
+
+#[tokio::test]
+async fn values_agree_with_single_reads() {
+    let reg = WindowsRegistry;
+    let all = reg.values(HKLM, NT).await.unwrap().unwrap();
+    let names: Vec<&str> = all.iter().map(|(n, _)| n.as_str()).collect();
+    for name in ["CurrentBuildNumber", "ProductName", "InstallDate"] {
+        assert!(names.contains(&name), "{name} missing in {names:?}");
+    }
+    for (name, value) in &all {
+        assert_eq!(
+            reg.value(HKLM, NT, name).await.unwrap().as_ref(),
+            Some(value),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        reg.values(HKLM, r"SOFTWARE\No such key pcdiag")
+            .await
+            .unwrap(),
+        None
+    );
+}

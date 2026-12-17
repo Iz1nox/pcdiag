@@ -51,6 +51,10 @@ pub trait RegistryProbe: Send + Sync {
     /// does not exist. An empty `name` reads the default value.
     async fn value(&self, hive: Hive, path: &str, name: &str) -> ProbeResult<Option<RegValue>>;
 
+    /// Every value of `hive\path` with its name (the default value has an
+    /// empty name), in registry order; `Ok(None)` when the key is missing.
+    async fn values(&self, hive: Hive, path: &str) -> ProbeResult<Option<Vec<(String, RegValue)>>>;
+
     /// Names of the subkeys of `hive\path`; empty when the key is missing.
     async fn subkeys(&self, hive: Hive, path: &str) -> ProbeResult<Vec<String>>;
 

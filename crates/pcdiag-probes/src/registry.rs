@@ -13,7 +13,7 @@ use windows::Win32::Foundation::{
 use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, REG_DWORD,
     REG_DWORD_BIG_ENDIAN, REG_EXPAND_SZ, REG_MULTI_SZ, REG_QWORD, REG_SZ, REG_VALUE_TYPE,
-    RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW,
+    RegCloseKey, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW,
 };
 use windows::core::{HSTRING, PWSTR};
 
@@ -34,6 +34,15 @@ impl RegistryProbe for WindowsRegistry {
                 return Ok(None);
             };
             key.value(&name)
+        })
+        .await
+    }
+
+    async fn values(&self, hive: Hive, path: &str) -> ProbeResult<Option<Vec<(String, RegValue)>>> {
+        let path = path.to_owned();
+        blocking(TIMEOUT, move || match Key::open(hive, &path)? {
+            Some(key) => key.values().map(Some),
+            None => Ok(None),
         })
         .await
     }
@@ -124,6 +133,41 @@ impl Key {
                 other => return Err(reg_error(other, &name.to_string())),
             }
         }
+    }
+
+    fn values(&self) -> ProbeResult<Vec<(String, RegValue)>> {
+        let mut out = Vec::new();
+        // Value names are at most 16 383 characters.
+        let mut buffer = vec![0u16; 16_384];
+        for index in 0.. {
+            let mut len = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+            // SAFETY: buffer and its length match; the data is read below
+            // by name, which handles values growing in between.
+            let code = unsafe {
+                RegEnumValueW(
+                    self.0,
+                    index,
+                    Some(PWSTR(buffer.as_mut_ptr())),
+                    &mut len,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+            };
+            match code {
+                c if c.is_ok() => {
+                    let name = String::from_utf16_lossy(&buffer[..len as usize]);
+                    // Deleted between the two calls: skip it.
+                    if let Some(value) = self.value(&name)? {
+                        out.push((name, value));
+                    }
+                }
+                ERROR_NO_MORE_ITEMS => break,
+                other => return Err(reg_error(other, "RegEnumValueW")),
+            }
+        }
+        Ok(out)
     }
 
     fn subkeys(&self) -> ProbeResult<Vec<String>> {

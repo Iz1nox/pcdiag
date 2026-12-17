@@ -337,6 +337,16 @@ impl RegistryProbe for MockMachine {
         }))
     }
 
+    async fn values(&self, hive: Hive, path: &str) -> ProbeResult<Option<Vec<(String, RegValue)>>> {
+        self.record(format!("registry.values {hive:?}\\{path}"));
+        Ok(self.reg_key(hive, path).map(|k| {
+            k.values
+                .iter()
+                .map(|(n, v)| (n.clone(), v.clone()))
+                .collect()
+        }))
+    }
+
     async fn subkeys(&self, hive: Hive, path: &str) -> ProbeResult<Vec<String>> {
         self.record(format!("registry.subkeys {hive:?}\\{path}"));
         Ok(self
