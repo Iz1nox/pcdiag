@@ -189,7 +189,7 @@ Tryb Service desk uruchamia checki z sekcji 4 **i** 5. Wiele ticketów „domeno
 |---|---|---|
 | `domain.membership` | Nazwa domeny, OU komputera, nazwa NetBIOS | `NetGetJoinInformation`, `GetComputerObjectName` |
 | `domain.dc_discovery` | Znaleziony DC, site, czas odpowiedzi | `DsGetDcNameW` |
-| `domain.dns_srv` | Rekordy `_ldap._tcp.dc._msdcs.<domena>` ścieżką systemową; potem osobno każdy serwer DNS z każdej karty: serwer, który nie zna strefy domeny (np. 8.8.8.8, DNS routera), to problem. Rozpoznawane po zachowaniu, nie po liście „publicznych DNS-ów” | `DnsQuery_W`, `DnsQueryEx` z listą serwerów, `GetAdaptersAddresses` |
+| `domain.dns_srv` | Rekordy `_ldap._tcp.dc._msdcs.<domena>` ścieżką systemową; potem osobno każdy serwer DNS z każdej karty: serwer, który nie zna strefy domeny (np. 8.8.8.8, DNS routera), to problem. Rozpoznawane po zachowaniu, nie po liście „publicznych DNS-ów”. Windows stosuje NRPT także do `DnsQueryEx` z listą serwerów: przy regule NRPT dla całej przestrzeni nazw (`.`, typowe dla klientów VPN) zapytania per serwer są pomijane z wyjaśnieniem „wszystkie zapytania DNS idą przez regułę NRPT (VPN)”, bo ich wynik byłby fałszywy | `DnsQuery_W`, `DnsQueryEx` z listą serwerów, `GetAdaptersAddresses` |
 | `domain.secure_channel` | Stan kanału zabezpieczeń (jak `Test-ComputerSecureChannel`) | `I_NetLogonControl2` (NETLOGON_CONTROL_TC_QUERY), fallback `nltest /sc_query:` |
 | `domain.time_skew` | Różnica czasu do DC (>5 min psuje Kerberosa: fail; >2 min: warn) | zapytanie NTP do DC lub `w32tm /stripchart /computer:<dc> /samples:1` |
 | `domain.kerberos` | Bilety TGT/TGS użytkownika, ich ważność | `LsaCallAuthenticationPackage` (KerbQueryTicketCacheMessage), fallback `klist` |
