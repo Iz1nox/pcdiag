@@ -144,7 +144,7 @@ impl Catalog {
     }
 }
 
-const FORMATS: [&str; 5] = ["bytes", "duration", "percent", "ms", "key"];
+const FORMATS: [&str; 6] = ["bytes", "duration", "percent", "decimal", "ms", "key"];
 
 fn check_template(template: &str) -> Result<(), String> {
     let mut depth = 0;
@@ -232,7 +232,8 @@ fn format_value(catalog: &Catalog, value: &str, format: &str) -> String {
             .join(", "),
         "bytes" => value.parse().map_or_else(|_| value.to_owned(), bytes),
         "duration" => value.parse().map_or_else(|_| value.to_owned(), duration),
-        "percent" => value.replace('.', ","),
+        // Decimal comma: "4.6" → "4,6".
+        "percent" | "decimal" => value.replace('.', ","),
         "ms" if value == "0" => "<1".to_owned(),
         _ => value.to_owned(),
     }
@@ -347,6 +348,11 @@ mod tests {
         );
         assert_eq!(k.key_args("w"), ["p"]);
         assert_eq!(c.render(&Text::new("c").arg("ms", 3)), "Ping 3 ms");
+        let d = Catalog::parse("t = Różnica {s:decimal} s").unwrap();
+        assert_eq!(
+            d.render(&Text::new("t").arg("s", "-38.1")),
+            "Różnica -38,1 s"
+        );
         // Missing argument outside brackets stays visible.
         assert_eq!(
             c.render(&Text::new("a")),
