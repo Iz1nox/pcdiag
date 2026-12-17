@@ -245,9 +245,10 @@ mod tests {
     }
 
     /// PLAN.md section 10, M1: a probe that hangs forever. The scan ends
-    /// in about the timeout, the other checks give results, and the
-    /// program closes at once (runtime shutdown does not wait for the
-    /// stuck thread).
+    /// in about the timeout per wave of checks (the runner runs
+    /// `DEFAULT_CONCURRENCY` at a time, and every WMI check waits out its
+    /// timeout), the other checks give results, and the program closes at
+    /// once (runtime shutdown does not wait for the stuck thread).
     #[test]
     fn hanging_probe_does_not_hold_the_scan_or_the_exit() {
         let fixture = include_str!("../../../fixtures/net/healthy.json").replacen(
@@ -278,8 +279,16 @@ mod tests {
         );
         let elapsed = started.elapsed();
 
-        // 1 s timeout + 1 s shutdown grace at most, with room for a slow CI.
-        assert!(elapsed < Duration::from_millis(2_800), "took {elapsed:?}");
+        // 1 s timeout per wave + 1 s shutdown grace at most, with room for
+        // a slow CI.
+        let checks = registry().for_mode(Mode::Home).count();
+        let waves =
+            u32::try_from(checks.div_ceil(pcdiag_core::runner::DEFAULT_CONCURRENCY)).unwrap();
+        let limit = Duration::from_secs(1) * waves + Duration::from_millis(1_800);
+        assert!(
+            elapsed < limit,
+            "took {elapsed:?}, limit {limit:?} for {checks} checks"
+        );
         assert_eq!(code, exit::INCOMPLETE);
         let report: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
