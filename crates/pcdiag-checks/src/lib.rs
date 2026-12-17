@@ -4,6 +4,7 @@
 use pcdiag_core::{DuplicateCheck, Registry};
 
 mod common;
+pub mod domain;
 pub mod home;
 
 /// Registers every check, in the order they are listed in the plan.
@@ -13,6 +14,7 @@ pub mod home;
 pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::sys_info::SysInfo)?;
     registry.register(home::storage_free_space::StorageFreeSpace)?;
+    registry.register(domain::membership::DomainMembership)?;
     Ok(())
 }
 

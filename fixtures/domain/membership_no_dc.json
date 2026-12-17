@@ -1,0 +1,10 @@
+{
+  "system": {
+    "computer_name": "PC-KSIEGOWOSC-07",
+    "join": { "status": "domain", "name": "FIRMA" },
+    "domain_dns_name": "firma.local",
+    "computer_object_dn": {
+      "error": { "kind": "unavailable", "message": "domain controller not reachable" }
+    }
+  }
+}

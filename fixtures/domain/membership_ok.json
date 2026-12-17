@@ -1,0 +1,8 @@
+{
+  "system": {
+    "computer_name": "PC-KSIEGOWOSC-07",
+    "join": { "status": "domain", "name": "FIRMA" },
+    "domain_dns_name": "firma.local",
+    "computer_object_dn": "CN=PC-KSIEGOWOSC-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+  }
+}
