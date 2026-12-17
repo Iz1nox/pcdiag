@@ -25,6 +25,16 @@
 //! }
 //! ```
 //!
+//! The `fs` section: known folders, directories (`null` = does not
+//! exist) and files given as text (`null` = does not exist); paths match
+//! regardless of case:
+//!
+//! ```json
+//! "fs": { "folders": {"windows": "C:\\Windows"},
+//!         "dirs": {"C:\\Windows\\Minidump": [{"name": "x.dmp", "size": 1, "modified": 0}]},
+//!         "files": {"C:\\Windows\\Logs\\CBS\\CBS.log": {"text": "..."}} }
+//! ```
+//!
 //! Events are filtered like the real probe does (log, IDs, providers,
 //! time, newest first). A fixture without an `"events"` section fails
 //! event queries loudly; `"events": []` means an empty log.
@@ -41,9 +51,9 @@ use async_trait::async_trait;
 use serde::Deserialize;
 
 use crate::probe::{
-    Adapter, DnsRecordType, Event, EventFilter, EventLogProbe, Hive, HttpResponse, JoinStatus,
-    NetProbe, ProbeError, ProbeResult, Probes, RegValue, RegistryProbe, SystemProbe, WmiProbe,
-    WmiRow,
+    Adapter, DnsRecordType, Event, EventFilter, EventLogProbe, FileEntry, Folder, FsProbe, Hive,
+    HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult, Probes, RegValue, RegistryProbe,
+    SystemProbe, WmiProbe, WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -179,6 +189,25 @@ struct Fixture {
     #[serde(default)]
     net: NetFixture,
     events: Option<Vec<EventEntry>>,
+    #[serde(default)]
+    fs: FsFixture,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FsFixture {
+    #[serde(default)]
+    folders: BTreeMap<Folder, Answer<String>>,
+    #[serde(default)]
+    dirs: BTreeMap<String, Answer<Option<Vec<FileEntry>>>>,
+    #[serde(default)]
+    files: BTreeMap<String, Answer<Option<FileText>>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileText {
+    text: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -227,6 +256,7 @@ impl MockMachine {
             net: self.clone(),
             system: self.clone(),
             events: self.clone(),
+            fs: self.clone(),
         }
     }
 
@@ -440,6 +470,46 @@ impl EventLogProbe for MockMachine {
         events.sort_by_key(|e| std::cmp::Reverse(e.time));
         events.truncate(filter.max_events);
         Ok(events)
+    }
+}
+
+#[async_trait]
+impl FsProbe for MockMachine {
+    async fn folder(&self, folder: Folder) -> ProbeResult<String> {
+        self.record(format!("fs.folder {folder:?}"));
+        fixture_answer(
+            self.fixture.fs.folders.get(&folder),
+            &format!("folder {folder:?}"),
+        )
+    }
+
+    async fn list_dir(&self, path: &str) -> ProbeResult<Option<Vec<FileEntry>>> {
+        self.record(format!("fs.list_dir {path}"));
+        let entry = self
+            .fixture
+            .fs
+            .dirs
+            .iter()
+            .find(|(p, _)| p.eq_ignore_ascii_case(path));
+        fixture_answer(entry.map(|(_, a)| a), &format!("dir {path}"))
+    }
+
+    async fn read_tail(&self, path: &str, max_bytes: u64) -> ProbeResult<Option<Vec<u8>>> {
+        self.record(format!("fs.read_tail {path}"));
+        let entry = self
+            .fixture
+            .fs
+            .files
+            .iter()
+            .find(|(p, _)| p.eq_ignore_ascii_case(path));
+        let file = fixture_answer(entry.map(|(_, a)| a), &format!("file {path}"))?;
+        Ok(file.map(|f| {
+            let bytes = f.text.into_bytes();
+            let keep = usize::try_from(max_bytes)
+                .unwrap_or(usize::MAX)
+                .min(bytes.len());
+            bytes[bytes.len() - keep..].to_vec()
+        }))
     }
 }
 
@@ -686,5 +756,41 @@ mod tests {
                 .await
                 .is_err()
         );
+    }
+
+    #[tokio::test]
+    async fn file_system_fixture() {
+        let m = MockMachine::from_json(
+            r#"{"fs": {"folders": {"windows": "C:\\Windows", "startup": {"error": {"kind": "access_denied"}}},
+                "dirs": {"C:\\Windows\\Minidump": [{"name": "a.dmp", "size": 5}], "C:\\Gone": null},
+                "files": {"C:\\log.txt": {"text": "0123456789"}, "C:\\none.txt": null}}}"#,
+        )
+        .unwrap();
+        assert_eq!(m.folder(Folder::Windows).await.unwrap(), r"C:\Windows");
+        assert_eq!(
+            m.folder(Folder::Startup).await,
+            Err(ProbeError::AccessDenied)
+        );
+        assert!(m.folder(Folder::CommonStartup).await.is_err());
+        let dir = m.list_dir(r"c:\windows\MINIDUMP").await.unwrap().unwrap();
+        assert_eq!(
+            (dir[0].name.as_str(), dir[0].size, dir[0].is_dir),
+            ("a.dmp", 5, false)
+        );
+        assert_eq!(m.list_dir(r"C:\Gone").await.unwrap(), None);
+        assert!(m.list_dir(r"C:\Other").await.is_err());
+        assert_eq!(
+            m.read_tail(r"C:\log.txt", 4).await.unwrap().unwrap(),
+            b"6789"
+        );
+        assert_eq!(
+            m.read_tail(r"C:\log.txt", 100)
+                .await
+                .unwrap()
+                .unwrap()
+                .len(),
+            10
+        );
+        assert_eq!(m.read_tail(r"C:\none.txt", 4).await.unwrap(), None);
     }
 }
