@@ -1,6 +1,7 @@
 //! Checks of the home mode (PLAN.md section 4). They also run in service
 //! desk mode.
 
+pub mod drivers_problems;
 pub mod mem_pressure;
 pub mod net_basics;
 pub mod storage_free_space;

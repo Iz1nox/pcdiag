@@ -1,0 +1,34 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Name, PNPClass, ConfigManagerErrorCode, DeviceID FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0",
+      "rows": [
+        {
+          "Name": "XBOX Synthetic Gamepad Bus",
+          "PNPClass": "HIDClass",
+          "ConfigManagerErrorCode": 10,
+          "DeviceID": "SWD\\SYNTHETICGAMEPADENUM\\SYNTHETICGAMEPAD0"
+        },
+        {
+          "Name": "Example Webcam",
+          "PNPClass": "Camera",
+          "ConfigManagerErrorCode": 22,
+          "DeviceID": "USB\\VID_0000&PID_0001\\0000"
+        },
+        {
+          "Name": "Example Fingerprint Reader",
+          "PNPClass": null,
+          "ConfigManagerErrorCode": 28,
+          "DeviceID": "USB\\VID_0000&PID_0002\\0000"
+        },
+        {
+          "Name": "Example USB Drive",
+          "PNPClass": "DiskDrive",
+          "ConfigManagerErrorCode": 45,
+          "DeviceID": "USBSTOR\\DISK&VEN_EXAMPLE\\0000"
+        }
+      ]
+    }
+  ]
+}
