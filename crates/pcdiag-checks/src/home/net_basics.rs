@@ -203,8 +203,12 @@ impl Check for NetBasics {
             .copied();
         let gateway = real_gateways(adapter)[0];
         let mut findings = Vec::new();
+        let mut adapter_label = Text::new("detail.adapter").arg("adapter", &adapter.name);
+        if let Some(address) = address {
+            adapter_label = adapter_label.arg("address", address);
+        }
         let mut details = vec![(
-            Text::new("detail.adapter").arg("adapter", &adapter.name),
+            adapter_label,
             address.map(|a| a.to_string()).unwrap_or_default(),
         )];
 
@@ -294,7 +298,7 @@ impl Check for NetBasics {
         if dns_ok {
             match net.http_get(NCSI_URL, HTTP_TIMEOUT).await {
                 Ok(r) if r.status == 200 && r.body.trim_start().starts_with(NCSI_BODY) => {
-                    details.push((key("detail.internet_ok"), "ok".to_owned()));
+                    details.push((key("detail.internet_ok"), String::new()));
                 }
                 Ok(r) => {
                     let mut f =
@@ -365,6 +369,7 @@ mod tests {
         assert_eq!(r.status(), Status::Ok, "{:?}", r.findings());
         assert_eq!(r.summary().get("adapter"), Some("Ethernet"));
         assert_eq!(r.summary().get("address"), Some("192.0.2.10"));
+        assert_eq!(r.details()[0].label.get("address"), Some("192.0.2.10"));
         let labels: Vec<&str> = r.details().iter().map(|d| d.label.key.as_str()).collect();
         assert_eq!(
             labels,

@@ -18,13 +18,13 @@ skip.requires_admin = Wymaga uprawnień administratora
 skip.offline = Pominięty w trybie offline
 
 # --- Shared labels ----------------------------------------------------------
-detail.drive = Dysk {drive}: wolne {free_bytes:bytes} z {size_bytes:bytes} ({percent:percent}%)
+detail.drive = Dysk {drive}, wolne {free_bytes:bytes} z {size_bytes:bytes} ({percent:percent}%)
 detail.os = System: {os}[ {release}], kompilacja {build}
 detail.uptime = Czas od uruchomienia: {seconds:duration}
 detail.model = Komputer: {model}
 detail.ram = Pamięć RAM: {bytes:bytes}
 detail.cpu = Procesor: {cpu}[, rdzenie: {cores}][, wątki: {threads}]
-detail.adapter = Karta sieciowa: {adapter}
+detail.adapter = Karta sieciowa: {adapter}[, adres {address}]
 detail.gateway = Brama {gateway} odpowiada ({ms:ms} ms)
 detail.dns = Serwery DNS: {servers}
 detail.domain_dns = Domena (DNS)
