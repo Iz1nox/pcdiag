@@ -1,0 +1,10 @@
+{
+  "net": {
+    "wifi": [
+      {
+        "description": "Intel(R) Wi-Fi 6E AX211 160MHz",
+        "link": null
+      }
+    ]
+  }
+}

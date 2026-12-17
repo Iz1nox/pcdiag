@@ -220,7 +220,8 @@ mod tests {
     const HEALTHY_HOME: &str = r#"{
         "system": {"computer_name": "PC-DOM-01", "elevated": false,
                    "join": {"status": "workgroup", "name": "WORKGROUP"},
-                   "domain_dns_name": null}
+                   "domain_dns_name": null},
+        "net": {"wifi": []}
     }"#;
 
     /// WMI that never answers and keeps a blocking thread forever, like a
@@ -369,8 +370,12 @@ mod tests {
         )
         .await;
         assert_eq!(code, 0);
+        // Reading local Wi-Fi state is fine; nothing may be sent.
         assert!(
-            machine.calls().iter().all(|c| !c.starts_with("net.")),
+            machine
+                .calls()
+                .iter()
+                .all(|c| !c.starts_with("net.") || c == "net.wifi"),
             "{:?}",
             machine.calls()
         );

@@ -5,6 +5,7 @@ pub mod drivers_problems;
 pub mod integrity_hint;
 pub mod mem_pressure;
 pub mod net_basics;
+pub mod net_wifi;
 pub mod power_battery;
 pub mod security_defender;
 pub mod security_firewall;

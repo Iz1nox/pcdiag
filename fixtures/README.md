@@ -54,3 +54,5 @@ Rules:
 | `integrity/cbs_corrupt.json` | synthetic, in the line formats sfc /scannow and DISM write: two files SFC could not repair, one it repaired, store damage DISM could not fix |
 | `startup/programs.json` | synthetic, in the shapes seen on the developer PC: Run, WOW6432Node Run, RunOnce, both Startup folders with desktop.ini, StartupApproved flags 01/02/03/06 and a leftover approval without a program |
 | `time/ntp_38s_ahead.json` | developer PC: W32Time NTP with time.windows.com,0x9, service stopped/manual, SNTP answer measured by the probe (clock 38.1 s ahead, matches w32tm /stripchart); the server address replaced with 203.0.113.9 |
+| `net/wifi_disconnected.json` | developer PC as returned by the probe: one Wi-Fi 6E adapter, not connected (the PC uses Ethernet) |
+| `net/wifi_strong.json` | synthetic: the same adapter connected on 5 GHz channel 36 at -56 dBm; the connected path is not yet checked on real hardware |

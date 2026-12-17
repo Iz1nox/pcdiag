@@ -1,0 +1,19 @@
+{
+  "net": {
+    "wifi": [
+      {
+        "description": "Intel(R) Wi-Fi 6E AX211 160MHz",
+        "link": {
+          "ssid": "Dom-5G",
+          "signal_quality": 88,
+          "rssi_dbm": -56,
+          "channel": 36,
+          "frequency_mhz": 5180,
+          "generation": 6,
+          "rx_mbps": 1201,
+          "tx_mbps": 1201
+        }
+      }
+    ]
+  }
+}

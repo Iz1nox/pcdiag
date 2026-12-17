@@ -424,3 +424,24 @@ time.sync.step.services = W oknie Usługi (services.msc) ustaw dla „Czas syste
 time.sync.tech.type = Typ synchronizacji
 time.sync.tech.server = Serwer czasu
 time.sync.tech.offset = Różnica (serwer minus komputer, s)
+
+# --- net.wifi ----------------------------------------------------------------------------
+net.wifi.title = Wi-Fi
+net.wifi.skip.no_adapter = Komputer nie ma karty Wi-Fi
+net.wifi.skip.not_connected = Komputer nie jest połączony przez Wi-Fi
+net.wifi.summary = Sieć {ssid}: sygnał {quality}%, {band:key}
+net.wifi.summary_hidden = Sieć Wi-Fi: sygnał {quality}%, {band:key}
+net.wifi.band.2_4 = pasmo 2,4 GHz
+net.wifi.band.5 = pasmo 5 GHz
+net.wifi.band.6 = pasmo 6 GHz
+net.wifi.band.unknown = pasmo nieznane
+net.wifi.detail.link = Sygnał {dbm} dBm, {band:key}[, kanał {channel}][, Wi-Fi {generation}], prędkość odbioru {rx} Mb/s, wysyłania {tx} Mb/s
+net.wifi.weak.title = Słaby sygnał Wi-Fi
+net.wifi.weak.what = Sygnał Wi-Fi ma siłę {quality}% ({dbm} dBm). Strony mogą się wolno ładować, a rozmowy wideo przerywać.
+net.wifi.weak.cause = Komputer jest daleko od routera albo sygnał tłumią ściany, stropy lub inne urządzenia.
+net.wifi.step.closer = Przenieś komputer bliżej routera albo router w bardziej otwarte miejsce, wyżej i z dala od metalowych przedmiotów.
+net.wifi.step.band = Blisko routera wybieraj pasmo 5 GHz (szybsze), daleko 2,4 GHz (większy zasięg).
+net.wifi.step.router = Jeśli sygnał jest słaby w wielu miejscach, rozważ wzmacniacz albo system mesh.
+net.wifi.tech.adapter = Karta sieciowa
+net.wifi.tech.rssi = RSSI (dBm)
+net.wifi.tech.channel = Kanał
