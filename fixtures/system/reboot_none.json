@@ -1,0 +1,27 @@
+{
+  "registry": [
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Control\\Session Manager",
+      "values": {
+        "PendingFileRenameOperations": {
+          "multi_sz": [
+            "*1\\??\\C:\\Windows\\Temp\\setup1.tmp", "",
+            "*1\\??\\C:\\Program Files\\Example\\old.log", "",
+            "*2\\??\\C:\\Windows\\SoftwareDistribution\\Download\\x.cab", ""
+          ]
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ActiveComputerName",
+      "values": { "ComputerName": { "sz": "PC-DOM-01" } }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ComputerName",
+      "values": { "ComputerName": { "sz": "PC-DOM-01" } }
+    }
+  ]
+}

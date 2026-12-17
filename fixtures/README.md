@@ -37,3 +37,5 @@ Rules:
 | `net/proxy_only.json` | synthetic: as above, but the user has a proxy configured |
 | `system/uptime_3_days.json` | synthetic: booted 3 days before "now" (both times from WMI) |
 | `system/uptime_40_days.json` | synthetic: booted 40 days before "now" |
+| `system/reboot_none.json` | synthetic: three delete-only boot file operations (like the 13 seen on the developer PC), same computer name |
+| `system/reboot_pending.json` | synthetic: Windows Update and CBS flags, one file replacement, computer renamed from PC-OLD |

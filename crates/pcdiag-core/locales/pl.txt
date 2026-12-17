@@ -137,3 +137,16 @@ sys.uptime.long.what = Od ostatniego pełnego uruchomienia minęło {seconds:dur
 sys.uptime.long.cause = Przy włączonym szybkim uruchamianiu „Zamknij” nie wyłącza systemu do końca. Licznik zeruje dopiero „Uruchom ponownie”.
 sys.uptime.step.restart = Zapisz pracę i wybierz Start › Zasilanie › Uruchom ponownie.
 sys.uptime.step.fast_startup = Wyłączenie komputera przyciskiem „Zamknij” nie wystarczy: wybierz właśnie „Uruchom ponownie”.
+
+# --- sys.pending_reboot -------------------------------------------------------------
+sys.pending_reboot.title = Oczekujący restart
+sys.pending_reboot.summary_none = Windows nie czeka na ponowne uruchomienie
+sys.pending_reboot.summary_pending = Windows czeka na ponowne uruchomienie
+sys.pending_reboot.pending.title = Komputer wymaga ponownego uruchomienia
+sys.pending_reboot.pending.what = Windows ma zmiany, które dokończy dopiero przy ponownym uruchomieniu. Do tego czasu aktualizacje i instalacje mogą działać tylko częściowo.
+sys.pending_reboot.reason.windows_update = Windows Update czeka na restart, żeby dokończyć aktualizacje
+sys.pending_reboot.reason.servicing = Instalacja składników systemu czeka na restart
+sys.pending_reboot.reason.files = Pliki do podmiany przy starcie: {count}
+sys.pending_reboot.reason.rename = Nowa nazwa komputera ({old} → {new}) zacznie obowiązywać po restarcie
+sys.pending_reboot.step.restart = Zapisz pracę i wybierz Start › Zasilanie › Uruchom ponownie.
+sys.pending_reboot.detail.deletes = Pliki tymczasowe do usunięcia przy starcie: {count} (to normalne)

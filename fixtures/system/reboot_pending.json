@@ -1,0 +1,34 @@
+{
+  "registry": [
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired"
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending"
+    },
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Control\\Session Manager",
+      "values": {
+        "PendingFileRenameOperations": {
+          "multi_sz": [
+            "\\??\\C:\\Program Files\\Example\\new.dll", "!\\??\\C:\\Program Files\\Example\\app.dll",
+            "\\??\\C:\\Windows\\Temp\\setup1.tmp", ""
+          ]
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ActiveComputerName",
+      "values": { "ComputerName": { "sz": "PC-OLD" } }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Control\\ComputerName\\ComputerName",
+      "values": { "ComputerName": { "sz": "PC-DOM-01" } }
+    }
+  ]
+}
