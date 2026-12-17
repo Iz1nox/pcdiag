@@ -21,7 +21,7 @@ pub mod wmi;
 
 pub use events::{Event, EventFilter, EventLogProbe};
 pub use fs::{FileEntry, Folder, FsProbe};
-pub use net::{Adapter, AdapterKind, DnsRecordType, HttpResponse, NetProbe};
+pub use net::{Adapter, AdapterKind, DnsRecordType, HttpResponse, NetProbe, SntpReply};
 pub use offline::{OfflineGuard, is_local};
 pub use reg::{Hive, RegValue, RegistryProbe};
 pub use system::{JoinStatus, SystemProbe};

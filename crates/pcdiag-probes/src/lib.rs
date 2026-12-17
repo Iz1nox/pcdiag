@@ -23,6 +23,7 @@ pub mod registry;
 
 #[cfg(windows)]
 pub mod net;
+mod ntp;
 
 /// The probes of this machine: WMI (pooled, 8 s per query), registry,
 /// network and system information.

@@ -18,7 +18,9 @@
 //!              "rows": [ {"DeviceID": "C:", "Size": "128034676736"} ] } ],
 //!   "registry": [ { "hive": "HKLM", "path": "SOFTWARE\\X",
 //!                   "values": {"Name": {"dword": 1}}, "subkeys": ["A"] } ],
-//!   "net": { "adapters": [], "ping": [], "dns": [], "tcp": [], "http": [] },
+//!   "net": { "adapters": [], "ping": [], "dns": [], "tcp": [], "http": [],
+//!            "sntp": [ { "addr": "192.168.1.10",
+//!                        "reply": {"offset_ms": -120, "delay_ms": 3, "stratum": 3} } ] },
 //!   "events": [ { "log": "System", "provider": "Microsoft-Windows-Kernel-Power",
 //!                 "id": 41, "time": "2026-12-01T10:00:00Z",
 //!                 "data": {"BugcheckCode": "0"} } ]
@@ -53,7 +55,7 @@ use serde::Deserialize;
 use crate::probe::{
     Adapter, DnsRecordType, Event, EventFilter, EventLogProbe, FileEntry, Folder, FsProbe, Hive,
     HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult, Probes, RegValue, RegistryProbe,
-    SystemProbe, WmiProbe, WmiRow,
+    SntpReply, SystemProbe, WmiProbe, WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -136,6 +138,16 @@ struct NetFixture {
     tcp: Vec<TcpEntry>,
     #[serde(default)]
     http: Vec<HttpEntry>,
+    #[serde(default)]
+    sntp: Vec<SntpEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SntpEntry {
+    addr: IpAddr,
+    /// `null` = no valid answer.
+    reply: Option<SntpReply>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -439,6 +451,16 @@ impl NetProbe for MockMachine {
             Some(t) => Ok(t.open),
             None => missing(&format!("TCP {addr}:{port}")),
         }
+    }
+
+    async fn sntp(&self, addr: IpAddr, _timeout: Duration) -> ProbeResult<Option<SntpReply>> {
+        self.record(format!("net.sntp {addr}"));
+        self.fixture
+            .net
+            .sntp
+            .iter()
+            .find(|e| e.addr == addr)
+            .map_or_else(|| missing(&format!("sntp {addr}")), |e| Ok(e.reply))
     }
 
     async fn http_get(&self, url: &str, _timeout: Duration) -> ProbeResult<HttpResponse> {

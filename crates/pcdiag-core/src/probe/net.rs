@@ -39,6 +39,18 @@ pub struct Adapter {
     pub dns_suffix: String,
 }
 
+/// Answer of an SNTP server (RFC 4330).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SntpReply {
+    /// Server clock minus local clock, milliseconds: positive when the
+    /// local clock is behind.
+    pub offset_ms: i64,
+    /// Round trip, milliseconds.
+    pub delay_ms: u64,
+    /// 1 = reference clock, up to 15; 16 = unsynchronized.
+    pub stratum: u8,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DnsRecordType {
     A,
@@ -79,6 +91,10 @@ pub trait NetProbe: Send + Sync {
 
     /// TCP connect test; `Ok(false)` = refused or no answer within `timeout`.
     async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool>;
+
+    /// One SNTP query to UDP port 123; `Ok(None)` = no valid answer within
+    /// `timeout` (no reply, wrong reply, "kiss of death").
+    async fn sntp(&self, addr: IpAddr, timeout: Duration) -> ProbeResult<Option<SntpReply>>;
 
     /// Plain HTTP GET without following redirects.
     async fn http_get(&self, url: &str, timeout: Duration) -> ProbeResult<HttpResponse>;

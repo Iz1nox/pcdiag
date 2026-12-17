@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 
-use super::net::{Adapter, DnsRecordType, HttpResponse, NetProbe};
+use super::net::{Adapter, DnsRecordType, HttpResponse, NetProbe, SntpReply};
 use super::{ProbeError, ProbeResult};
 
 pub struct OfflineGuard {
@@ -88,6 +88,11 @@ impl NetProbe for OfflineGuard {
     async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool> {
         Self::allow_ip(addr)?;
         self.inner.tcp_connect(addr, port, timeout).await
+    }
+
+    async fn sntp(&self, addr: IpAddr, timeout: Duration) -> ProbeResult<Option<SntpReply>> {
+        Self::allow_ip(addr)?;
+        self.inner.sntp(addr, timeout).await
     }
 
     async fn http_get(&self, url: &str, timeout: Duration) -> ProbeResult<HttpResponse> {
