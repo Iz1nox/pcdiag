@@ -193,12 +193,19 @@ fn utf16_string(data: &[u8]) -> String {
 }
 
 /// A list ends at an empty string ("a\0b\0\0").
+/// Strings separated by NUL, the list ended by an extra NUL. Empty
+/// strings *inside* the list are kept: `PendingFileRenameOperations` uses
+/// them for "delete". Only the string terminator and the list terminator
+/// at the end are dropped (either may be missing in sloppy data).
 fn multi_sz(data: &[u8]) -> Vec<String> {
-    utf16_units(data)
-        .split(|&u| u == 0)
-        .take_while(|part| !part.is_empty())
-        .map(String::from_utf16_lossy)
-        .collect()
+    let units = utf16_units(data);
+    let mut parts: Vec<&[u16]> = units.split(|&u| u == 0).collect();
+    for _ in 0..2 {
+        if parts.last().is_some_and(|p| p.is_empty()) {
+            parts.pop();
+        }
+    }
+    parts.into_iter().map(String::from_utf16_lossy).collect()
 }
 
 fn reg_error(code: WIN32_ERROR, what: &str) -> ProbeError {
@@ -257,6 +264,23 @@ mod tests {
         );
         assert_eq!(decode(REG_MULTI_SZ, &wide("\0")), RegValue::MultiSz(vec![]));
         assert_eq!(decode(REG_MULTI_SZ, &[]), RegValue::MultiSz(vec![]));
+    }
+
+    /// `PendingFileRenameOperations` holds empty strings inside the list
+    /// (an empty target means "delete"): they must not end it.
+    #[test]
+    fn multi_sz_keeps_inner_empty_strings() {
+        let list =
+            |items: &[&str]| RegValue::MultiSz(items.iter().map(|s| (*s).to_owned()).collect());
+        assert_eq!(
+            decode(REG_MULTI_SZ, &wide("a\0\0b\0!c\0\0")),
+            list(&["a", "", "b", "!c"])
+        );
+        assert_eq!(
+            decode(REG_MULTI_SZ, &wide("a\0\0b\0\0\0")),
+            list(&["a", "", "b", ""])
+        );
+        assert_eq!(decode(REG_MULTI_SZ, &wide("a\0bc\0")), list(&["a", "bc"]));
     }
 
     #[test]
