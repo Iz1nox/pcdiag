@@ -200,6 +200,11 @@ impl Redactor {
             while let Some(at) = find_word(rest, &name) {
                 out.push_str(&rest[..at]);
                 let found = &rest[at..at + name.len()];
+                let kind = if kind == Kind::Host && self.is_also_user(found) {
+                    host_or_user(&out)
+                } else {
+                    kind
+                };
                 out.push_str(&self.substitute(kind, found));
                 self.stats.names += 1;
                 rest = &rest[at + name.len()..];
@@ -208,6 +213,13 @@ impl Redactor {
             text = out;
         }
         text
+    }
+
+    fn is_also_user(&self, name: &str) -> bool {
+        self.names
+            .users
+            .iter()
+            .any(|u| u.eq_ignore_ascii_case(name))
     }
 
     fn redact_sids(&mut self, text: &str) -> String {
@@ -257,6 +269,18 @@ impl Redactor {
         };
         self.stats.ips += 1;
         format!("{}{suffix}", self.substitute(kind, addr))
+    }
+}
+
+/// For a name that is both the computer and the account: the account
+/// right after a single path separator (`HOST\\user`, `C:\\Users\\user`),
+/// the computer after two (`\\\\HOST\\share`) and anywhere else.
+fn host_or_user(before: &str) -> Kind {
+    let mut tail = before.chars().rev();
+    match (tail.next(), tail.next()) {
+        (Some('\\' | '/'), Some('\\' | '/')) => Kind::Host,
+        (Some('\\' | '/'), _) => Kind::User,
+        _ => Kind::Host,
     }
 }
 
@@ -536,6 +560,23 @@ mod tests {
             r"PC-DOM-01\user01 logged on to example.local (EXAMPLE2); C:\Users\user01; jkowalski2 stays"
         );
         assert_eq!(r.stats.names, 5);
+    }
+
+    /// Home computers often have the account name as the computer name.
+    /// After a single backslash or slash it is the account (`HOST\\user`,
+    /// `C:\\Users\\user`); after two (UNC) and elsewhere the computer.
+    #[test]
+    fn same_name_for_computer_and_account() {
+        let names = KnownNames {
+            hosts: vec!["JANEK".into()],
+            users: vec!["janek".into()],
+            domains: vec![],
+        };
+        let mut r = Redactor::new(names);
+        assert_eq!(
+            r.redact_text(r"JANEK\janek, C:\Users\Janek, host JANEK, //janek/share, \\JANEK\c$"),
+            r"PC-DOM-01\user01, C:\Users\user01, host PC-DOM-01, //PC-DOM-01/share, \\PC-DOM-01\c$"
+        );
     }
 
     #[test]
