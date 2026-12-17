@@ -43,3 +43,4 @@ Rules:
 | `drivers/problems.json` | first row from the developer PC (XBOX Synthetic Gamepad Bus, code 10; the device id names no machine), the rest synthetic: disabled camera (22), missing driver (28), disconnected USB drive (45) |
 | `security/firewall_on.json` | developer PC as returned by the WMI probe: all three profiles on, no other firewall |
 | `security/defender_on.json` | developer PC as returned by the WMI probe: Defender on, real-time protection on, definitions 0 days old |
+| `storage/disks_healthy.json` | developer PC as returned by the WMI probe, serial numbers not queried: two healthy NVMe SSDs; SMART query not supported (0x8004100C) |

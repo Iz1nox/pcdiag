@@ -7,6 +7,7 @@ pub mod net_basics;
 pub mod security_defender;
 pub mod security_firewall;
 pub mod storage_free_space;
+pub mod storage_health;
 pub mod sys_info;
 pub mod sys_pending_reboot;
 pub mod sys_uptime;

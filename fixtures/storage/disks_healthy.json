@@ -1,0 +1,17 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\Microsoft\\Windows\\Storage",
+      "query": "SELECT FriendlyName, MediaType, HealthStatus, OperationalStatus, Size FROM MSFT_PhysicalDisk",
+      "rows": [
+        { "FriendlyName": "KINGSTON SKC3000S1024G", "HealthStatus": 0, "MediaType": 4, "OperationalStatus": [2], "Size": "1024209543168" },
+        { "FriendlyName": "ADATA SX8200PNP", "HealthStatus": 0, "MediaType": 4, "OperationalStatus": [2], "Size": "1024209543168" }
+      ]
+    },
+    {
+      "namespace": "root\\wmi",
+      "query": "SELECT InstanceName, PredictFailure FROM MSStorageDriver_FailurePredictStatus",
+      "error": { "kind": "other", "message": "WMI error 0x8004100C" }
+    }
+  ]
+}
