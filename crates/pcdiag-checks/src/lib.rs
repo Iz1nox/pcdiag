@@ -13,23 +13,23 @@ pub mod home;
 /// A duplicate id, which is a programming error caught by tests.
 pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::sys_info::SysInfo)?;
-    registry.register(home::storage_free_space::StorageFreeSpace)?;
-    registry.register(home::net_basics::NetBasics)?;
     registry.register(home::sys_uptime::SysUptime)?;
     registry.register(home::sys_pending_reboot::SysPendingReboot)?;
-    registry.register(home::mem_pressure::MemPressure)?;
-    registry.register(home::drivers_problems::DriversProblems)?;
-    registry.register(home::security_firewall::SecurityFirewall)?;
-    registry.register(home::security_defender::SecurityDefender)?;
+    registry.register(home::storage_free_space::StorageFreeSpace)?;
     registry.register(home::storage_health::StorageHealth)?;
-    registry.register(home::power_battery::PowerBattery)?;
+    registry.register(home::mem_pressure::MemPressure)?;
+    registry.register(home::startup_programs::StartupPrograms)?;
+    registry.register(home::security_defender::SecurityDefender)?;
+    registry.register(home::security_firewall::SecurityFirewall)?;
     registry.register(home::updates_status::UpdatesStatus)?;
     registry.register(home::stability_crashes::StabilityCrashes)?;
     registry.register(home::stability_app_crashes::StabilityAppCrashes)?;
-    registry.register(home::integrity_hint::IntegrityHint)?;
-    registry.register(home::startup_programs::StartupPrograms)?;
-    registry.register(home::time_sync::TimeSync)?;
+    registry.register(home::drivers_problems::DriversProblems)?;
+    registry.register(home::net_basics::NetBasics)?;
     registry.register(home::net_wifi::NetWifi)?;
+    registry.register(home::power_battery::PowerBattery)?;
+    registry.register(home::time_sync::TimeSync)?;
+    registry.register(home::integrity_hint::IntegrityHint)?;
     registry.register(domain::membership::DomainMembership)?;
     Ok(())
 }
