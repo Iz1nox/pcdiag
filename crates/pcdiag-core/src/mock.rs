@@ -10,8 +10,9 @@
 //! ```json
 //! {
 //!   "system": { "computer_name": "PC-DOM-01", "elevated": false,
+//!               "computer_object_dn": {"error": {"kind": "timeout"}},
 //!               "join": {"status": "workgroup", "name": "WORKGROUP"},
-//!               "domain_dns_name": null, "computer_object_dn": null },
+//!               "domain_dns_name": null },
 //!   "wmi": [ { "namespace": "root\\cimv2",
 //!              "query": "SELECT * FROM Win32_LogicalDisk",
 //!              "rows": [ {"DeviceID": "C:", "Size": "128034676736"} ] } ],
@@ -51,26 +52,29 @@ impl<T: Clone> Answer<T> {
     }
 }
 
+/// Each field is a value or `{"error": {...}}`; a missing field means
+/// "no fixture" (the call fails loudly).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SystemFixture {
-    computer_name: Option<String>,
-    elevated: Option<bool>,
-    join: Option<JoinStatus>,
+    computer_name: Option<Answer<String>>,
+    elevated: Option<Answer<bool>>,
+    join: Option<Answer<JoinStatus>>,
     /// `null` in JSON = "not in a domain"; missing = no fixture.
     #[serde(default, deserialize_with = "present")]
-    domain_dns_name: Option<Option<String>>,
+    domain_dns_name: Option<Answer<Option<String>>>,
     #[serde(default, deserialize_with = "present")]
-    computer_object_dn: Option<Option<String>>,
+    computer_object_dn: Option<Answer<Option<String>>>,
 }
 
-/// Distinguishes a field set to `null` (`Some(None)`) from a missing one.
-fn present<'de, D, T>(de: D) -> Result<Option<Option<T>>, D::Error>
+/// Keeps a field set to `null` (`Some(Value(None))`) apart from a missing
+/// one (`None`); plain `Option` would turn both into `None`.
+fn present<'de, D, T>(de: D) -> Result<Option<Answer<Option<T>>>, D::Error>
 where
     D: serde::Deserializer<'de>,
     T: Deserialize<'de>,
 {
-    Option::<T>::deserialize(de).map(Some)
+    Answer::<Option<T>>::deserialize(de).map(Some)
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -226,6 +230,10 @@ fn fixture_value<T: Clone>(value: Option<&T>, what: &str) -> ProbeResult<T> {
     value.cloned().map_or_else(|| missing(what), Ok)
 }
 
+fn fixture_answer<T: Clone>(value: Option<&Answer<T>>, what: &str) -> ProbeResult<T> {
+    value.map_or_else(|| missing(what), Answer::get)
+}
+
 /// WQL and namespaces are case-insensitive; whitespace is not significant.
 fn normalize(s: &str) -> String {
     s.split_whitespace()
@@ -292,22 +300,22 @@ impl RegistryProbe for MockMachine {
 impl SystemProbe for MockMachine {
     async fn computer_name(&self) -> ProbeResult<String> {
         self.record("system.computer_name".into());
-        fixture_value(self.fixture.system.computer_name.as_ref(), "computer_name")
+        fixture_answer(self.fixture.system.computer_name.as_ref(), "computer_name")
     }
 
     async fn is_elevated(&self) -> ProbeResult<bool> {
         self.record("system.is_elevated".into());
-        fixture_value(self.fixture.system.elevated.as_ref(), "elevated")
+        fixture_answer(self.fixture.system.elevated.as_ref(), "elevated")
     }
 
     async fn join_status(&self) -> ProbeResult<JoinStatus> {
         self.record("system.join_status".into());
-        fixture_value(self.fixture.system.join.as_ref(), "join")
+        fixture_answer(self.fixture.system.join.as_ref(), "join")
     }
 
     async fn domain_dns_name(&self) -> ProbeResult<Option<String>> {
         self.record("system.domain_dns_name".into());
-        fixture_value(
+        fixture_answer(
             self.fixture.system.domain_dns_name.as_ref(),
             "domain_dns_name",
         )
@@ -315,7 +323,7 @@ impl SystemProbe for MockMachine {
 
     async fn computer_object_dn(&self) -> ProbeResult<Option<String>> {
         self.record("system.computer_object_dn".into());
-        fixture_value(
+        fixture_answer(
             self.fixture.system.computer_object_dn.as_ref(),
             "computer_object_dn",
         )
@@ -571,5 +579,21 @@ mod tests {
         assert!(err.to_string().contains("sytem"), "{err}");
         let err = MockMachine::from_json(r#"{"system": {"elevatd": true}}"#).unwrap_err();
         assert!(err.to_string().contains("elevatd"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn system_fields_can_be_errors() {
+        let m = MockMachine::from_json(
+            r#"{"system": {"domain_dns_name": "firma.local",
+                           "computer_object_dn": {"error": {"kind": "unavailable", "message": "no DC"}},
+                           "elevated": {"error": {"kind": "access_denied"}}}}"#,
+        )
+        .unwrap();
+        assert_eq!(m.domain_dns_name().await, Ok(Some("firma.local".into())));
+        assert_eq!(
+            m.computer_object_dn().await,
+            Err(ProbeError::Unavailable("no DC".into()))
+        );
+        assert_eq!(m.is_elevated().await, Err(ProbeError::AccessDenied));
     }
 }
