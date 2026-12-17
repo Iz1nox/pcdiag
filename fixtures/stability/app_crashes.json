@@ -1,0 +1,94 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "LocalDateTime": "20261217221000.000000+060"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "log": "Application",
+      "provider": "Application Error",
+      "id": 1000,
+      "time": "2026-12-16T18:02:11.0000000Z",
+      "data": {
+        "AppName": "Example.exe",
+        "AppVersion": "2.1.0.0",
+        "ModuleName": "ntdll.dll",
+        "ModuleVersion": "10.0.26100.1",
+        "ExceptionCode": "c0000005",
+        "FaultingOffset": "00000000000a1b2c"
+      }
+    },
+    {
+      "log": "Application",
+      "provider": "Application Error",
+      "id": 1000,
+      "time": "2026-12-12T09:40:00.0000000Z",
+      "data": {
+        "AppName": "Example.exe",
+        "AppVersion": "2.1.0.0",
+        "ModuleName": "Example.exe",
+        "ModuleVersion": "2.1.0.0",
+        "ExceptionCode": "c0000409",
+        "FaultingOffset": "0000000000012345"
+      }
+    },
+    {
+      "log": "Application",
+      "provider": "Application Hang",
+      "id": 1002,
+      "time": "2026-12-14T15:00:00.0000000Z",
+      "data": {
+        "AppName": "example.EXE",
+        "AppVersion": "2.1.0.0",
+        "HangType": "Unknown"
+      }
+    },
+    {
+      "log": "Application",
+      "provider": "Application Hang",
+      "id": 1002,
+      "time": "2026-12-05T11:20:00.0000000Z",
+      "data": {
+        "AppName": "Viewer.exe",
+        "AppVersion": "0.0.0.0",
+        "HangType": "Unknown"
+      }
+    },
+    {
+      "log": "Application",
+      "provider": "HidHideWatchdog",
+      "id": 1000,
+      "time": "2026-12-17T20:33:32.0000000Z",
+      "data": {
+        "1": "watchdog message"
+      }
+    },
+    {
+      "log": "Application",
+      "provider": "Microsoft-Windows-Winlogon",
+      "id": 1002,
+      "time": "2026-12-17T07:00:00.0000000Z",
+      "data": {
+        "1": "0"
+      }
+    },
+    {
+      "log": "Application",
+      "provider": "Application Error",
+      "id": 1000,
+      "time": "2026-10-01T10:00:00.0000000Z",
+      "data": {
+        "AppName": "Viewer.exe",
+        "ModuleName": "x.dll",
+        "ExceptionCode": "c0000005"
+      }
+    }
+  ]
+}

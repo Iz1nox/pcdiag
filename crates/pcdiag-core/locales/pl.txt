@@ -344,3 +344,19 @@ stability.crashes.step.power = Sprawdź zasilanie: listwę, kabel, a w laptopie 
 stability.crashes.step.heat = Sprawdź, czy wentylatory działają i czy otwory wentylacyjne nie są zakurzone.
 stability.crashes.step.shutdown = Wyłączaj komputer z menu Start, a nie przyciskiem zasilania.
 stability.crashes.tech.stop_codes = Kody zatrzymania
+
+# --- stability.app_crashes ---------------------------------------------------------------
+stability.app_crashes.title = Awarie programów
+stability.app_crashes.summary_ok = Żaden program nie uległ awarii w ostatnich {days} dniach
+stability.app_crashes.summary = Programy z awariami w ostatnich {days} dniach: {count}, najczęściej {app} ({times})
+stability.app_crashes.detail.app = {app}: awarie {crashes}, zawieszenia {hangs}, ostatnio {latest}
+stability.app_crashes.detail.more = I jeszcze inne programy: {count}
+stability.app_crashes.often.title = Program {app} często ulega awarii
+stability.app_crashes.often.what = W ostatnich {days} dniach {app} zamknął się z błędem {crashes} raz(y) i zawiesił {hangs} raz(y), ostatnio {latest}. Niezapisana praca w tym programie może przepaść.
+stability.app_crashes.often.cause = Błąd w programie, jego uszkodzona instalacja albo konflikt z innym oprogramowaniem.
+stability.app_crashes.often.cause_module = Błąd w programie albo w module, który się w nim wysypał (patrz szczegóły techniczne), np. w dodatku lub sterowniku.
+stability.app_crashes.step.update = Zaktualizuj program do najnowszej wersji.
+stability.app_crashes.step.repair = Jeśli to nie pomoże, napraw albo zainstaluj program ponownie (Ustawienia › Aplikacje).
+stability.app_crashes.step.vendor = Gdy awarie wracają, zgłoś je producentowi programu albo działowi IT, podając szczegóły techniczne.
+stability.app_crashes.tech.modules = Moduł, w którym wystąpił błąd
+stability.app_crashes.tech.codes = Kody wyjątków
