@@ -1,0 +1,50 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Caption, Version, BuildNumber, LastBootUpTime, LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "Caption": "Microsoft Windows 11 Pro",
+          "Version": "10.0.26100",
+          "BuildNumber": "26100",
+          "LastBootUpTime": "20261215080000.500000+060",
+          "LocalDateTime": "20261217103015.250000+060"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem",
+      "rows": [
+        {
+          "Manufacturer": "Contoso Computers",
+          "Model": "Model 5000",
+          "TotalPhysicalMemory": "17179869184"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Name, NumberOfCores, NumberOfLogicalProcessors FROM Win32_Processor",
+      "rows": [
+        {
+          "Name": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+          "NumberOfCores": 6,
+          "NumberOfLogicalProcessors": 12
+        }
+      ]
+    }
+  ],
+  "registry": [
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion",
+      "values": {
+        "UBR": { "dword": 2605 },
+        "DisplayVersion": { "sz": "24H2" },
+        "ProductName": { "sz": "Windows 10 Pro" }
+      }
+    }
+  ]
+}

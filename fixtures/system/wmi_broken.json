@@ -1,0 +1,9 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Caption, Version, BuildNumber, LastBootUpTime, LocalDateTime FROM Win32_OperatingSystem",
+      "error": { "kind": "unavailable", "message": "WMI repository is corrupt" }
+    }
+  ]
+}

@@ -11,6 +11,7 @@ pub mod home;
 /// # Errors
 /// A duplicate id, which is a programming error caught by tests.
 pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
+    registry.register(home::sys_info::SysInfo)?;
     registry.register(home::storage_free_space::StorageFreeSpace)?;
     Ok(())
 }

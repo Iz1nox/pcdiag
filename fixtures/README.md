@@ -21,3 +21,6 @@ Rules:
 | `storage/large_drives.json` | synthetic: system 2 TB with 180 GB free (ok), data 4 TB with 300 GB (ok), 1 TB with 40 GB (warning), 1 TB with 9 GB (fail) |
 | `storage/small_system_drive.json` | synthetic: system 64 GB with 7 GB free (warning from the 15 GB floor) |
 | `storage/wmi_broken.json` | synthetic: WMI unavailable |
+| `system/info.json` | synthetic: Windows 11 24H2 build 26100.2605, fictitious "Contoso Computers Model 5000", 16 GiB RAM, 6-core CPU, booted 2 d 2 h 30 min 15 s before "now"; registry ProductName left at the misleading "Windows 10 Pro" |
+| `system/info_minimal.json` | synthetic: only Win32_OperatingSystem without boot time; computer system denied, no CPU rows, no registry |
+| `system/wmi_broken.json` | synthetic: Win32_OperatingSystem unavailable |

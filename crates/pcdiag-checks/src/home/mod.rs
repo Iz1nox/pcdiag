@@ -2,3 +2,4 @@
 //! desk mode.
 
 pub mod storage_free_space;
+pub mod sys_info;
