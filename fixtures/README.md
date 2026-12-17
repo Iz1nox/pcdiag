@@ -53,3 +53,4 @@ Rules:
 | `integrity/cbs_clean.json` | developer PC: the TrustedInstaller start and stop lines of CBS.log, no SFC/DISM entries |
 | `integrity/cbs_corrupt.json` | synthetic, in the line formats sfc /scannow and DISM write: two files SFC could not repair, one it repaired, store damage DISM could not fix |
 | `startup/programs.json` | synthetic, in the shapes seen on the developer PC: Run, WOW6432Node Run, RunOnce, both Startup folders with desktop.ini, StartupApproved flags 01/02/03/06 and a leftover approval without a program |
+| `time/ntp_38s_ahead.json` | developer PC: W32Time NTP with time.windows.com,0x9, service stopped/manual, SNTP answer measured by the probe (clock 38.1 s ahead, matches w32tm /stripchart); the server address replaced with 203.0.113.9 |

@@ -174,7 +174,7 @@ Design (sekcja 8) opiera się na płynnych animacjach: wjazd elementów, przesuw
 | `net.basics` | Karta aktywna, IP, brama, ping bramy, DNS działa, internet, portal logowania (hotel, lotnisko) | API IP Helper, `DnsQuery_W`; internet przez te same adresy co NCSI Windows: HTTP `http://www.msftconnecttest.com/connecttest.txt` (oczekiwane „Microsoft Connect Test”; inna treść lub przekierowanie = portal), DNS `dns.msftncsi.com` → `131.107.255.255`. `User-Agent: pcdiag/<wersja>`. HTTP zawsze bezpośrednio, z pominięciem proxy; check czyta ustawienia proxy (WinHTTP oraz użytkownika: `ProxyEnable`, `ProxyServer`, `AutoConfigURL`) i gdy bezpośrednie połączenie nie działa, a proxy jest ustawione, daje Warning „Internet tylko przez proxy” zamiast Fail. W trybie `--offline`: `Skipped` |
 | `net.wifi` | Siła sygnału, pasmo (jeśli Wi-Fi) | `WlanQueryInterface` |
 | `power.battery` | Stan baterii (pojemność obecna vs projektowa) | WMI `BatteryFullChargedCapacity`/`BatteryStaticData` (`root\wmi`) |
-| `time.sync` | Synchronizacja czasu, offset | `w32tm /query /status` (fallback) |
+| `time.sync` | Synchronizacja czasu, offset | konfiguracja W32Time z rejestru i jedno zapytanie SNTP do ustawionego serwera (`w32tm /query /status` odpowiada tylko przy uruchomionej usłudze, a ta zwykle stoi) |
 | `integrity.hint` | Ślady uszkodzeń plików systemowych w CBS.log | odczyt logu; sama naprawa SFC/DISM to fix action |
 
 ## 5. Checki: tryb Service desk (domena / GPO)

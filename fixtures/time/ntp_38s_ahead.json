@@ -1,0 +1,49 @@
+{
+  "registry": [
+    {
+      "hive": "HKLM",
+      "path": "SYSTEM\\CurrentControlSet\\Services\\W32Time\\Parameters",
+      "values": {
+        "Type": {
+          "sz": "NTP"
+        },
+        "NtpServer": {
+          "sz": "time.windows.com,0x9"
+        }
+      }
+    }
+  ],
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT State, StartMode FROM Win32_Service WHERE Name = 'W32Time'",
+      "rows": [
+        {
+          "State": "Stopped",
+          "StartMode": "Manual"
+        }
+      ]
+    }
+  ],
+  "net": {
+    "dns": [
+      {
+        "name": "time.windows.com",
+        "type": "A",
+        "answers": [
+          "203.0.113.9"
+        ]
+      }
+    ],
+    "sntp": [
+      {
+        "addr": "203.0.113.9",
+        "reply": {
+          "offset_ms": -38106,
+          "delay_ms": 43,
+          "stratum": 4
+        }
+      }
+    ]
+  }
+}

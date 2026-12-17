@@ -16,4 +16,5 @@ pub mod storage_health;
 pub mod sys_info;
 pub mod sys_pending_reboot;
 pub mod sys_uptime;
+pub mod time_sync;
 pub mod updates_status;
