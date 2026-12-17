@@ -9,12 +9,12 @@ publish = false
 
 [features]
 # Mock machine fed from JSON fixtures, for tests of other crates.
-test-support = ["dep:serde_json"]
+test-support = []
 
 [dependencies]
 async-trait.workspace = true
 serde.workspace = true
-serde_json = { workspace = true, optional = true }
+serde_json.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]

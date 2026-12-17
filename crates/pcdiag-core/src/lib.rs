@@ -8,6 +8,7 @@ pub mod locale;
 pub mod mock;
 pub mod model;
 pub mod probe;
+pub mod redact;
 pub mod registry;
 pub mod runner;
 pub mod text;
