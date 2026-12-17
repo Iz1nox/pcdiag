@@ -19,6 +19,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::sys_pending_reboot::SysPendingReboot)?;
     registry.register(home::mem_pressure::MemPressure)?;
     registry.register(home::drivers_problems::DriversProblems)?;
+    registry.register(home::security_firewall::SecurityFirewall)?;
     registry.register(domain::membership::DomainMembership)?;
     Ok(())
 }
@@ -83,6 +84,16 @@ mod tests {
             for arg in catalog.required_args(&text.key) {
                 if text.get(&arg).is_none() {
                     problems.push(format!("{origin}: {} lacks argument {arg}", text.key));
+                }
+            }
+            for arg in catalog.key_args(&text.key) {
+                for inner in text.get(&arg).unwrap_or_default().split(',') {
+                    if !catalog.contains(inner.trim()) {
+                        problems.push(format!(
+                            "{origin}: {} argument {arg} names no text: {inner}",
+                            text.key
+                        ));
+                    }
                 }
             }
         };

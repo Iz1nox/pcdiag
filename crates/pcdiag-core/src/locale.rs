@@ -7,6 +7,8 @@
 //! - `{name:bytes}` is a byte count in GB (1024³, like Explorer) or MB;
 //! - `{name:duration}` is a number of seconds as "2 d 3 h 15 min";
 //! - `{name:percent}` is a decimal with a comma ("4,6");
+//! - `{name:key}` is the key of another text (or keys separated by
+//!   commas), rendered in place;
 //! - `{name:ms}` is milliseconds, 0 shown as "<1" (ICMP reports 0 for
 //!   replies under a millisecond);
 //! - `[...]` is shown only when every argument inside it is present.
@@ -92,9 +94,24 @@ impl Catalog {
     #[must_use]
     pub fn render(&self, text: &Text) -> String {
         match self.template(&text.key) {
-            Some(t) => fill(t, text),
+            Some(t) => fill(self, t, text),
             None => text.key.clone(),
         }
+    }
+
+    /// Arguments whose value is the key of another text (`{name:key}`).
+    #[must_use]
+    pub fn key_args(&self, key: &str) -> Vec<String> {
+        let Some(template) = self.template(key) else {
+            return Vec::new();
+        };
+        template
+            .split('{')
+            .skip(1)
+            .filter_map(|rest| rest.split('}').next())
+            .filter_map(|inner| inner.strip_suffix(":key"))
+            .map(str::to_owned)
+            .collect()
     }
 
     /// Arguments a template needs outside `[...]`, which the text must
@@ -127,7 +144,7 @@ impl Catalog {
     }
 }
 
-const FORMATS: [&str; 4] = ["bytes", "duration", "percent", "ms"];
+const FORMATS: [&str; 5] = ["bytes", "duration", "percent", "ms", "key"];
 
 fn check_template(template: &str) -> Result<(), String> {
     let mut depth = 0;
@@ -164,23 +181,23 @@ fn check_template(template: &str) -> Result<(), String> {
 }
 
 /// Fills `template` (already validated) with the arguments of `text`.
-fn fill(template: &str, text: &Text) -> String {
+fn fill(catalog: &Catalog, template: &str, text: &Text) -> String {
     let mut out = String::with_capacity(template.len() + 16);
     let mut rest = template;
     while let Some(start) = rest.find('[') {
-        out.push_str(&fill_plain(&rest[..start], text).unwrap_or_else(|missing| missing));
+        out.push_str(&fill_plain(catalog, &rest[..start], text).unwrap_or_else(|missing| missing));
         let end = rest[start..].find(']').map_or(rest.len(), |e| start + e);
-        if let Ok(part) = fill_plain(&rest[start + 1..end], text) {
+        if let Ok(part) = fill_plain(catalog, &rest[start + 1..end], text) {
             out.push_str(&part);
         }
         rest = rest.get(end + 1..).unwrap_or_default();
     }
-    out.push_str(&fill_plain(rest, text).unwrap_or_else(|missing| missing));
+    out.push_str(&fill_plain(catalog, rest, text).unwrap_or_else(|missing| missing));
     out
 }
 
 /// `Err` carries the text with missing placeholders left as `{name}`.
-fn fill_plain(part: &str, text: &Text) -> Result<String, String> {
+fn fill_plain(catalog: &Catalog, part: &str, text: &Text) -> Result<String, String> {
     let mut out = String::with_capacity(part.len());
     let mut complete = true;
     let mut rest = part;
@@ -190,7 +207,7 @@ fn fill_plain(part: &str, text: &Text) -> Result<String, String> {
         let inner = &rest[start + 1..end];
         let (name, format) = inner.split_once(':').unwrap_or((inner, ""));
         match text.get(name) {
-            Some(value) => out.push_str(&format_value(value, format)),
+            Some(value) => out.push_str(&format_value(catalog, value, format)),
             None => {
                 complete = false;
                 out.push('{');
@@ -204,8 +221,15 @@ fn fill_plain(part: &str, text: &Text) -> Result<String, String> {
     if complete { Ok(out) } else { Err(out) }
 }
 
-fn format_value(value: &str, format: &str) -> String {
+fn format_value(catalog: &Catalog, value: &str, format: &str) -> String {
     match format {
+        // Keys of other texts, e.g. the Polish name of a firewall profile;
+        // a comma-separated list is rendered as a list.
+        "key" => value
+            .split(',')
+            .map(|k| catalog.render(&Text::new(k.trim())))
+            .collect::<Vec<_>>()
+            .join(", "),
         "bytes" => value.parse().map_or_else(|_| value.to_owned(), bytes),
         "duration" => value.parse().map_or_else(|_| value.to_owned(), duration),
         "percent" => value.replace('.', ","),
@@ -316,6 +340,12 @@ mod tests {
             "1 min, 12 wątków koniec"
         );
         assert_eq!(c.render(&Text::new("c").arg("ms", 0)), "Ping <1 ms");
+        let k = Catalog::parse("w = Sieci: {p:key}\nn.a = prywatna\nn.b = publiczna").unwrap();
+        assert_eq!(
+            k.render(&Text::new("w").arg("p", "n.a, n.b")),
+            "Sieci: prywatna, publiczna"
+        );
+        assert_eq!(k.key_args("w"), ["p"]);
         assert_eq!(c.render(&Text::new("c").arg("ms", 3)), "Ping 3 ms");
         // Missing argument outside brackets stays visible.
         assert_eq!(
