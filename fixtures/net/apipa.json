@@ -1,0 +1,29 @@
+{
+  "net": {
+    "adapters": [
+      {
+        "name": "Ethernet",
+        "description": "Example Ethernet Controller",
+        "kind": "ethernet",
+        "up": false,
+        "addresses": [],
+        "gateways": [],
+        "dns_servers": [],
+        "dns_suffix": ""
+      },
+      {
+        "name": "Wi-Fi",
+        "description": "Example Wireless Adapter",
+        "kind": "wifi",
+        "up": true,
+        "addresses": [
+          "169.254.10.20",
+          "fe80::20"
+        ],
+        "gateways": [],
+        "dns_servers": [],
+        "dns_suffix": ""
+      }
+    ]
+  }
+}

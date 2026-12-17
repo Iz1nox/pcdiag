@@ -1,0 +1,61 @@
+{
+  "net": {
+    "adapters": [
+      {
+        "name": "Ethernet",
+        "description": "Example Ethernet Controller",
+        "kind": "ethernet",
+        "up": true,
+        "addresses": [
+          "192.0.2.10",
+          "fe80::10"
+        ],
+        "gateways": [
+          "192.0.2.1"
+        ],
+        "dns_servers": [
+          "192.0.2.1"
+        ],
+        "dns_suffix": ""
+      }
+    ],
+    "ping": [
+      {
+        "addr": "192.0.2.1",
+        "reply_ms": 1
+      }
+    ],
+    "dns": [
+      {
+        "name": "dns.msftncsi.com",
+        "type": "A",
+        "answers": [
+          "131.107.255.255"
+        ]
+      }
+    ],
+    "http": [
+      {
+        "url": "http://www.msftconnecttest.com/connecttest.txt",
+        "error": {
+          "kind": "unavailable",
+          "message": "connect www.msftconnecttest.com: connection refused"
+        }
+      }
+    ]
+  },
+  "registry": [
+    {
+      "hive": "HKCU",
+      "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings",
+      "values": {
+        "ProxyEnable": {
+          "dword": 1
+        },
+        "ProxyServer": {
+          "sz": "proxy.example.net:8080"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "net": {
+    "adapters": [
+      {
+        "name": "VPN",
+        "description": "Example VPN Tunnel",
+        "kind": "other",
+        "up": true,
+        "addresses": [
+          "198.51.100.2"
+        ],
+        "gateways": [
+          "0.0.0.0"
+        ],
+        "dns_servers": [
+          "198.51.100.1"
+        ],
+        "dns_suffix": ""
+      },
+      {
+        "name": "Wi-Fi",
+        "description": "Example Wireless Adapter",
+        "kind": "wifi",
+        "up": true,
+        "addresses": [
+          "192.0.2.20"
+        ],
+        "gateways": [
+          "192.0.2.1"
+        ],
+        "dns_servers": [
+          "192.0.2.1"
+        ],
+        "dns_suffix": ""
+      }
+    ],
+    "ping": [
+      {
+        "addr": "192.0.2.1",
+        "reply_ms": 1
+      }
+    ],
+    "dns": [
+      {
+        "name": "dns.msftncsi.com",
+        "type": "A",
+        "answers": [
+          "131.107.255.255"
+        ]
+      }
+    ],
+    "http": [
+      {
+        "url": "http://www.msftconnecttest.com/connecttest.txt",
+        "status": 200,
+        "body": "Microsoft Connect Test"
+      }
+    ]
+  }
+}

@@ -26,3 +26,12 @@ Rules:
 | `system/wmi_broken.json` | synthetic: Win32_OperatingSystem unavailable |
 | `domain/membership_ok.json` | synthetic, mockup names: PC-KSIEGOWOSC-07 in firma.local, OU Komputery/Ksiegowosc (to be replaced by lab captures before M3) |
 | `domain/membership_no_dc.json` | synthetic, mockup names: same computer, no domain controller answers the OU lookup |
+| `net/healthy.json` | synthetic: Ethernet 192.0.2.10, gateway answers, NCSI DNS and HTTP as expected |
+| `net/vpn_and_wifi.json` | synthetic: VPN tunnel listed first with on-link gateway 0.0.0.0, then a working Wi-Fi |
+| `net/apipa.json` | synthetic: Ethernet down, Wi-Fi up with only an APIPA address |
+| `net/no_link.json` | synthetic: every adapter down |
+| `net/gateway_silent.json` | synthetic: gateway does not answer ping, the rest works |
+| `net/dns_failed.json` | synthetic: DNS query times out (no HTTP entry: the check must not try it) |
+| `net/portal.json` | synthetic: NCSI HTTP answered with a redirect to a login page |
+| `net/no_internet.json` | synthetic: NCSI HTTP cannot connect, no proxy configured |
+| `net/proxy_only.json` | synthetic: as above, but the user has a proxy configured |

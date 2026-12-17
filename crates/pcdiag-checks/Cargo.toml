@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 async-trait.workspace = true
 pcdiag-core.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 pcdiag-core = { workspace = true, features = ["test-support"] }

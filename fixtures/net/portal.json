@@ -1,0 +1,46 @@
+{
+  "net": {
+    "adapters": [
+      {
+        "name": "Ethernet",
+        "description": "Example Ethernet Controller",
+        "kind": "ethernet",
+        "up": true,
+        "addresses": [
+          "192.0.2.10",
+          "fe80::10"
+        ],
+        "gateways": [
+          "192.0.2.1"
+        ],
+        "dns_servers": [
+          "192.0.2.1"
+        ],
+        "dns_suffix": ""
+      }
+    ],
+    "ping": [
+      {
+        "addr": "192.0.2.1",
+        "reply_ms": 1
+      }
+    ],
+    "dns": [
+      {
+        "name": "dns.msftncsi.com",
+        "type": "A",
+        "answers": [
+          "131.107.255.255"
+        ]
+      }
+    ],
+    "http": [
+      {
+        "url": "http://www.msftconnecttest.com/connecttest.txt",
+        "status": 302,
+        "location": "http://login.example.net/portal",
+        "body": ""
+      }
+    ]
+  }
+}
