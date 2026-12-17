@@ -15,7 +15,7 @@ use pcdiag_core::{
     Category, Check, CheckId, CheckResult, Ctx, Finding, HOME_AND_DESK, Mode, Severity, Text,
 };
 
-use crate::common::{cim_datetime_seconds, days_from_civil, probe_failed};
+use crate::common::{cim_datetime_seconds, date_text, days_from_civil, probe_failed};
 
 const HOTFIX_QUERY: &str = "SELECT HotFixID, InstalledOn FROM Win32_QuickFixEngineering";
 const NOW_QUERY: &str = "SELECT LocalDateTime FROM Win32_OperatingSystem";
@@ -45,20 +45,6 @@ fn installed_day(value: &str) -> Option<i64> {
     let ticks = u64::from_str_radix(value, 16).ok()?;
     let seconds = i64::try_from(ticks / 10_000_000).ok()? - 11_644_473_600;
     Some(seconds.div_euclid(86_400))
-}
-
-/// `YYYY-MM-DD` of days since 1970.
-fn date_text(days: i64) -> String {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!("{year:04}-{month:02}-{day:02}")
 }
 
 #[async_trait]

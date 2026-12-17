@@ -47,3 +47,5 @@ Rules:
 | `power/no_battery.json` | developer PC (desktop): Win32_Battery empty |
 | `power/battery_worn.json` | synthetic laptop: 57 Wh design, 29.64 Wh full charge (52%), 64% charged; to be checked against a real laptop |
 | `updates/recent.json` | developer PC as returned by the WMI probe: five hotfixes, newest 2026-12-15, service Manual/Running |
+| `stability/crashes_none.json` | developer PC: the one Kernel-Power 41 / EventLog 6008 pair in the log (2026-10-18), older than 30 days; data values other than BugcheckCode replaced; time zone rules (Central Europe) as WMI reports them |
+| `stability/crashes_mixed.json` | synthetic, in the event shapes seen on the developer PC: a power loss on 2026-12-02 and a 0x9F blue screen on 2026-12-10 (Kernel-Power 41 + 6008 + BugCheck 1001) |

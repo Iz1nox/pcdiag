@@ -1,0 +1,60 @@
+{
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "LocalDateTime": "20261217221000.000000+060"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Bias, DaylightBias, StandardBias, DaylightMonth, DaylightDay, DaylightDayOfWeek, DaylightHour, StandardMonth, StandardDay, StandardDayOfWeek, StandardHour FROM Win32_TimeZone",
+      "rows": [
+        {
+          "Bias": 60,
+          "DaylightBias": -60,
+          "StandardBias": 0,
+          "DaylightMonth": 3,
+          "DaylightDay": 5,
+          "DaylightDayOfWeek": 0,
+          "DaylightHour": 2,
+          "StandardMonth": 10,
+          "StandardDay": 5,
+          "StandardDayOfWeek": 0,
+          "StandardHour": 3
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-Kernel-Power",
+      "id": 41,
+      "time": "2026-10-18T14:48:32.1296343Z",
+      "data": {
+        "BugcheckCode": "0",
+        "SleepInProgress": "0",
+        "PowerButtonTimestamp": "0"
+      }
+    },
+    {
+      "log": "System",
+      "provider": "EventLog",
+      "id": 6008,
+      "time": "2026-10-18T14:48:40.7866332Z",
+      "data": {
+        "1": "16:46:20",
+        "2": "2026-10-18",
+        "3": "",
+        "4": "",
+        "5": "60",
+        "6": "",
+        "7": ""
+      }
+    }
+  ]
+}
