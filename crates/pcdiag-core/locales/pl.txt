@@ -377,3 +377,4 @@ integrity.hint.step.dism = Najpierw napraw magazyn składników: DISM /Online /C
 integrity.hint.step.sfc = Potem uruchom sfc /scannow jako administrator.
 integrity.hint.step.restart = Uruchom komputer ponownie i powtórz test. Jeśli uszkodzenia wracają, sprawdź stan dysku.
 integrity.hint.tech.line = Ostatni wpis
+stability.crashes.detail.dumps = Zrzuty awarii (Minidump) z ostatnich 30 dni: {count}

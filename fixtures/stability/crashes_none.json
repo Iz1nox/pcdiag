@@ -56,5 +56,13 @@
         "7": ""
       }
     }
-  ]
+  ],
+  "fs": {
+    "folders": {
+      "windows": "C:\\Windows"
+    },
+    "dirs": {
+      "C:\\Windows\\Minidump": []
+    }
+  }
 }

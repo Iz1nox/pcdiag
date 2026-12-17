@@ -93,5 +93,29 @@
         "param3": "00000000-0000-0000-0000-000000000000"
       }
     }
-  ]
+  ],
+  "fs": {
+    "folders": {
+      "windows": "C:\\Windows"
+    },
+    "dirs": {
+      "C:\\Windows\\Minidump": [
+        {
+          "name": "121026-10125-01.dmp",
+          "size": 2457600,
+          "modified": 1796933770
+        },
+        {
+          "name": "080126-9875-01.dmp",
+          "size": 2310144,
+          "modified": 1785585600
+        },
+        {
+          "name": "notes",
+          "is_dir": true,
+          "modified": 1796933770
+        }
+      ]
+    }
+  }
 }

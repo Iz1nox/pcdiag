@@ -12,9 +12,13 @@
 //! Events closer than [`INCIDENT_GAP`] are one incident. An incident with
 //! a stop code is a blue screen (failure); without one it is a power loss,
 //! a hard reset or a freeze (warning).
+//!
+//! Crash dumps in `%windir%\Minidump` from the same 30 days are counted
+//! as a detail, for whoever analyses them; an unreadable folder just
+//! leaves the detail out.
 
 use async_trait::async_trait;
-use pcdiag_core::probe::{Event, EventFilter};
+use pcdiag_core::probe::{Event, EventFilter, Folder};
 use pcdiag_core::{
     Category, Check, CheckId, CheckResult, Ctx, Finding, HOME_AND_DESK, Mode, Severity, Text,
 };
@@ -97,6 +101,27 @@ fn incidents(mut events: Vec<Event>) -> Vec<Incident> {
     out
 }
 
+/// Number of `.dmp` files in `%windir%\Minidump` written since `since`,
+/// with the folder; `None` when it cannot be read.
+async fn recent_dumps(ctx: &Ctx, since: i64) -> Option<(usize, String)> {
+    let windows = ctx.probes.fs.folder(Folder::Windows).await.ok()?;
+    let folder = format!(r"{}\Minidump", windows.trim_end_matches('\\'));
+    let entries = ctx
+        .probes
+        .fs
+        .list_dir(&folder)
+        .await
+        .ok()?
+        .unwrap_or_default();
+    let count = entries
+        .iter()
+        .filter(|e| {
+            !e.is_dir && e.modified >= since && e.name.to_ascii_lowercase().ends_with(".dmp")
+        })
+        .count();
+    Some((count, folder))
+}
+
 #[async_trait]
 impl Check for StabilityCrashes {
     fn id(&self) -> CheckId {
@@ -177,6 +202,9 @@ impl Check for StabilityCrashes {
                 .arg("days", DAYS)
         };
         let mut result = CheckResult::evaluated(self.id(), self.category(), summary, findings);
+        if let Some((count, folder)) = recent_dumps(ctx, filter.since).await {
+            result = result.detail(key("detail.dumps").arg("count", count), folder);
+        }
         for incident in incidents.iter().rev() {
             let label = match &incident.stop_code {
                 Some(code) => key("detail.bsod")
@@ -234,9 +262,11 @@ mod tests {
         assert_eq!(bsod.tech[0].value, "0x0000009f");
         assert_eq!(bsod.what.get("latest"), Some("2026-12-10 21:15"));
         assert_eq!(r.findings()[1].severity, Severity::Warning);
-        // Newest first.
-        assert_eq!(r.details()[0].label.key, "stability.crashes.detail.bsod");
-        assert_eq!(r.details()[1].label.get("time"), Some("2026-12-02 08:31"));
+        // Dumps of the last 30 days, then incidents newest first.
+        assert_eq!(r.details()[0].label.get("count"), Some("1"));
+        assert_eq!(r.details()[0].value, r"C:\Windows\Minidump");
+        assert_eq!(r.details()[1].label.key, "stability.crashes.detail.bsod");
+        assert_eq!(r.details()[2].label.get("time"), Some("2026-12-02 08:31"));
     }
 
     #[tokio::test]
