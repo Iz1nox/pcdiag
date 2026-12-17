@@ -178,6 +178,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "pcdiag-core",
+ "serde_json",
  "tokio",
 ]
 
