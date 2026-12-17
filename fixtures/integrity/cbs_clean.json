@@ -1,0 +1,12 @@
+{
+  "fs": {
+    "folders": {
+      "windows": "C:\\Windows"
+    },
+    "files": {
+      "C:\\Windows\\Logs\\CBS\\CBS.log": {
+        "text": "2026-12-17 22:17:09, Info                  CBS    TI: --- Initializing Trusted Installer ---\n2026-12-17 22:17:09, Info                  CBS    Starting TrustedInstaller initialization.\n2026-12-17 22:17:10, Info                  CBS    Ending TrustedInstaller initialization.\n2026-12-17 22:21:18, Info                  CBS    Trusted Installer is shutting down because: SHUTDOWN_REASON_AUTOMATIC\n"
+      }
+    }
+  }
+}

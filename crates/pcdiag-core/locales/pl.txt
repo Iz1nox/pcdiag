@@ -360,3 +360,20 @@ stability.app_crashes.step.repair = Jeśli to nie pomoże, napraw albo zainstalu
 stability.app_crashes.step.vendor = Gdy awarie wracają, zgłoś je producentowi programu albo działowi IT, podając szczegóły techniczne.
 stability.app_crashes.tech.modules = Moduł, w którym wystąpił błąd
 stability.app_crashes.tech.codes = Kody wyjątków
+
+# --- integrity.hint ----------------------------------------------------------------------
+integrity.hint.title = Pliki systemowe
+integrity.hint.summary_ok = Brak śladów uszkodzonych plików systemowych w ostatnich wpisach CBS.log
+integrity.hint.summary_bad = W CBS.log są ślady uszkodzonych plików systemowych
+integrity.hint.skip.no_log = Brak pliku CBS.log
+integrity.hint.detail.log = Przejrzano koniec CBS.log: {size_bytes:bytes}
+integrity.hint.detail.repaired = Pliki naprawione wcześniej przez SFC: {count}, ostatnio {latest}
+integrity.hint.sfc.title = SFC nie naprawił części plików systemowych
+integrity.hint.sfc.what = Kontrola plików systemowych (SFC) znalazła uszkodzone pliki i nie mogła ich naprawić: {count}, ostatnio {latest}. Windows może działać niestabilnie, a aktualizacje mogą się nie instalować.
+integrity.hint.store.title = Magazyn składników Windows jest uszkodzony
+integrity.hint.store.what = DISM znalazł uszkodzenia w magazynie, z którego Windows odtwarza pliki systemowe, i nie mógł ich naprawić: {count}, ostatnio {latest}.
+integrity.hint.cause = Przerwana aktualizacja, nagłe wyłączenie komputera, błędy dysku albo ingerencja innego programu w pliki systemu.
+integrity.hint.step.dism = Najpierw napraw magazyn składników: DISM /Online /Cleanup-Image /RestoreHealth (wymaga administratora i internetu).
+integrity.hint.step.sfc = Potem uruchom sfc /scannow jako administrator.
+integrity.hint.step.restart = Uruchom komputer ponownie i powtórz test. Jeśli uszkodzenia wracają, sprawdź stan dysku.
+integrity.hint.tech.line = Ostatni wpis

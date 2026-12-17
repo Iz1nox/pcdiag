@@ -2,6 +2,7 @@
 //! desk mode.
 
 pub mod drivers_problems;
+pub mod integrity_hint;
 pub mod mem_pressure;
 pub mod net_basics;
 pub mod power_battery;

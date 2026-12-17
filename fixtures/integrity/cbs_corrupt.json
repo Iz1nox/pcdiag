@@ -1,0 +1,12 @@
+{
+  "fs": {
+    "folders": {
+      "windows": "C:\\Windows"
+    },
+    "files": {
+      "C:\\Windows\\Logs\\CBS\\CBS.log": {
+        "text": "2026-12-10 10:01:02, Info                  CSI    00000001 [SR] Beginning Verify and Repair transaction\n2026-12-10 10:10:40, Info                  CSI    00000010 [SR] Cannot repair member file [l:12]\"example1.dll\" of Microsoft-Windows-Example, version 10.0.26100.1, arch amd64\n2026-12-10 10:12:05, Info                  CSI    00000011 [SR] Repairing corrupted file \\??\\C:\\Windows\\System32\\example2.dll from store\n2026-12-10 10:15:22, Info                  CSI    00000012 [SR] Cannot repair member file [l:12]\"example3.dll\" of Microsoft-Windows-Example, version 10.0.26100.1, arch amd64\n2026-12-10 10:15:23, Info                  CSI    00000013 [SR] Verify complete\n2026-12-10 10:40:00, Info                  CBS    (p)\tCSI Payload Corrupt\t\t\tamd64_microsoft-windows-example_31bf3856ad364e35_10.0.26100.1_none_0123456789abcdef\\example3.dll\n2026-12-10 10:40:01, Info                  CBS    Repair failed: Missing replacement payload.\n"
+      }
+    }
+  }
+}
