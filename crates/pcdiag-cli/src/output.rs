@@ -185,9 +185,21 @@ Wynik: OK 0, ostrzeżenia 0, problemy 1, błędy 0, pominięte 0
     #[test]
     fn list_has_every_check() {
         let text = list(&registry(), Catalog::polish());
-        assert!(
-            text.contains("domain.membership   desk       domain        Przynależność do domeny"),
-            "{text}"
+        // Column widths follow the longest values, so compare fields.
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("domain.membership "))
+            .unwrap_or_else(|| panic!("{text}"));
+        assert_eq!(
+            line.split_whitespace().collect::<Vec<_>>(),
+            [
+                "domain.membership",
+                "desk",
+                "domain",
+                "Przynależność",
+                "do",
+                "domeny"
+            ]
         );
         assert_eq!(text.lines().count(), registry().all().len());
     }
