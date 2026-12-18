@@ -84,6 +84,31 @@ impl KerberosTicket {
     }
 }
 
+/// The step of an LDAP session that failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LdapStage {
+    /// Opening the connection (TCP, and TLS for LDAPS).
+    Connect,
+    /// Reading the root DSE, which needs no logon.
+    RootDse,
+    /// Logging on with the user's own credentials (Negotiate).
+    Bind,
+}
+
+/// What an LDAP session with a controller got to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LdapOutcome {
+    /// The step that failed with its LDAP result code; `None` when every
+    /// step asked for worked.
+    #[serde(default)]
+    pub failed: Option<(LdapStage, u32)>,
+    /// `defaultNamingContext` of the root DSE, `DC=firma,DC=local`.
+    #[serde(default)]
+    pub naming_context: Option<String>,
+    pub elapsed_ms: u64,
+}
+
 #[async_trait]
 pub trait DomainProbe: Send + Sync {
     /// A domain controller of `domain` (DNS name); `None` when the locator
@@ -103,4 +128,9 @@ pub trait DomainProbe: Send + Sync {
     /// package, `KerbQueryTicketCacheExMessage`); no admin rights needed
     /// for one's own session.
     async fn kerberos_tickets(&self) -> ProbeResult<Vec<KerberosTicket>>;
+
+    /// An LDAP session with `host` (a controller's DNS name): connect,
+    /// read the root DSE and, with `bind`, log on as the current user.
+    /// `ssl` uses LDAPS on port 636 instead of LDAP on 389. Read only.
+    async fn ldap(&self, host: &str, ssl: bool, bind: bool) -> ProbeResult<LdapOutcome>;
 }

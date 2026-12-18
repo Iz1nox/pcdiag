@@ -64,3 +64,14 @@ async fn ticket_count_agrees_with_klist() {
     let tickets = WindowsDomain.kerberos_tickets().await.unwrap();
     assert_eq!(tickets.len(), count, "{tickets:?}");
 }
+
+#[tokio::test]
+async fn ldap_to_nowhere_fails_at_connect() {
+    use pcdiag_core::probe::LdapStage;
+    for ssl in [false, true] {
+        let outcome = WindowsDomain.ldap(NO_DOMAIN, ssl, true).await.unwrap();
+        // LDAP_SERVER_DOWN
+        assert_eq!(outcome.failed, Some((LdapStage::Connect, 81)), "ssl={ssl}");
+        assert_eq!(outcome.naming_context, None);
+    }
+}

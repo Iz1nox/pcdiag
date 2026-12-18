@@ -55,9 +55,9 @@ use serde::Deserialize;
 
 use crate::probe::{
     Adapter, DcInfo, DnsRecordType, DomainProbe, Event, EventFilter, EventLogProbe, FileEntry,
-    Folder, FsProbe, Hive, HttpResponse, JoinStatus, KerberosTicket, NetProbe, ProbeError,
-    ProbeResult, Probes, RegValue, RegistryProbe, SecureChannel, SntpReply, SystemProbe,
-    WifiInterface, WmiProbe, WmiRow,
+    Folder, FsProbe, Hive, HttpResponse, JoinStatus, KerberosTicket, LdapOutcome, NetProbe,
+    ProbeError, ProbeResult, Probes, RegValue, RegistryProbe, SecureChannel, SntpReply,
+    SystemProbe, WifiInterface, WmiProbe, WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -222,6 +222,26 @@ struct DomainFixture {
     secure_channel: Option<Answer<SecureChannel>>,
     user: Option<Answer<String>>,
     tickets: Option<Answer<Vec<KerberosTicket>>>,
+    #[serde(default)]
+    ldap: Vec<LdapEntry>,
+}
+
+/// `{"host": "dc01.firma.local", "ssl": false, "outcome": {...}}`; the
+/// mock answers whatever `bind` is asked, so a test that cares about it
+/// looks at the recorded calls.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LdapEntry {
+    host: String,
+    ssl: bool,
+    #[serde(flatten)]
+    answer: Answer<LdapAnswer>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LdapAnswer {
+    outcome: LdapOutcome,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -593,6 +613,19 @@ impl DomainProbe for MockMachine {
     async fn kerberos_tickets(&self) -> ProbeResult<Vec<KerberosTicket>> {
         self.record("domain.kerberos_tickets".to_owned());
         fixture_answer(self.fixture.domain.tickets.as_ref(), "domain.tickets")
+    }
+
+    async fn ldap(&self, host: &str, ssl: bool, bind: bool) -> ProbeResult<LdapOutcome> {
+        self.record(format!("domain.ldap {host} ssl={ssl} bind={bind}"));
+        self.fixture
+            .domain
+            .ldap
+            .iter()
+            .find(|e| e.host.eq_ignore_ascii_case(host) && e.ssl == ssl)
+            .map_or_else(
+                || missing(&format!("domain.ldap {host} ssl={ssl}")),
+                |e| e.answer.get().map(|a| a.outcome),
+            )
     }
 }
 

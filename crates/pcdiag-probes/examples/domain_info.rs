@@ -2,7 +2,7 @@
 //! with `nltest /dsgetdc:<domain>` and `nltest /sc_query:<domain>`:
 //!
 //! ```text
-//! cargo run -p pcdiag-probes --example domain_info -- firma.local
+//! cargo run -p pcdiag-probes --example domain_info -- firma.local [dc01.firma.local]
 //! ```
 
 #[cfg(windows)]
@@ -17,6 +17,10 @@ async fn main() {
     println!("secure_channel: {:#?}", probe.secure_channel(&domain).await);
     println!("logon_user: {:?}", probe.logon_user().await);
     println!("kerberos_tickets: {:#?}", probe.kerberos_tickets().await);
+    if let Some(host) = std::env::args().nth(2) {
+        println!("ldap: {:#?}", probe.ldap(&host, false, true).await);
+        println!("ldaps: {:#?}", probe.ldap(&host, true, false).await);
+    }
 }
 
 #[cfg(not(windows))]

@@ -5,7 +5,9 @@ use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use pcdiag_core::probe::{DcInfo, DomainProbe, KerberosTicket, SecureChannel};
+use pcdiag_core::probe::{
+    DcInfo, DomainProbe, KerberosTicket, LdapOutcome, LdapStage, SecureChannel,
+};
 use pcdiag_core::{ProbeError, ProbeResult};
 use windows::Win32::Foundation::{HANDLE, LUID, NTSTATUS};
 use windows::Win32::NetworkManagement::NetManagement::{
@@ -15,6 +17,12 @@ use windows::Win32::Networking::ActiveDirectory::{
     DOMAIN_CONTROLLER_INFOW, DS_CLOSEST_FLAG, DS_DIRECTORY_SERVICE_REQUIRED, DS_FORCE_REDISCOVERY,
     DS_GC_FLAG, DS_IS_DNS_NAME, DS_PDC_FLAG, DS_RETURN_DNS_NAME, DS_TIMESERV_FLAG,
     DS_WRITABLE_FLAG, DsGetDcNameW,
+};
+use windows::Win32::Networking::Ldap::{
+    LDAP, LDAP_OPT_AREC_EXCLUSIVE, LDAP_OPT_PROTOCOL_VERSION, LDAP_OPT_REFERRALS, LDAP_SCOPE_BASE,
+    LDAP_TIMEVAL, LDAP_VERSION3, LDAPMessage, LdapGetLastError, ldap_bind_sW, ldap_connect,
+    ldap_first_entry, ldap_get_valuesW, ldap_initW, ldap_msgfree, ldap_search_stW,
+    ldap_set_optionW, ldap_sslinitW, ldap_unbind, ldap_value_freeW,
 };
 use windows::Win32::Security::Authentication::Identity::{
     GetUserNameExW, KERB_QUERY_TKT_CACHE_EX_RESPONSE, KERB_QUERY_TKT_CACHE_REQUEST,
@@ -31,6 +39,13 @@ use crate::blocking::blocking;
 const LOCATOR_TIMEOUT: Duration = Duration::from_secs(8);
 const NETLOGON_TIMEOUT: Duration = Duration::from_secs(8);
 const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
+/// Connect and search have their own 3 s limits; the bind has none, so
+/// the whole session gets this.
+const LDAP_TIMEOUT: Duration = Duration::from_secs(8);
+const LDAP_STEP_SECONDS: i32 = 3;
+/// `LDAP_AUTH_NEGOTIATE` of winldap.h (`LDAP_AUTH_OTHERKIND | 0x0400`),
+/// not in the generated bindings: the user's Kerberos or NTLM logon.
+const LDAP_AUTH_NEGOTIATE: u32 = 0x0486;
 
 const ERROR_ACCESS_DENIED: u32 = 5;
 const ERROR_NO_SUCH_DOMAIN: u32 = 1355;
@@ -56,6 +71,11 @@ impl DomainProbe for WindowsDomain {
 
     async fn kerberos_tickets(&self) -> ProbeResult<Vec<KerberosTicket>> {
         blocking(LOCAL_TIMEOUT, kerberos_tickets).await
+    }
+
+    async fn ldap(&self, host: &str, ssl: bool, bind: bool) -> ProbeResult<LdapOutcome> {
+        let host = host.to_owned();
+        blocking(LDAP_TIMEOUT, move || Ok(ldap_session(&host, ssl, bind))).await
     }
 }
 
@@ -316,4 +336,138 @@ fn kerberos_tickets() -> ProbeResult<Vec<KerberosTicket>> {
         let _ = LsaFreeReturnBuffer(response);
     }
     Ok(tickets)
+}
+
+/// Unbinds (and frees) the session on every path.
+struct Session(*mut LDAP);
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        // SAFETY: a session from ldap_initW / ldap_sslinitW, freed once.
+        unsafe {
+            let _ = ldap_unbind(self.0);
+        }
+    }
+}
+
+/// Frees a search result on every path.
+struct Message(*mut LDAPMessage);
+
+impl Drop for Message {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: a result from ldap_search_stW, freed once.
+            unsafe {
+                let _ = ldap_msgfree(self.0);
+            }
+        }
+    }
+}
+
+fn ldap_session(host: &str, ssl: bool, bind: bool) -> LdapOutcome {
+    let started = Instant::now();
+    let mut outcome = LdapOutcome {
+        failed: None,
+        naming_context: None,
+        elapsed_ms: 0,
+    };
+    let failed = ldap_steps(host, ssl, bind, &mut outcome);
+    outcome.failed = failed;
+    outcome.elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    outcome
+}
+
+fn ldap_steps(
+    host: &str,
+    ssl: bool,
+    bind: bool,
+    outcome: &mut LdapOutcome,
+) -> Option<(LdapStage, u32)> {
+    let name = HSTRING::from(host);
+    // SAFETY: a valid host name; the session is freed by `Session`.
+    let ld = unsafe {
+        if ssl {
+            ldap_sslinitW(&name, 636, 1)
+        } else {
+            ldap_initW(&name, 389)
+        }
+    };
+    if ld.is_null() {
+        // SAFETY: plain call.
+        return Some((LdapStage::Connect, unsafe { LdapGetLastError() }));
+    }
+    let session = Session(ld);
+    let version = LDAP_VERSION3;
+    // SAFETY: options of a live session; on/off options take the value
+    // itself as the pointer (LDAP_OPT_ON = 1, LDAP_OPT_OFF = 0).
+    unsafe {
+        let _ = ldap_set_optionW(
+            session.0,
+            LDAP_OPT_PROTOCOL_VERSION as i32,
+            (&raw const version).cast(),
+        );
+        let _ = ldap_set_optionW(session.0, LDAP_OPT_REFERRALS as i32, std::ptr::null());
+        // The host is one controller: no SRV lookup for other ones.
+        let _ = ldap_set_optionW(
+            session.0,
+            LDAP_OPT_AREC_EXCLUSIVE as i32,
+            std::ptr::without_provenance(1), // LDAP_OPT_ON
+        );
+    }
+    let mut timeout = LDAP_TIMEVAL {
+        tv_sec: LDAP_STEP_SECONDS,
+        tv_usec: 0,
+    };
+    // SAFETY: live session, valid timeout.
+    let code = unsafe { ldap_connect(session.0, &raw mut timeout) };
+    if code != 0 {
+        return Some((LdapStage::Connect, code));
+    }
+
+    let attribute: Vec<u16> = "defaultNamingContext\0".encode_utf16().collect();
+    let attributes = [attribute.as_ptr(), std::ptr::null()];
+    let mut result = Message(std::ptr::null_mut());
+    // SAFETY: live session; the attribute list is NULL-terminated.
+    let code = unsafe {
+        ldap_search_stW(
+            session.0,
+            &HSTRING::new(),
+            LDAP_SCOPE_BASE,
+            &HSTRING::from("(objectClass=*)"),
+            attributes.as_ptr(),
+            0,
+            &raw mut timeout,
+            &raw mut result.0,
+        )
+    };
+    if code != 0 {
+        return Some((LdapStage::RootDse, code));
+    }
+    // SAFETY: a successful result; values are freed after reading.
+    unsafe {
+        let entry = ldap_first_entry(session.0, result.0);
+        if !entry.is_null() {
+            let values = ldap_get_valuesW(session.0, entry, PCWSTR(attribute.as_ptr()));
+            if !values.is_null() {
+                outcome.naming_context = text(*values);
+                let _ = ldap_value_freeW(Some(values.cast_const().cast()));
+            }
+        }
+    }
+
+    if bind {
+        // SAFETY: live session; NULL name and credentials = current user.
+        let code = unsafe {
+            ldap_bind_sW(
+                session.0,
+                PCWSTR::null(),
+                PCWSTR::null(),
+                LDAP_AUTH_NEGOTIATE,
+            )
+        };
+        if code != 0 {
+            return Some((LdapStage::Bind, code));
+        }
+    }
+    None
 }
