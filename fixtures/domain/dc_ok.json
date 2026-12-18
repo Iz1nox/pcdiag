@@ -53,6 +53,27 @@
         "renew_until": 1798183800,
         "encryption": 18
       }
+    ],
+    "ldap": [
+      {
+        "host": "dc01.firma.local",
+        "ssl": false,
+        "outcome": {
+          "naming_context": "DC=firma,DC=local",
+          "elapsed_ms": 9
+        }
+      },
+      {
+        "host": "dc01.firma.local",
+        "ssl": true,
+        "outcome": {
+          "failed": [
+            "connect",
+            81
+          ],
+          "elapsed_ms": 4
+        }
+      }
     ]
   },
   "net": {

@@ -228,9 +228,9 @@ struct DomainFixture {
 
 /// `{"host": "dc01.firma.local", "ssl": false, "outcome": {...}}`; the
 /// mock answers whatever `bind` is asked, so a test that cares about it
-/// looks at the recorded calls.
+/// looks at the recorded calls. No `deny_unknown_fields`: serde does not
+/// support it together with `flatten` (as in the DNS entries).
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct LdapEntry {
     host: String,
     ssl: bool,
@@ -239,7 +239,6 @@ struct LdapEntry {
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct LdapAnswer {
     outcome: LdapOutcome,
 }
