@@ -58,11 +58,16 @@ impl Check for LdapBind {
                 .next()
                 .is_some_and(|d| d.eq_ignore_ascii_case(&computer));
 
-        let plain = match probe.ldap(&dc.name, false, !local_account).await {
+        // At once: each may take its own timeout.
+        let (plain, ldaps) = tokio::join!(
+            probe.ldap(&dc.name, false, !local_account),
+            probe.ldap(&dc.name, true, false)
+        );
+        let plain = match plain {
             Ok(outcome) => outcome,
             Err(err) => return probe_failed(self.id(), self.category(), &err),
         };
-        let ldaps: Option<LdapOutcome> = probe.ldap(&dc.name, true, false).await.ok();
+        let ldaps: Option<LdapOutcome> = ldaps.ok();
 
         let finding = plain.failed.map(|(stage, code)| {
             let (name, cause) = match stage {
