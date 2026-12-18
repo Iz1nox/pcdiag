@@ -77,6 +77,24 @@
     ]
   },
   "net": {
+    "adapters": [
+      {
+        "name": "Ethernet",
+        "description": "Intel(R) Ethernet Connection",
+        "kind": "ethernet",
+        "up": true,
+        "addresses": [
+          "192.0.2.50"
+        ],
+        "gateways": [
+          "192.0.2.1"
+        ],
+        "dns_servers": [
+          "192.0.2.10"
+        ],
+        "dns_suffix": "firma.local"
+      }
+    ],
     "dns": [
       {
         "name": "dc01.firma.local",
@@ -84,6 +102,68 @@
         "answers": [
           "192.0.2.10"
         ]
+      },
+      {
+        "name": "_ldap._tcp.dc._msdcs.firma.local",
+        "type": "Srv",
+        "answers": [
+          "0 100 389 dc01.firma.local"
+        ]
+      },
+      {
+        "name": "_ldap._tcp.dc._msdcs.firma.local",
+        "type": "Srv",
+        "server": "192.0.2.10",
+        "answers": [
+          "0 100 389 dc01.firma.local"
+        ]
+      }
+    ],
+    "tcp": [
+      {
+        "addr": "192.0.2.10",
+        "port": 53,
+        "open": true
+      },
+      {
+        "addr": "192.0.2.10",
+        "port": 88,
+        "open": true
+      },
+      {
+        "addr": "192.0.2.10",
+        "port": 135,
+        "open": true
+      },
+      {
+        "addr": "192.0.2.10",
+        "port": 389,
+        "open": true
+      },
+      {
+        "addr": "192.0.2.10",
+        "port": 445,
+        "open": true
+      },
+      {
+        "addr": "192.0.2.10",
+        "port": 464,
+        "open": true
+      },
+      {
+        "addr": "192.0.2.10",
+        "port": 3268,
+        "open": true
+      }
+    ],
+    "sntp": [
+      {
+        "addr": "192.0.2.10",
+        "reply": {
+          "offset_ms": -180,
+          "delay_ms": 1,
+          "stratum": 2
+        }
       }
     ]
   },
@@ -94,6 +174,17 @@
       "rows": [
         {
           "LocalDateTime": "20261218090000.000000+060"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\StandardCimv2",
+      "query": "SELECT Name, InterfaceAlias, NetworkCategory FROM MSFT_NetConnectionProfile",
+      "rows": [
+        {
+          "InterfaceAlias": "Ethernet",
+          "Name": "firma.local",
+          "NetworkCategory": 2
         }
       ]
     }

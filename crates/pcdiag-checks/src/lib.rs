@@ -54,6 +54,44 @@ mod tests {
         assert!(!registry.all().is_empty());
     }
 
+    /// The healthy lab fixture: every domain check is OK on it, so a check
+    /// that misreads a field (or a fixture edit for one check that breaks
+    /// another) shows up here.
+    #[tokio::test]
+    async fn healthy_domain_passes_every_domain_check() {
+        use pcdiag_core::mock::MockMachine;
+        use pcdiag_core::{Category, Ctx, Environment, Status};
+
+        let mut registry = Registry::new();
+        register_all(&mut registry).unwrap();
+        let machine =
+            MockMachine::from_json(include_str!("../../../fixtures/domain/dc_ok.json")).unwrap();
+        let ctx = Ctx::new(
+            Environment {
+                domain: Some("firma.local".into()),
+                ..Environment::default()
+            },
+            machine.probes(),
+        );
+        let mut ran = 0;
+        for check in registry.all() {
+            if check.category() != Category::Domain {
+                continue;
+            }
+            let result = check.run(&ctx).await;
+            assert_eq!(
+                result.status(),
+                Status::Ok,
+                "{}: {:?} {:?}",
+                check.id(),
+                result.summary(),
+                result.findings()
+            );
+            ran += 1;
+        }
+        assert_eq!(ran, 10, "PLAN.md section 5.1 has 10 domain checks");
+    }
+
     /// Every check on every fixture, at home, in a domain, elevated and
     /// offline: each text it produces has a Polish template, and carries
     /// the arguments the template needs.
