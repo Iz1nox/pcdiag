@@ -56,9 +56,32 @@ Set-VMFirmware PC-KSIEGOWA-07 -FirstBootDevice (Get-VMDvdDrive PC-KSIEGOWA-07)
 Get-VMIntegrationService -VMName DC01, PC-KSIEGOWA-07 | Where-Object Id -like '*6C09BB55-D683-4DA0-8931-C9BF705F6480' | Enable-VMIntegrationService
 ```
 
-Zainstaluj systemy (przy pierwszym starcie naciśnij dowolny klawisz, gdy maszyna prosi o start z DVD). Na serwerze wybierz wersję z interfejsem graficznym (Desktop Experience).
+Zainstaluj systemy (`Start-VM`, potem `vmconnect localhost <nazwa>`; przy pierwszym starcie naciśnij dowolny klawisz, gdy maszyna prosi o start z DVD). Na serwerze wybierz wersję z interfejsem graficznym (Desktop Experience). Na kliencie, gdy instalator chce sieci, wybierz „I don't have internet” i utwórz konto lokalne `admin`.
+
+### Jak wpisywać polecenia w maszynach
+
+Nie wklejaj poleceń do okna maszyny („Wpisz tekst ze schowka”): przekręca znaki, np. `Select-Object` zamienia się w `Selec1_t-Object`, a średniki w śmieci. Używaj PowerShell Direct z okna administratora na gospodarzu. Działa bez sieci, przez Hyper-V, i zwykłe wklejanie działa normalnie:
+
+```powershell
+Enter-PSSession -VMName DC01 -Credential FIRMA\Administrator
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator { hostname }
+```
+
+Konto podajesz tak:
+
+- przed utworzeniem domeny: `DC01\Administrator`;
+- konto lokalne klienta przed dołączeniem do domeny: `admin`;
+- konto lokalne klienta po dołączeniu do domeny: `PC-KSIEGOWA-07\admin` (samo `admin` daje „The credential is invalid”, a `.\admin` też nie działa);
+- konto domeny: `FIRMA\Administrator`.
+
+Dwie pułapki przy wynikach z `Invoke-Command`:
+
+- `Format-List` i `Format-Table` w bloku zdalnym zwracają obiekty formatowania, a nie tekst. Na gospodarzu po `Set-Content` zostaje `Microsoft.PowerShell.Commands.Internal.Format...`. Używaj `Select-Object ... | Out-String`.
+- Polskie litery z wyjścia `pcdiag-cli.exe` przychodzą jako krzaki (`Kana┼é`), a linie ze standardowego wyjścia błędów są oznaczane jako `NativeCommandError`. To efekt przesyłania przez PowerShell Direct. Tekst raportu oceniaj w sesji użytkownika na kliencie, a raport JSON czytaj jako plik.
 
 ## 2. Kontroler domeny (na DC01)
+
+Polecenia wykonujesz w sesji `Enter-PSSession -VMName DC01`. `Install-ADDSForest` pyta o hasło trybu awaryjnego (DSRM) i restartuje serwer. Pierwszy start kontrolera trwa kilka minut, a do tego czasu PowerShell Direct odpowiada „The credential is invalid”. Potem łączysz się już kontem `FIRMA\Administrator`.
 
 ```powershell
 Rename-Computer DC01 -Restart
@@ -81,34 +104,144 @@ New-Item C:\Dane -ItemType Directory
 New-SmbShare -Name dane -Path C:\Dane -FullAccess "FIRMA\Domain Users"
 ```
 
-Hasło wpisujesz sam. Nie zapisuj go w repozytorium.
+Hasło wpisujesz sam. Nie zapisuj go w repozytorium. Domyślne wymagania domeny: co najmniej 7 znaków, wielkie i małe litery oraz cyfry.
+
+Sprawdzenie:
+
+```powershell
+Get-ADDomain | Select-Object DNSRoot, NetBIOSName, PDCEmulator
+Get-ADUser a.nowak | Select-Object DistinguishedName, Enabled
+Resolve-DnsName fs01.firma.local | Select-Object Name, Type, NameHost, IPAddress
+```
 
 ## 3. Klient (na PC-KSIEGOWA-07)
+
+W sesji `Enter-PSSession -VMName PC-KSIEGOWA-07 -Credential admin`:
 
 ```powershell
 New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 192.0.2.50 -PrefixLength 24
 Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.0.2.10
-Add-Computer -DomainName firma.local -NewName PC-KSIEGOWA-07 -OUPath "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local" -Restart
 ```
 
-Zaloguj się jako `FIRMA\a.nowak`. Zrób punkt kontrolny obu maszyn w stanie „wszystko działa” (`Checkpoint-VM -Name DC01, PC-KSIEGOWA-07 -SnapshotName sprawny`). Każdy scenariusz z punktu 5 zaczynaj od tego punktu kontrolnego.
+Zaraz po nadaniu adres ma stan `Tentative`: Windows przez kilka sekund sprawdza, czy nikt inny go nie używa, i nic z niego nie wysyła. Zapytanie DNS wysłane w tym czasie kończy się timeoutem. Odczekaj, aż `Get-NetIPAddress -InterfaceAlias Ethernet -AddressFamily IPv4` pokaże `Preferred`, i sprawdź, czy klient widzi domenę:
+
+```powershell
+Resolve-DnsName _ldap._tcp.dc._msdcs.firma.local -Type SRV | Select-Object Name, NameTarget, Port
+```
+
+Powinno zwrócić `dc01.firma.local` i port `389`. Wtedy:
+
+```powershell
+Add-Computer -DomainName firma.local -NewName PC-KSIEGOWA-07 -OUPath "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local" -Credential (Get-Credential FIRMA\Administrator) -Restart
+```
+
+Sprawdzenie na DC: `Get-ADComputer -Filter 'Name -like "PC-*"' | Select-Object Name, SamAccountName, DistinguishedName`. Zmiana nazwy już dołączonego komputera wymaga konta domeny przekazanego do bloku zdalnego (wewnątrz `Invoke-Command` okno logowania się nie pojawi):
+
+```powershell
+$domain = Get-Credential FIRMA\Administrator
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin' -ArgumentList $domain { param($d) Rename-Computer -NewName <nowa nazwa> -DomainCredential $d -Restart }
+```
+
+Pierwsze logowanie `FIRMA\a.nowak` rób w oknie maszyny (`vmconnect`, Ctrl+Alt+Del z paska okna, „Other user”), nie przez PowerShell Direct. Tylko prawdziwe logowanie interaktywne tworzy profil i bilety Kerberos takie jak u pracownika. Sprawdzenie w sesji Anny: `whoami` (`firma\a.nowak`) i `klist` (bilet `krbtgt/FIRMA.LOCAL`).
+
+### Aktywacja i strefa czasowa
+
+Bez internetu systemy się nie aktywują. Klient od razu pokazuje „Windows License is expired” (`slmgr /dlv`: `Notification`, `0xC004F009`), a serwer jest w `Initial grace period`. Aktywuj oba przez tymczasową kartę w przełączniku `Default Switch` (NAT gospodarza z internetem), przed punktem kontrolnym.
+
+Najpierw klient, potem DC (`-VMName DC01`):
+
+```powershell
+Add-VMNetworkAdapter -VMName PC-KSIEGOWA-07 -SwitchName 'Default Switch' -Name aktywacja
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator {
+    Start-Sleep 20
+    $nic = Get-NetAdapter | Where-Object Name -ne 'Ethernet'
+    Set-DnsClient -InterfaceIndex $nic.ifIndex -RegisterThisConnectionsAddress $false
+    cscript //nologo C:\Windows\System32\slmgr.vbs /ato
+    (cscript //nologo C:\Windows\System32\slmgr.vbs /dlv) | Where-Object { $_ -match 'License Status|Timebased' }
+    tzutil /s "Central European Standard Time"
+}
+Remove-VMNetworkAdapter -VMName PC-KSIEGOWA-07 -Name aktywacja
+```
+
+Wynik powinien być `License Status: Licensed`, 90 dni dla klienta i 180 dla serwera. `Set-DnsClient` wyłącza rejestrację adresu NAT w DNS domeny. Kontroler i tak rejestruje swoje adresy sam (usługa DNS, Netlogon), więc po odłączeniu jego karty posprzątaj:
+
+```powershell
+Invoke-Command -VMName DC01 -Credential FIRMA\Administrator {
+    ipconfig /registerdns | Out-Null
+    Restart-Service Netlogon
+    Start-Sleep 10
+    foreach ($zone in 'firma.local', '_msdcs.firma.local') {
+        Get-DnsServerResourceRecord -ZoneName $zone -RRType A |
+            Where-Object { $_.RecordData.IPv4Address.ToString() -like '172.*' } |
+            Remove-DnsServerResourceRecord -ZoneName $zone -Force
+        Get-DnsServerResourceRecord -ZoneName $zone -RRType A | Select-Object @{n='Zone';e={$zone}}, HostName, @{n='IP';e={$_.RecordData.IPv4Address}}
+    }
+}
+```
+
+Zostać mają tylko adresy `192.0.2.x`. Rekord ze starym adresem NAT kierowałby klienta do nieistniejącego kontrolera, czyli dawałby dokładnie scenariusz „zły DNS”, tylko przypadkowy.
+
+Pole „Trusted time” w `slmgr /dlv` nie jest zegarem systemu. Zegary porównuj przez `(Get-Date).ToUniversalTime()` na gospodarzu i w maszynach.
+
+### Punkt kontrolny
+
+Zrób punkt kontrolny obu maszyn w stanie „wszystko działa”:
+
+```powershell
+Checkpoint-VM -Name DC01, PC-KSIEGOWA-07 -SnapshotName sprawny
+```
+
+Każdy scenariusz z punktu 5 zaczynaj od tego punktu kontrolnego. Przywracaj zawsze obie maszyny razem. Komputer co 30 dni zmienia hasło swojego konta w domenie, więc sam klient ze starego punktu kontrolnego może mieć już nieaktualne hasło, a wtedy kanał zabezpieczeń się zepsuje. Zmiany po punkcie kontrolnym (np. aktywacja) wymagają nowego: `Remove-VMSnapshot -VMName DC01, PC-KSIEGOWA-07 -Name sprawny`, potem `Checkpoint-VM` jeszcze raz.
 
 ## 4. Program w labie
 
-Lab nie ma dostępu do gospodarza przez sieć. Plik kopiujesz przez Hyper-V (na gospodarzu, jako administrator):
+Lab nie ma dostępu do gospodarza przez sieć. Plik kopiujesz przez Hyper-V (na gospodarzu, jako administrator), po każdym przywróceniu punktu kontrolnego i po każdej przebudowie (`-Force` nadpisuje):
 
 ```powershell
 cargo build --release -p pcdiag-cli
-Copy-VMFile PC-KSIEGOWA-07 -SourcePath target\release\pcdiag-cli.exe -DestinationPath C:\pcdiag\pcdiag-cli.exe -CreateFullPath -FileSource Host
+Copy-VMFile PC-KSIEGOWA-07 -SourcePath target\release\pcdiag-cli.exe -DestinationPath C:\pcdiag\pcdiag-cli.exe -CreateFullPath -FileSource Host -Force
 ```
 
-Na kliencie, jako `a.nowak` (bez administratora, jak zwykły użytkownik):
+Exe musi mieć statycznie dołączoną bibliotekę uruchomieniową C (`+crt-static` w `.cargo/config.toml`). Czysty Windows nie ma `VCRUNTIME140.dll`, a bez niej program nie wypisuje nic i kończy się kodem `-1073741515` (`0xC0000135`). PowerShell nie pokazuje przy tym żadnego komunikatu. Jeśli program milczy, zacznij od `$LASTEXITCODE`.
+
+Na kliencie, jako `a.nowak`, w zwykłym PowerShellu (bez administratora, jak zwykły użytkownik):
 
 ```powershell
-C:\pcdiag\pcdiag-cli.exe run --mode desk --json C:\pcdiag\raport.json
+cd $HOME
+C:\pcdiag\pcdiag-cli.exe run --mode desk --json raport.json
+klist > klist.txt
 ```
 
-Wynik porównuj z tym, co pokazuje Windows: `nltest /dsgetdc:firma.local`, `nltest /sc_query:firma.local`, `klist`, `w32tm /stripchart /computer:dc01.firma.local /samples:1`, `Get-NetConnectionProfile`, `dir \\firma.local\SYSVOL`.
+Raport zapisuj w profilu Anny: zwykły użytkownik nie musi mieć prawa zapisu w `C:\pcdiag`. `klist` uruchamiaj w jej sesji, bo bilety należą do jej logowania, a PowerShell Direct ma własne. Jeśli program kończy się bez podsumowania, uruchom checki po kolei, by znaleźć ten, który wywraca proces (kod `-1073741819` to `0xC0000005`, błąd dostępu do pamięci):
+
+```powershell
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator {
+    foreach ($c in (C:\pcdiag\pcdiag-cli.exe list | ForEach-Object { ($_ -split ' ')[0] })) {
+        C:\pcdiag\pcdiag-cli.exe run --only $c *> $null
+        "{0,-24} {1}" -f $c, $LASTEXITCODE
+    }
+}
+```
+
+Raport i wzorce z Windows ściągasz na gospodarza (ścieżkę `$out` wybierz sam, poza repozytorium):
+
+```powershell
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator { Get-Content C:\Users\a.nowak\raport.json -Raw -Encoding UTF8 } | Set-Content "$out\lab-raport.json" -Encoding UTF8
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator {
+    Get-Content C:\Users\a.nowak\klist.txt
+    '=== nltest dsgetdc ==='; nltest /dsgetdc:firma.local 2>&1
+    '=== nltest sc_query ==='; nltest /sc_query:firma.local 2>&1
+    '=== w32tm ==='; w32tm /stripchart /computer:dc01.firma.local /samples:3 /dataonly 2>&1
+    '=== profile ==='; Get-NetConnectionProfile | Select-Object Name, InterfaceAlias, NetworkCategory | Out-String
+    '=== sysvol ==='; Get-ChildItem \\firma.local\SYSVOL, \\firma.local\NETLOGON 2>&1 | Out-String
+} | Set-Content "$out\lab-ref.txt" -Encoding UTF8
+```
+
+W stanie „sprawny” (19 grudnia 2026) wszystkie 10 checków `domain.*` dały OK i zgodziły się z tymi wzorcami. Wyniki z labu, których nie trzeba się bać:
+
+- `net.basics` i `updates.status` Fail oraz `security.defender` Fail: lab nie ma internetu.
+- LDAPS „niedostępny”: DC nie ma certyfikatu.
+- NETLOGON z 0 elementami: udział jest pusty.
 
 Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania sond. Jego opis dopiszemy tutaj, gdy powstanie. Do tego czasu fixture'y domenowe są syntetyczne i opisane w `fixtures/README.md` jako „do zastąpienia nagraniem z labu”.
 
