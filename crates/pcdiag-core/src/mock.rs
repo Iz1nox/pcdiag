@@ -54,9 +54,10 @@ use async_trait::async_trait;
 use serde::Deserialize;
 
 use crate::probe::{
-    Adapter, DnsRecordType, Event, EventFilter, EventLogProbe, FileEntry, Folder, FsProbe, Hive,
-    HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult, Probes, RegValue, RegistryProbe,
-    SntpReply, SystemProbe, WifiInterface, WmiProbe, WmiRow,
+    Adapter, DcInfo, DnsRecordType, DomainProbe, Event, EventFilter, EventLogProbe, FileEntry,
+    Folder, FsProbe, Hive, HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult, Probes,
+    RegValue, RegistryProbe, SecureChannel, SntpReply, SystemProbe, WifiInterface, WmiProbe,
+    WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -205,6 +206,18 @@ struct Fixture {
     events: Option<Vec<EventEntry>>,
     #[serde(default)]
     fs: FsFixture,
+    #[serde(default)]
+    domain: DomainFixture,
+}
+
+/// `"domain": {"dc": {...} | null | {"error": ...},
+///             "secure_channel": {"dc": "dc01.firma.local", "status": 0}}`.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DomainFixture {
+    #[serde(default, deserialize_with = "present")]
+    dc: Option<Answer<Option<DcInfo>>>,
+    secure_channel: Option<Answer<SecureChannel>>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -271,6 +284,7 @@ impl MockMachine {
             system: self.clone(),
             events: self.clone(),
             fs: self.clone(),
+            domain: self.clone(),
         }
     }
 
@@ -549,6 +563,22 @@ impl FsProbe for MockMachine {
                 .min(bytes.len());
             bytes[bytes.len() - keep..].to_vec()
         }))
+    }
+}
+
+#[async_trait]
+impl DomainProbe for MockMachine {
+    async fn find_dc(&self, domain: &str, rediscover: bool) -> ProbeResult<Option<DcInfo>> {
+        self.record(format!("domain.find_dc {domain} rediscover={rediscover}"));
+        fixture_answer(self.fixture.domain.dc.as_ref(), "domain.dc")
+    }
+
+    async fn secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel> {
+        self.record(format!("domain.secure_channel {domain}"));
+        fixture_answer(
+            self.fixture.domain.secure_channel.as_ref(),
+            "domain.secure_channel",
+        )
     }
 }
 

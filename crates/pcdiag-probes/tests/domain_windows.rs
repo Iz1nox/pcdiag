@@ -1,0 +1,43 @@
+//! Integration test for `WindowsDomain`, cross-checked against `nltest`.
+//! The developer PC and CI runners are not in a domain, so this covers
+//! the "no controller" answers; the lab covers the rest
+//! (docs/testing-domain.md).
+
+#![cfg(windows)]
+
+use std::process::Command;
+
+use pcdiag_core::probe::DomainProbe;
+use pcdiag_probes::domain::WindowsDomain;
+
+/// A name no real network uses (RFC 6761 reserves `.invalid`).
+const NO_DOMAIN: &str = "pcdiag-test.invalid";
+
+/// The `Status = <n>` number nltest prints for a failed call, 0 if it
+/// printed none.
+fn nltest_status(arg: &str) -> u32 {
+    let out = Command::new("nltest").arg(arg).output().unwrap();
+    // Failures go to stderr.
+    let text = String::from_utf8_lossy(&out.stdout) + String::from_utf8_lossy(&out.stderr);
+    text.split("Status = ")
+        .nth(1)
+        .and_then(|rest| rest.split_whitespace().next())
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(0)
+}
+
+#[tokio::test]
+async fn unknown_domain_has_no_controller() {
+    assert_eq!(nltest_status(&format!("/dsgetdc:{NO_DOMAIN}")), 1355);
+    assert_eq!(WindowsDomain.find_dc(NO_DOMAIN, false).await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn secure_channel_status_agrees_with_nltest() {
+    let channel = WindowsDomain.secure_channel(NO_DOMAIN).await.unwrap();
+    assert_eq!(
+        channel.status,
+        nltest_status(&format!("/sc_query:{NO_DOMAIN}"))
+    );
+    assert_ne!(channel.status, 0);
+}

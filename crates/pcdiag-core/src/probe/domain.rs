@@ -1,0 +1,65 @@
+//! Active Directory: domain controllers and the computer's trust with
+//! the domain. Every call talks only to the domain, so offline mode lets
+//! it through.
+
+use std::net::IpAddr;
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+
+use super::ProbeResult;
+
+/// A domain controller as the DC locator (`DsGetDcNameW`) returns it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DcInfo {
+    /// DNS name, `dc01.firma.local`.
+    pub name: String,
+    #[serde(default)]
+    pub address: Option<IpAddr>,
+    /// DNS name of the domain.
+    pub domain: String,
+    #[serde(default)]
+    pub forest: Option<String>,
+    /// Site of the controller and of this computer; they differ when the
+    /// locator fell back to a controller in another site.
+    #[serde(default)]
+    pub dc_site: Option<String>,
+    #[serde(default)]
+    pub client_site: Option<String>,
+    #[serde(default)]
+    pub is_pdc: bool,
+    #[serde(default)]
+    pub is_gc: bool,
+    #[serde(default)]
+    pub is_time_server: bool,
+    #[serde(default)]
+    pub is_writable: bool,
+    /// In the closest site to this computer.
+    #[serde(default)]
+    pub is_closest: bool,
+    /// How long the locator took, milliseconds.
+    pub elapsed_ms: u64,
+}
+
+/// The secure channel between this computer and its domain, as
+/// `nltest /sc_query` reports it (`NETLOGON_CONTROL_TC_QUERY`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecureChannel {
+    /// The controller the channel is set up with (`\\dc01.firma.local`
+    /// without the backslashes); `None` when there is none.
+    #[serde(default)]
+    pub dc: Option<String>,
+    /// Win32 status of the channel: 0 = working.
+    pub status: u32,
+}
+
+#[async_trait]
+pub trait DomainProbe: Send + Sync {
+    /// A domain controller of `domain` (DNS name); `None` when the locator
+    /// finds none. `rediscover` bypasses the locator's cache.
+    async fn find_dc(&self, domain: &str, rediscover: bool) -> ProbeResult<Option<DcInfo>>;
+
+    /// State of the secure channel with `domain`. Asks the local Netlogon
+    /// service, which keeps the channel; no admin rights needed.
+    async fn secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel>;
+}

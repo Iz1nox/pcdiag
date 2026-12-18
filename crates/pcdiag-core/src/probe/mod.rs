@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+pub mod domain;
 pub mod events;
 pub mod fs;
 pub mod net;
@@ -19,6 +20,7 @@ pub mod reg;
 pub mod system;
 pub mod wmi;
 
+pub use domain::{DcInfo, DomainProbe, SecureChannel};
 pub use events::{Event, EventFilter, EventLogProbe};
 pub use fs::{FileEntry, Folder, FsProbe};
 pub use net::{
@@ -71,4 +73,5 @@ pub struct Probes {
     pub system: Arc<dyn SystemProbe>,
     pub events: Arc<dyn EventLogProbe>,
     pub fs: Arc<dyn FsProbe>,
+    pub domain: Arc<dyn DomainProbe>,
 }

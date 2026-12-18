@@ -1,0 +1,21 @@
+//! DC locator and secure channel through `WindowsDomain`, for comparison
+//! with `nltest /dsgetdc:<domain>` and `nltest /sc_query:<domain>`:
+//!
+//! ```text
+//! cargo run -p pcdiag-probes --example domain_info -- firma.local
+//! ```
+
+#[cfg(windows)]
+#[tokio::main]
+async fn main() {
+    use pcdiag_core::probe::DomainProbe;
+    let domain = std::env::args()
+        .nth(1)
+        .expect("usage: domain_info <domain>");
+    let probe = pcdiag_probes::domain::WindowsDomain;
+    println!("find_dc: {:#?}", probe.find_dc(&domain, false).await);
+    println!("secure_channel: {:#?}", probe.secure_channel(&domain).await);
+}
+
+#[cfg(not(windows))]
+fn main() {}

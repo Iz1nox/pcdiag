@@ -4,6 +4,7 @@
 mod blocking;
 #[cfg(windows)]
 mod dns;
+pub mod domain;
 pub mod events;
 pub mod fs;
 mod http;
@@ -39,5 +40,6 @@ pub fn windows_probes() -> pcdiag_core::Probes {
         system: Arc::new(system::WindowsSystem),
         events: Arc::new(events::WindowsEventLog),
         fs: Arc::new(fs::WindowsFs),
+        domain: Arc::new(domain::WindowsDomain),
     }
 }
