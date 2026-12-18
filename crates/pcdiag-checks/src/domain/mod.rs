@@ -1,13 +1,16 @@
 //! Checks of the service desk mode (PLAN.md section 5): domain, GPO and
 //! other domain tickets.
 
-use pcdiag_core::probe::JoinStatus;
-use pcdiag_core::{Category, CheckId, CheckResult, Ctx, Text};
+use std::net::IpAddr;
+
+use pcdiag_core::probe::{DcInfo, DnsRecordType, JoinStatus};
+use pcdiag_core::{Category, CheckId, CheckResult, Ctx, ProbeError, Text};
 
 use crate::common::probe_failed;
 
 pub mod dc_discovery;
 pub mod membership;
+pub mod ports;
 pub mod secure_channel;
 
 /// DNS name of the domain this computer is joined to (the NetBIOS name if
@@ -36,4 +39,46 @@ pub(crate) async fn joined_domain(
         Ok(None) => Ok(netbios),
         Err(err) => Err(Box::new(probe_failed(id, category, &err))),
     }
+}
+
+/// The domain and the controller the locator gives this computer. Without
+/// a controller the check is skipped: `domain.dc_discovery` reports that
+/// once, instead of every check that needs a controller.
+pub(crate) async fn domain_controller(
+    ctx: &Ctx,
+    id: CheckId,
+    category: Category,
+) -> Result<(String, DcInfo), Box<CheckResult>> {
+    let domain = joined_domain(ctx, id.clone(), category).await?;
+    match ctx.probes.domain.find_dc(&domain, false).await {
+        Ok(Some(dc)) => Ok((domain, dc)),
+        Ok(None) => Err(Box::new(CheckResult::skipped(
+            id,
+            category,
+            Text::new("skip.no_dc"),
+        ))),
+        Err(err) => Err(Box::new(probe_failed(id, category, &err))),
+    }
+}
+
+/// Addresses to reach a controller at. DNS first: offline mode lets
+/// through the addresses of names in the domain, whatever range they are
+/// from; then the address the locator returned.
+pub(crate) async fn dc_addresses(ctx: &Ctx, dc: &DcInfo) -> Result<Vec<IpAddr>, ProbeError> {
+    match ctx
+        .probes
+        .net
+        .dns_query(&dc.name, DnsRecordType::A, None)
+        .await
+    {
+        Ok(answers) => {
+            let found: Vec<IpAddr> = answers.iter().filter_map(|a| a.parse().ok()).collect();
+            if !found.is_empty() {
+                return Ok(found);
+            }
+        }
+        Err(ProbeError::BlockedOffline) => return Err(ProbeError::BlockedOffline),
+        Err(_) => {}
+    }
+    Ok(dc.address.into_iter().collect())
 }
