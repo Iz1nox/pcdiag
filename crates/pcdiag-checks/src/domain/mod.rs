@@ -10,6 +10,7 @@ use crate::common::probe_failed;
 
 pub mod dc_discovery;
 pub mod dns_srv;
+pub mod kerberos;
 pub mod membership;
 pub mod ports;
 pub mod secure_channel;

@@ -1,7 +1,10 @@
 {
   "system": {
     "computer_name": "PC-KSIEGOWOSC-07",
-    "join": { "status": "domain", "name": "FIRMA" },
+    "join": {
+      "status": "domain",
+      "name": "FIRMA"
+    },
     "domain_dns_name": "firma.local",
     "computer_object_dn": "CN=PC-KSIEGOWOSC-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
   },
@@ -20,11 +23,58 @@
       "is_closest": true,
       "elapsed_ms": 12
     },
-    "secure_channel": { "dc": "dc01.firma.local", "status": 0 }
+    "secure_channel": {
+      "dc": "dc01.firma.local",
+      "status": 0
+    },
+    "user": "FIRMA\\a.nowak",
+    "tickets": [
+      {
+        "server": "krbtgt/FIRMA.LOCAL",
+        "realm": "FIRMA.LOCAL",
+        "start": 1797579000,
+        "end": 1797615000,
+        "renew_until": 1798183800,
+        "encryption": 18
+      },
+      {
+        "server": "cifs/fs01.firma.local",
+        "realm": "FIRMA.LOCAL",
+        "start": 1797579060,
+        "end": 1797615000,
+        "renew_until": 1798183800,
+        "encryption": 18
+      },
+      {
+        "server": "ldap/dc01.firma.local/firma.local",
+        "realm": "FIRMA.LOCAL",
+        "start": 1797579030,
+        "end": 1797615000,
+        "renew_until": 1798183800,
+        "encryption": 18
+      }
+    ]
   },
   "net": {
     "dns": [
-      { "name": "dc01.firma.local", "type": "A", "answers": ["192.0.2.10"] }
+      {
+        "name": "dc01.firma.local",
+        "type": "A",
+        "answers": [
+          "192.0.2.10"
+        ]
+      }
     ]
-  }
+  },
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "LocalDateTime": "20261218090000.000000+060"
+        }
+      ]
+    }
+  ]
 }
