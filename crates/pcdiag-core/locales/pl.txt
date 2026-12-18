@@ -17,6 +17,7 @@ error.no_clock = Nie udało się odczytać bieżącej daty z Windows
 skip.not_in_domain = Komputer nie należy do domeny
 skip.requires_admin = Wymaga uprawnień administratora
 skip.offline = Pominięty w trybie offline
+skip.no_dc = Brak kontrolera domeny (zobacz: Wyszukiwanie kontrolera domeny)
 
 # --- Shared labels ----------------------------------------------------------
 service.state.running = działa
@@ -115,9 +116,32 @@ domain.membership.summary_no_ou = Domena {domain}, jednostka organizacyjna niezn
 domain.membership.no_dc.title = Brak kontaktu z kontrolerem domeny
 domain.membership.no_dc.what = Komputer należy do domeny {domain}, ale żaden kontroler domeny nie odpowiedział.
 domain.membership.no_dc.cause = Komputer jest poza siecią firmy (brak VPN), sieć nie działa albo DNS nie wskazuje kontrolerów domeny.
-domain.membership.step.network = Sprawdź, czy komputer jest w sieci firmowej.
-domain.membership.step.vpn = Poza biurem połącz się z VPN firmy.
-domain.membership.step.dns = Sprawdź, czy serwerami DNS są serwery firmy, a nie router domowy.
+domain.step.network = Sprawdź, czy komputer jest w sieci firmowej.
+domain.step.vpn = Poza biurem połącz się z VPN firmy.
+domain.step.dns = Sprawdź, czy serwerami DNS są serwery firmy, a nie router domowy.
+domain.dc_discovery.title = Wyszukiwanie kontrolera domeny
+domain.dc_discovery.summary = Kontroler domeny {dc}[, lokacja {site}]
+domain.dc_discovery.summary_none = Nie znaleziono kontrolera domeny {domain}
+domain.dc_discovery.none.title = Nie znaleziono kontrolera domeny
+domain.dc_discovery.none.what = Windows nie znalazł żadnego działającego kontrolera domeny {domain}. Bez niego nie działa logowanie nowych użytkowników, zasady grupy ani dostęp do udziałów firmy.
+domain.dc_discovery.none.cause = Komputer jest poza siecią firmy (brak VPN), sieć nie działa, DNS nie wskazuje kontrolerów domeny albo kontrolery są wyłączone.
+domain.dc_discovery.no_site.title = Komputer nie należy do żadnej lokacji Active Directory
+domain.dc_discovery.no_site.what = Adres komputera nie należy do żadnej podsieci opisanej w Active Directory, więc Windows może wybrać dowolny kontroler domeny, także w odległym oddziale.
+domain.dc_discovery.no_site.cause = W „Lokacje i usługi Active Directory” brakuje podsieci, z której komputer ma adres, na przykład nowej sieci VPN albo nowego biura.
+domain.dc_discovery.other_site.title = Kontroler domeny z innej lokacji
+domain.dc_discovery.other_site.what = Komputer jest w lokacji {client_site}, a korzysta z kontrolera {dc} z lokacji {dc_site}. Logowanie i zasady grupy idą wtedy przez łącze między lokacjami.
+domain.dc_discovery.other_site.cause = Kontrolery w lokacji komputera są wyłączone albo niedostępne z jego sieci.
+domain.dc_discovery.slow.title = Wyszukanie kontrolera domeny trwa długo
+domain.dc_discovery.slow.what = Znalezienie kontrolera domeny zajęło {ms:ms} ms.
+domain.dc_discovery.slow.cause = Łącze jest wolne lub przeciążone, serwery DNS odpowiadają z opóźnieniem albo pierwszy serwer DNS na liście nie zna domeny.
+domain.dc_discovery.step.subnet = Przekaż administratorowi domeny adres IP komputera z prośbą o dodanie jego podsieci do właściwej lokacji.
+domain.dc_discovery.step.site_dcs = Przekaż administratorowi domeny, że komputery z lokacji {site} nie mogą korzystać z jej kontrolerów.
+domain.dc_discovery.detail.dc = Kontroler: {dc}[, adres {address}]
+domain.dc_discovery.detail.dc_site = Lokacja kontrolera: {site}
+domain.dc_discovery.detail.client_site = Lokacja komputera: {site}
+domain.dc_discovery.detail.roles = Role kontrolera: {roles}
+domain.dc_discovery.detail.forest = Las: {forest}
+domain.dc_discovery.detail.lookup = Wyszukanie kontrolera: {ms:ms} ms
 
 # --- Command line -------------------------------------------------------------
 status.ok = OK

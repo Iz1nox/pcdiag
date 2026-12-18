@@ -1,0 +1,30 @@
+{
+  "system": {
+    "computer_name": "PC-KSIEGOWOSC-07",
+    "join": { "status": "domain", "name": "FIRMA" },
+    "domain_dns_name": "firma.local",
+    "computer_object_dn": "CN=PC-KSIEGOWOSC-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+  },
+  "domain": {
+    "dc": {
+      "name": "dc01.firma.local",
+      "address": "192.0.2.10",
+      "domain": "firma.local",
+      "forest": "firma.local",
+      "dc_site": "Warszawa",
+      "client_site": "Warszawa",
+      "is_pdc": true,
+      "is_gc": true,
+      "is_time_server": true,
+      "is_writable": true,
+      "is_closest": true,
+      "elapsed_ms": 12
+    },
+    "secure_channel": { "dc": "dc01.firma.local", "status": 0 }
+  },
+  "net": {
+    "dns": [
+      { "name": "dc01.firma.local", "type": "A", "answers": ["192.0.2.10"] }
+    ]
+  }
+}

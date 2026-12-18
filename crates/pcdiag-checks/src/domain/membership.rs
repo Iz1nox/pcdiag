@@ -12,7 +12,7 @@ use pcdiag_core::{
     Text,
 };
 
-use crate::common::probe_failed;
+use super::joined_domain;
 
 pub struct DomainMembership;
 
@@ -79,24 +79,15 @@ impl Check for DomainMembership {
     }
 
     async fn run(&self, ctx: &Ctx) -> CheckResult {
+        let dns = match joined_domain(ctx, self.id(), self.category()).await {
+            Ok(dns) => dns,
+            Err(result) => return *result,
+        };
         let system = &ctx.probes.system;
+        // Asked again for the details; joined_domain has just read it.
         let netbios = match system.join_status().await {
             Ok(JoinStatus::Domain(name)) => name,
-            Ok(_) => {
-                // The environment said "domain", the join status says no:
-                // e.g. the computer left the domain during the run.
-                return CheckResult::skipped(
-                    self.id(),
-                    self.category(),
-                    Text::new("skip.not_in_domain"),
-                );
-            }
-            Err(err) => return probe_failed(self.id(), self.category(), &err),
-        };
-        let dns = match system.domain_dns_name().await {
-            Ok(Some(dns)) => dns,
-            Ok(None) => netbios.clone(),
-            Err(err) => return probe_failed(self.id(), self.category(), &err),
+            _ => dns.clone(),
         };
         let computer = system.computer_name().await.ok();
 
@@ -137,9 +128,9 @@ fn no_controller(domain: &str, err: &ProbeError) -> Finding {
         key("no_dc.what").arg("domain", domain),
     )
     .cause(key("no_dc.cause"))
-    .step(key("step.network"))
-    .step(key("step.vpn"))
-    .step(key("step.dns"))
+    .step(Text::new("domain.step.network"))
+    .step(Text::new("domain.step.vpn"))
+    .step(Text::new("domain.step.dns"))
     .tech(Text::new("tech.error"), err.to_string())
 }
 
