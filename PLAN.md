@@ -195,7 +195,7 @@ Tryb Service desk uruchamia checki z sekcji 4 **i** 5. Wiele ticketów „domeno
 | `domain.kerberos` | Bilety TGT/TGS użytkownika, ich ważność | `LsaCallAuthenticationPackage` (KerbQueryTicketCacheMessage), fallback `klist` |
 | `domain.ldap_bind` | Czy da się połączyć z LDAP na DC (389, opcjonalnie 636) | `ldap_*` z `wldap32` lub test TCP + bind |
 | `domain.ports` | Osiągalność portów DC: 53, 88, 135, 389, 445, 464, 3268 | TCP connect z timeoutem |
-| `domain.network_profile` | Profil sieci = DomainAuthenticated (jeśli nie, zapora i GPO działają inaczej) | `INetworkListManager` |
+| `domain.network_profile` | Profil sieci = DomainAuthenticated (jeśli nie, zapora i GPO działają inaczej) | WMI `MSFT_NetConnectionProfile` (te same dane co `INetworkListManager` i `Get-NetConnectionProfile`) |
 | `domain.sysvol` | Dostęp do `\\<domena>\SYSVOL` i `\\<domena>\NETLOGON` | odczyt katalogów |
 
 ### 5.2 GPO (najważniejsza część)

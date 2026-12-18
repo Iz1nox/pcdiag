@@ -13,6 +13,7 @@ pub mod dns_srv;
 pub mod kerberos;
 pub mod ldap_bind;
 pub mod membership;
+pub mod network_profile;
 pub mod ports;
 pub mod secure_channel;
 pub mod time_skew;
