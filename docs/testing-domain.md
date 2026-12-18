@@ -30,10 +30,16 @@ Te nazwy są w makietach (`docs/design/`) i w fixture'ach syntetycznych, więc n
 
 ## 1. Przełącznik i maszyny (PowerShell jako administrator, na gospodarzu)
 
+Dyski maszyn trafiają do `D:\Hyper-V` (dwa dyski dynamiczne, do 124 GB razem). Na komputerze z mniejszym dyskiem D: zmień ścieżkę na dysk z co najmniej 130 GB wolnego miejsca.
+
+```powershell
+New-Item -ItemType Directory -Force D:\Hyper-V
+```
+
 ```powershell
 New-VMSwitch -Name pcdiag-lab -SwitchType Private
-New-VM -Name DC01 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "$env:PUBLIC\Documents\Hyper-V\DC01.vhdx" -NewVHDSizeBytes 60GB -SwitchName pcdiag-lab
-New-VM -Name PC-KSIEGOWOSC-07 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "$env:PUBLIC\Documents\Hyper-V\PC-KSIEGOWOSC-07.vhdx" -NewVHDSizeBytes 64GB -SwitchName pcdiag-lab
+New-VM -Name DC01 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "D:\Hyper-V\DC01.vhdx" -NewVHDSizeBytes 60GB -SwitchName pcdiag-lab
+New-VM -Name PC-KSIEGOWOSC-07 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "D:\Hyper-V\PC-KSIEGOWOSC-07.vhdx" -NewVHDSizeBytes 64GB -SwitchName pcdiag-lab
 Set-VMProcessor DC01 -Count 2
 Set-VMProcessor PC-KSIEGOWOSC-07 -Count 2
 Set-VMKeyProtector PC-KSIEGOWOSC-07 -NewLocalKeyProtector
