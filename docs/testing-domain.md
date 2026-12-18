@@ -1,0 +1,116 @@
+# Testy domenowe: lab AD
+
+Checki domenowe (PLAN.md, sekcje 5.1 i 5.2) testujemy w labie, nigdy na komputerze w prawdziwej firmie. Fixture'y domenowe w `fixtures/` pochodzą wyłącznie z tego labu albo są syntetyczne, z fikcyjnymi nazwami z makiet.
+
+Lab stawia właściciel repozytorium. Pobranie obrazów i konfiguracja Hyper-V wymagają uprawnień administratora, więc Claude Code tego nie robi.
+
+## Co jest potrzebne
+
+- Windows 11 Pro/Enterprise z włączonym Hyper-V i konto administratora (albo członkostwo w grupie „Administratorzy funkcji Hyper-V”).
+- Około 12 GB wolnej pamięci RAM na dwie maszyny i 150 GB miejsca na dysku.
+- Obrazy ewaluacyjne z Microsoft Evaluation Center (180 i 90 dni, bez klucza):
+  - Windows Server 2025 (ISO),
+  - Windows 11 Enterprise (ISO).
+
+## Sieć i nazwy
+
+Sieć labu jest izolowana: prywatny przełącznik wirtualny bez dostępu do internetu i do komputera gospodarza. Adresy są z zakresu dokumentacyjnego `192.0.2.0/24`, więc nagrania z labu nie wymagają anonimizacji adresów.
+
+| Element | Wartość |
+|---|---|
+| przełącznik | `pcdiag-lab`, typ Private |
+| domena (DNS / NetBIOS) | `firma.local` / `FIRMA` |
+| kontroler domeny | `DC01`, `192.0.2.10`, też serwer DNS |
+| serwer plików | alias DNS `fs01` → `DC01`, udział `\\fs01\dane` |
+| klient | `PC-KSIEGOWOSC-07`, `192.0.2.50`, DNS `192.0.2.10` |
+| jednostki organizacyjne | `Komputery/Ksiegowosc` (klient), `Uzytkownicy/Ksiegowosc` (użytkownik) |
+| użytkownik | `a.nowak` (Anna Nowak) |
+
+Te nazwy są w makietach (`docs/design/`) i w fixture'ach syntetycznych, więc nagrania z labu mogą je zastąpić bez zmian w testach.
+
+## 1. Przełącznik i maszyny (PowerShell jako administrator, na gospodarzu)
+
+```powershell
+New-VMSwitch -Name pcdiag-lab -SwitchType Private
+New-VM -Name DC01 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "$env:PUBLIC\Documents\Hyper-V\DC01.vhdx" -NewVHDSizeBytes 60GB -SwitchName pcdiag-lab
+New-VM -Name PC-KSIEGOWOSC-07 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "$env:PUBLIC\Documents\Hyper-V\PC-KSIEGOWOSC-07.vhdx" -NewVHDSizeBytes 64GB -SwitchName pcdiag-lab
+Set-VMProcessor DC01 -Count 2
+Set-VMProcessor PC-KSIEGOWOSC-07 -Count 2
+Set-VMKeyProtector PC-KSIEGOWOSC-07 -NewLocalKeyProtector
+Enable-VMTPM PC-KSIEGOWOSC-07
+Add-VMDvdDrive DC01 -Path <ścieżka do ISO Windows Server 2025>
+Add-VMDvdDrive PC-KSIEGOWOSC-07 -Path <ścieżka do ISO Windows 11 Enterprise>
+Enable-VMIntegrationService -VMName DC01, PC-KSIEGOWOSC-07 -Name "Guest Service Interface"
+```
+
+Ustaw kolejność rozruchu z DVD (`Set-VMFirmware -FirstBootDevice`) i zainstaluj systemy. Na serwerze wybierz wersję z interfejsem graficznym (Desktop Experience).
+
+## 2. Kontroler domeny (na DC01)
+
+```powershell
+Rename-Computer DC01 -Restart
+New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 192.0.2.10 -PrefixLength 24
+Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 127.0.0.1
+Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
+Install-ADDSForest -DomainName firma.local -DomainNetbiosName FIRMA -InstallDns
+```
+
+Po restarcie:
+
+```powershell
+New-ADOrganizationalUnit Komputery
+New-ADOrganizationalUnit Ksiegowosc -Path "OU=Komputery,DC=firma,DC=local"
+New-ADOrganizationalUnit Uzytkownicy
+New-ADOrganizationalUnit Ksiegowosc -Path "OU=Uzytkownicy,DC=firma,DC=local"
+New-ADUser a.nowak -Name "Anna Nowak" -Path "OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local" -AccountPassword (Read-Host -AsSecureString) -Enabled $true
+Add-DnsServerResourceRecordCName -ZoneName firma.local -Name fs01 -HostNameAlias dc01.firma.local
+New-Item C:\Dane -ItemType Directory
+New-SmbShare -Name dane -Path C:\Dane -FullAccess "FIRMA\Domain Users"
+```
+
+Hasło wpisujesz sam. Nie zapisuj go w repozytorium.
+
+## 3. Klient (na PC-KSIEGOWOSC-07)
+
+```powershell
+New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 192.0.2.50 -PrefixLength 24
+Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.0.2.10
+Add-Computer -DomainName firma.local -NewName PC-KSIEGOWOSC-07 -OUPath "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local" -Restart
+```
+
+Zaloguj się jako `FIRMA\a.nowak`. Zrób punkt kontrolny obu maszyn w stanie „wszystko działa” (`Checkpoint-VM -Name DC01, PC-KSIEGOWOSC-07 -SnapshotName sprawny`). Każdy scenariusz z punktu 5 zaczynaj od tego punktu kontrolnego.
+
+## 4. Program w labie
+
+Lab nie ma dostępu do gospodarza przez sieć. Plik kopiujesz przez Hyper-V (na gospodarzu, jako administrator):
+
+```powershell
+cargo build --release -p pcdiag-cli
+Copy-VMFile PC-KSIEGOWOSC-07 -SourcePath target\release\pcdiag-cli.exe -DestinationPath C:\pcdiag\pcdiag-cli.exe -CreateFullPath -FileSource Host
+```
+
+Na kliencie, jako `a.nowak` (bez administratora, jak zwykły użytkownik):
+
+```powershell
+C:\pcdiag\pcdiag-cli.exe run --mode desk --json C:\pcdiag\raport.json
+```
+
+Wynik porównuj z tym, co pokazuje Windows: `nltest /dsgetdc:firma.local`, `nltest /sc_query:firma.local`, `klist`, `w32tm /stripchart /computer:dc01.firma.local /samples:1`, `Get-NetConnectionProfile`, `dir \\firma.local\SYSVOL`.
+
+Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania sond. Jego opis dopiszemy tutaj, gdy powstanie. Do tego czasu fixture'y domenowe są syntetyczne i opisane w `fixtures/README.md` jako „do zastąpienia nagraniem z labu”.
+
+## 5. Scenariusze awarii
+
+| Scenariusz | Jak zepsuć | Czego oczekujemy |
+|---|---|---|
+| wszystko działa | punkt kontrolny „sprawny” | checki `domain.*` OK |
+| brak DC | wyłącz DC01 (`Stop-VM DC01`) | `domain.dc_discovery` Fail, pozostałe checki wymagające DC: Fail albo Warning z przyczyną „brak kontrolera” |
+| zły DNS | na kliencie DNS `192.0.2.99` (nie istnieje) albo drugi serwer DNS, który nie zna strefy | `domain.dns_srv` Fail: serwer nie zna strefy domeny |
+| przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Disable-VMIntegrationService -Name "Time Synchronization"`) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
+| zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera: `Set-ADAccountPassword PC-KSIEGOWOSC-07$ -Reset -NewPassword (Read-Host -AsSecureString)` | `domain.secure_channel` Fail |
+| zablokowany port | na DC reguła zapory blokująca TCP 389 | `domain.ports` i `domain.ldap_bind` Fail dla 389 |
+| brak `fs01` | usuń alias DNS `fs01` | checki dysków (M4) |
+| brak dostępu do `gpt.ini` | w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu jednego GPO | `gpo.gpt_access` (M4) |
+| profil sieci nie domenowy | na kliencie zablokuj LDAP do DC przed logowaniem (reguła zapory po stronie DC), zaloguj się ponownie | `domain.network_profile` Warning |
+
+Po każdym scenariuszu wróć do punktu kontrolnego (`Restore-VMCheckpoint -Name sprawny -VMName DC01, PC-KSIEGOWOSC-07 -Confirm:$false`).
