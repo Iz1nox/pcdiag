@@ -4,8 +4,9 @@
 //! Every request is checked before it reaches the real probe, so a check
 //! that forgets about offline mode still cannot send anything outside.
 
+use std::collections::HashSet;
 use std::net::{IpAddr, Ipv6Addr};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -17,6 +18,9 @@ pub struct OfflineGuard {
     inner: Arc<dyn NetProbe>,
     /// DNS name of the AD domain (lower case), if joined.
     domain: Option<String>,
+    /// Addresses from DNS answers for names in the domain: domain
+    /// controllers and servers, whatever range they are numbered from.
+    domain_addrs: Mutex<HashSet<IpAddr>>,
 }
 
 impl OfflineGuard {
@@ -25,26 +29,37 @@ impl OfflineGuard {
         Self {
             inner,
             domain: domain.map(|d| d.trim_end_matches('.').to_ascii_lowercase()),
+            domain_addrs: Mutex::new(HashSet::new()),
         }
     }
 
-    fn allow_ip(addr: IpAddr) -> ProbeResult<()> {
-        if is_local(addr) {
+    fn allow_ip(&self, addr: IpAddr) -> ProbeResult<()> {
+        let learned = || {
+            self.domain_addrs
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .contains(&addr)
+        };
+        if is_local(addr) || learned() {
             Ok(())
         } else {
             Err(ProbeError::BlockedOffline)
         }
     }
 
+    fn is_in_domain(&self, name: &str) -> bool {
+        let name = name.trim_end_matches('.').to_ascii_lowercase();
+        self.domain
+            .as_ref()
+            .is_some_and(|d| name == *d || name.ends_with(&format!(".{d}")))
+    }
+
     /// Names that stay inside: the domain and its subdomains, single-label
     /// names (resolved by suffix search in the local network) and
     /// `localhost`.
     fn allow_name(&self, name: &str) -> ProbeResult<()> {
+        let in_domain = self.is_in_domain(name);
         let name = name.trim_end_matches('.').to_ascii_lowercase();
-        let in_domain = self
-            .domain
-            .as_ref()
-            .is_some_and(|d| name == *d || name.ends_with(&format!(".{d}")));
         if in_domain || !name.contains('.') || name == "localhost" {
             Ok(())
         } else {
@@ -54,7 +69,7 @@ impl OfflineGuard {
 
     fn allow_host(&self, host: &str) -> ProbeResult<()> {
         match host.parse::<IpAddr>() {
-            Ok(ip) => Self::allow_ip(ip),
+            Ok(ip) => self.allow_ip(ip),
             Err(_) => self.allow_name(host),
         }
     }
@@ -68,7 +83,7 @@ impl NetProbe for OfflineGuard {
     }
 
     async fn ping(&self, addr: IpAddr, timeout: Duration) -> ProbeResult<Option<Duration>> {
-        Self::allow_ip(addr)?;
+        self.allow_ip(addr)?;
         self.inner.ping(addr, timeout).await
     }
 
@@ -80,13 +95,21 @@ impl NetProbe for OfflineGuard {
     ) -> ProbeResult<Vec<String>> {
         self.allow_name(name)?;
         if let Some(server) = server {
-            Self::allow_ip(server)?;
+            self.allow_ip(server)?;
         }
-        self.inner.dns_query(name, record, server).await
+        let answers = self.inner.dns_query(name, record, server).await?;
+        if self.is_in_domain(name) {
+            let mut learned = self
+                .domain_addrs
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            learned.extend(answers.iter().filter_map(|a| a.parse::<IpAddr>().ok()));
+        }
+        Ok(answers)
     }
 
     async fn tcp_connect(&self, addr: IpAddr, port: u16, timeout: Duration) -> ProbeResult<bool> {
-        Self::allow_ip(addr)?;
+        self.allow_ip(addr)?;
         self.inner.tcp_connect(addr, port, timeout).await
     }
 
@@ -96,7 +119,7 @@ impl NetProbe for OfflineGuard {
     }
 
     async fn sntp(&self, addr: IpAddr, timeout: Duration) -> ProbeResult<Option<SntpReply>> {
-        Self::allow_ip(addr)?;
+        self.allow_ip(addr)?;
         self.inner.sntp(addr, timeout).await
     }
 
@@ -296,5 +319,43 @@ mod tests {
             200
         );
         assert_eq!(mock.calls().len(), 5, "{:?}", mock.calls());
+    }
+
+    /// A domain controller with a public address (the lab uses
+    /// 192.0.2.0/24, some companies number their LAN from public ranges):
+    /// learned from a DNS answer for a name in the domain, it is domain
+    /// traffic. An address nobody resolved stays blocked.
+    #[tokio::test]
+    async fn lets_through_addresses_of_domain_names() {
+        let mock = MockMachine::from_json(
+            r#"{ "net": {
+                "dns": [
+                    { "name": "dc01.firma.local", "type": "A", "answers": ["192.0.2.10"] },
+                    { "name": "_ldap._tcp.dc._msdcs.firma.local", "type": "Srv", "answers": ["0 100 389 dc01.firma.local"] }
+                ],
+                "tcp": [ { "addr": "192.0.2.10", "port": 389, "open": true } ]
+            } }"#,
+        )
+        .unwrap();
+        let guard = OfflineGuard::new(mock.probes().net, Some("firma.local"));
+        let t = Duration::from_millis(100);
+        assert_eq!(
+            guard.tcp_connect(ip("192.0.2.10"), 389, t).await,
+            Err(ProbeError::BlockedOffline)
+        );
+        // Non-address answers are ignored.
+        guard
+            .dns_query("_ldap._tcp.dc._msdcs.firma.local", DnsRecordType::Srv, None)
+            .await
+            .unwrap();
+        guard
+            .dns_query("dc01.firma.local", DnsRecordType::A, None)
+            .await
+            .unwrap();
+        assert_eq!(guard.tcp_connect(ip("192.0.2.10"), 389, t).await, Ok(true));
+        assert_eq!(
+            guard.tcp_connect(ip("192.0.2.11"), 389, t).await,
+            Err(ProbeError::BlockedOffline)
+        );
     }
 }
