@@ -129,6 +129,11 @@ fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
             &raw mut buffer,
         )
     };
+    if code == ERROR_ACCESS_DENIED {
+        // The caller may not ask; not the same as a channel status of 5
+        // (the controller refused the computer's password).
+        return Err(ProbeError::AccessDenied);
+    }
     if code != 0 {
         // The call itself failed (Netlogon not running, not a member...):
         // report the status the way the channel would.
