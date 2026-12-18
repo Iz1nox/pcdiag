@@ -12,6 +12,7 @@ pub mod dc_discovery;
 pub mod membership;
 pub mod ports;
 pub mod secure_channel;
+pub mod time_skew;
 
 /// DNS name of the domain this computer is joined to (the NetBIOS name if
 /// Windows knows no DNS name), or the result the check returns instead.

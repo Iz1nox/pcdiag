@@ -51,7 +51,7 @@ fn first_server(list: &str) -> Option<String> {
 }
 
 /// `+38.1 s` / `-0.4 s`: server minus local, so negative = clock ahead.
-fn seconds_text(ms: i64) -> String {
+pub(crate) fn seconds_text(ms: i64) -> String {
     let tenths = ms / 100;
     let sign = if ms < 0 { "-" } else { "+" };
     format!(
