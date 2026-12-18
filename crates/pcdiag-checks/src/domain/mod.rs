@@ -9,6 +9,7 @@ use pcdiag_core::{Category, CheckId, CheckResult, Ctx, ProbeError, Text};
 use crate::common::probe_failed;
 
 pub mod dc_discovery;
+pub mod dns_srv;
 pub mod membership;
 pub mod ports;
 pub mod secure_channel;

@@ -32,6 +32,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(home::integrity_hint::IntegrityHint)?;
     registry.register(domain::membership::DomainMembership)?;
     registry.register(domain::dc_discovery::DcDiscovery)?;
+    registry.register(domain::dns_srv::DnsSrv)?;
     registry.register(domain::secure_channel::SecureChannelCheck)?;
     registry.register(domain::time_skew::TimeSkew)?;
     registry.register(domain::ports::DcPorts)?;
