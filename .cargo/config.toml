@@ -1,2 +1,8 @@
 [alias]
 xtask = "run -q -p xtask --"
+
+# Link the C runtime statically: a clean Windows has no VCRUNTIME140.dll,
+# and without it the exe does not start at all (STATUS_DLL_NOT_FOUND,
+# silently in PowerShell). Found on the lab client.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

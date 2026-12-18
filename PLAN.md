@@ -381,7 +381,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 
 **M6: raporty + naprawy.** HTML, schowek, `--redact`, fix actions z sekcji 6.
 
-**M7: pakowanie.** Release jako dwa samodzielne exe, `pcdiag.exe` i `pcdiag-cli.exe`, osobno i razem w jednym zipie (statyczny CRT: `-C target-feature=+crt-static`), ikona, manifest, informacja o wersji. Opcjonalnie MSI (`cargo-wix`). Uwaga: bez podpisu cyfrowego SmartScreen będzie ostrzegał, więc do rozważenia certyfikat code signing.
+**M7: pakowanie.** Release jako dwa samodzielne exe, `pcdiag.exe` i `pcdiag-cli.exe`, osobno i razem w jednym zipie (statyczny CRT: `-C target-feature=+crt-static`, ustawiony już w `.cargo/config.toml` od M3, bo bez niego exe nie startuje na czystym Windows), ikona, manifest, informacja o wersji. Opcjonalnie MSI (`cargo-wix`). Uwaga: bez podpisu cyfrowego SmartScreen będzie ostrzegał, więc do rozważenia certyfikat code signing.
 
 ## 11. Testowanie
 
