@@ -8,6 +8,7 @@ use crate::common::probe_failed;
 
 pub mod dc_discovery;
 pub mod membership;
+pub mod secure_channel;
 
 /// DNS name of the domain this computer is joined to (the NetBIOS name if
 /// Windows knows no DNS name), or the result the check returns instead.
