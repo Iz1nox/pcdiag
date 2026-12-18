@@ -38,18 +38,23 @@ New-Item -ItemType Directory -Force D:\Hyper-V
 
 ```powershell
 New-VMSwitch -Name pcdiag-lab -SwitchType Private
-New-VM -Name DC01 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "D:\Hyper-V\DC01.vhdx" -NewVHDSizeBytes 60GB -SwitchName pcdiag-lab
-New-VM -Name PC-KSIEGOWOSC-07 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "D:\Hyper-V\PC-KSIEGOWOSC-07.vhdx" -NewVHDSizeBytes 64GB -SwitchName pcdiag-lab
+New-VM -Name DC01 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "D:\Hyper-V\DC01.vhdx" -NewVHDSizeBytes 60GB -SwitchName pcdiag-lab -Path D:\Hyper-V
+New-VM -Name PC-KSIEGOWOSC-07 -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "D:\Hyper-V\PC-KSIEGOWOSC-07.vhdx" -NewVHDSizeBytes 64GB -SwitchName pcdiag-lab -Path D:\Hyper-V
 Set-VMProcessor DC01 -Count 2
 Set-VMProcessor PC-KSIEGOWOSC-07 -Count 2
 Set-VMKeyProtector PC-KSIEGOWOSC-07 -NewLocalKeyProtector
 Enable-VMTPM PC-KSIEGOWOSC-07
 Add-VMDvdDrive DC01 -Path <ścieżka do ISO Windows Server 2025>
 Add-VMDvdDrive PC-KSIEGOWOSC-07 -Path <ścieżka do ISO Windows 11 Enterprise>
-Enable-VMIntegrationService -VMName DC01, PC-KSIEGOWOSC-07 -Name "Guest Service Interface"
+Set-VMFirmware DC01 -FirstBootDevice (Get-VMDvdDrive DC01)
+Set-VMFirmware PC-KSIEGOWOSC-07 -FirstBootDevice (Get-VMDvdDrive PC-KSIEGOWOSC-07)
+# Guest Service Interface, for Copy-VMFile. Integration services are
+# chosen by Id: their names are translated (Polish Windows: "Interfejs
+# usługi gościa").
+Get-VMIntegrationService -VMName DC01, PC-KSIEGOWOSC-07 | Where-Object Id -like '*6C09BB55-D683-4DA0-8931-C9BF705F6480' | Enable-VMIntegrationService
 ```
 
-Ustaw kolejność rozruchu z DVD (`Set-VMFirmware -FirstBootDevice`) i zainstaluj systemy. Na serwerze wybierz wersję z interfejsem graficznym (Desktop Experience).
+Zainstaluj systemy (przy pierwszym starcie naciśnij dowolny klawisz, gdy maszyna prosi o start z DVD). Na serwerze wybierz wersję z interfejsem graficznym (Desktop Experience).
 
 ## 2. Kontroler domeny (na DC01)
 
@@ -112,7 +117,7 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | wszystko działa | punkt kontrolny „sprawny” | checki `domain.*` OK |
 | brak DC | wyłącz DC01 (`Stop-VM DC01`) | `domain.dc_discovery` Fail, pozostałe checki wymagające DC: Fail albo Warning z przyczyną „brak kontrolera” |
 | zły DNS | na kliencie DNS `192.0.2.99` (nie istnieje) albo drugi serwer DNS, który nie zna strefy | `domain.dns_srv` Fail: serwer nie zna strefy domeny |
-| przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Disable-VMIntegrationService -Name "Time Synchronization"`) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
+| przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Get-VMIntegrationService PC-KSIEGOWOSC-07 | Where-Object Id -like '*2497F4DE-E9FA-4204-80E4-4B75C46419C0' | Disable-VMIntegrationService`, po polsku „Synchronizacja czasu”) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
 | zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera: `Set-ADAccountPassword PC-KSIEGOWOSC-07$ -Reset -NewPassword (Read-Host -AsSecureString)` | `domain.secure_channel` Fail |
 | zablokowany port | na DC reguła zapory blokująca TCP 389 | `domain.ports` i `domain.ldap_bind` Fail dla 389 |
 | brak `fs01` | usuń alias DNS `fs01` | checki dysków (M4) |
