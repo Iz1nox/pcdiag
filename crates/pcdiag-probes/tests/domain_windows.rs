@@ -41,3 +41,26 @@ async fn secure_channel_status_agrees_with_nltest() {
     );
     assert_ne!(channel.status, 0);
 }
+
+#[tokio::test]
+async fn logon_user_agrees_with_whoami() {
+    let out = Command::new("whoami").output().unwrap();
+    let whoami = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    let user = WindowsDomain.logon_user().await.unwrap();
+    assert!(user.eq_ignore_ascii_case(&whoami), "{user} vs {whoami}");
+}
+
+#[tokio::test]
+async fn ticket_count_agrees_with_klist() {
+    let out = Command::new("klist").output().unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    // "Cached Tickets: (2)"
+    let count: usize = text
+        .split("Cached Tickets: (")
+        .nth(1)
+        .and_then(|rest| rest.split(')').next())
+        .and_then(|n| n.parse().ok())
+        .expect("klist output");
+    let tickets = WindowsDomain.kerberos_tickets().await.unwrap();
+    assert_eq!(tickets.len(), count, "{tickets:?}");
+}

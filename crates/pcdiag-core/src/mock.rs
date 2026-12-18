@@ -55,9 +55,9 @@ use serde::Deserialize;
 
 use crate::probe::{
     Adapter, DcInfo, DnsRecordType, DomainProbe, Event, EventFilter, EventLogProbe, FileEntry,
-    Folder, FsProbe, Hive, HttpResponse, JoinStatus, NetProbe, ProbeError, ProbeResult, Probes,
-    RegValue, RegistryProbe, SecureChannel, SntpReply, SystemProbe, WifiInterface, WmiProbe,
-    WmiRow,
+    Folder, FsProbe, Hive, HttpResponse, JoinStatus, KerberosTicket, NetProbe, ProbeError,
+    ProbeResult, Probes, RegValue, RegistryProbe, SecureChannel, SntpReply, SystemProbe,
+    WifiInterface, WmiProbe, WmiRow,
 };
 
 /// Answer or error, as written in a fixture.
@@ -211,13 +211,17 @@ struct Fixture {
 }
 
 /// `"domain": {"dc": {...} | null | {"error": ...},
-///             "secure_channel": {"dc": "dc01.firma.local", "status": 0}}`.
+///             "secure_channel": {"dc": "dc01.firma.local", "status": 0},
+///             "user": "FIRMA\\a.nowak",
+///             "tickets": [{"server": "krbtgt/FIRMA.LOCAL", ...}]}`.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DomainFixture {
     #[serde(default, deserialize_with = "present")]
     dc: Option<Answer<Option<DcInfo>>>,
     secure_channel: Option<Answer<SecureChannel>>,
+    user: Option<Answer<String>>,
+    tickets: Option<Answer<Vec<KerberosTicket>>>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -579,6 +583,16 @@ impl DomainProbe for MockMachine {
             self.fixture.domain.secure_channel.as_ref(),
             "domain.secure_channel",
         )
+    }
+
+    async fn logon_user(&self) -> ProbeResult<String> {
+        self.record("domain.logon_user".to_owned());
+        fixture_answer(self.fixture.domain.user.as_ref(), "domain.user")
+    }
+
+    async fn kerberos_tickets(&self) -> ProbeResult<Vec<KerberosTicket>> {
+        self.record("domain.kerberos_tickets".to_owned());
+        fixture_answer(self.fixture.domain.tickets.as_ref(), "domain.tickets")
     }
 }
 

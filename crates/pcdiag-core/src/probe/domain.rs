@@ -53,6 +53,37 @@ pub struct SecureChannel {
     pub status: u32,
 }
 
+/// A ticket in the Kerberos cache of the current logon session, as
+/// `klist` lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KerberosTicket {
+    /// `krbtgt/FIRMA.LOCAL` for the ticket-granting ticket,
+    /// `cifs/fs01.firma.local` and the like for services.
+    pub server: String,
+    /// Realm of the server, `FIRMA.LOCAL`.
+    pub realm: String,
+    /// Validity as Unix seconds (UTC); `renew_until` is when renewing
+    /// stops, 0 if the ticket cannot be renewed.
+    pub start: i64,
+    pub end: i64,
+    #[serde(default)]
+    pub renew_until: i64,
+    /// Kerberos encryption type number: 18 = AES256, 17 = AES128,
+    /// 23 = RC4.
+    pub encryption: i32,
+}
+
+impl KerberosTicket {
+    /// The ticket-granting ticket (`krbtgt/<realm>`).
+    #[must_use]
+    pub fn is_tgt(&self) -> bool {
+        self.server
+            .split('/')
+            .next()
+            .is_some_and(|s| s.eq_ignore_ascii_case("krbtgt"))
+    }
+}
+
 #[async_trait]
 pub trait DomainProbe: Send + Sync {
     /// A domain controller of `domain` (DNS name); `None` when the locator
@@ -62,4 +93,14 @@ pub trait DomainProbe: Send + Sync {
     /// State of the secure channel with `domain`. Asks the local Netlogon
     /// service, which keeps the channel; no admin rights needed.
     async fn secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel>;
+
+    /// The logged-on user as `DOMAIN\user` (`GetUserNameExW`,
+    /// `NameSamCompatible`); for a local account the domain part is the
+    /// computer name.
+    async fn logon_user(&self) -> ProbeResult<String>;
+
+    /// Kerberos tickets of the current logon session (the LSA Kerberos
+    /// package, `KerbQueryTicketCacheExMessage`); no admin rights needed
+    /// for one's own session.
+    async fn kerberos_tickets(&self) -> ProbeResult<Vec<KerberosTicket>>;
 }

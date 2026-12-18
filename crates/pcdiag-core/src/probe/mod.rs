@@ -20,7 +20,7 @@ pub mod reg;
 pub mod system;
 pub mod wmi;
 
-pub use domain::{DcInfo, DomainProbe, SecureChannel};
+pub use domain::{DcInfo, DomainProbe, KerberosTicket, SecureChannel};
 pub use events::{Event, EventFilter, EventLogProbe};
 pub use fs::{FileEntry, Folder, FsProbe};
 pub use net::{

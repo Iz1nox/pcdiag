@@ -5,8 +5,9 @@ use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use pcdiag_core::probe::{DcInfo, DomainProbe, SecureChannel};
+use pcdiag_core::probe::{DcInfo, DomainProbe, KerberosTicket, SecureChannel};
 use pcdiag_core::{ProbeError, ProbeResult};
+use windows::Win32::Foundation::{HANDLE, LUID, NTSTATUS};
 use windows::Win32::NetworkManagement::NetManagement::{
     I_NetLogonControl2, NETLOGON_CONTROL_TC_QUERY, NETLOGON_INFO_2, NetApiBufferFree,
 };
@@ -15,7 +16,13 @@ use windows::Win32::Networking::ActiveDirectory::{
     DS_GC_FLAG, DS_IS_DNS_NAME, DS_PDC_FLAG, DS_RETURN_DNS_NAME, DS_TIMESERV_FLAG,
     DS_WRITABLE_FLAG, DsGetDcNameW,
 };
-use windows::core::{HSTRING, PCWSTR, PWSTR};
+use windows::Win32::Security::Authentication::Identity::{
+    GetUserNameExW, KERB_QUERY_TKT_CACHE_EX_RESPONSE, KERB_QUERY_TKT_CACHE_REQUEST,
+    KERB_TICKET_CACHE_INFO_EX, KerbQueryTicketCacheExMessage, LSA_STRING, LSA_UNICODE_STRING,
+    LsaCallAuthenticationPackage, LsaConnectUntrusted, LsaDeregisterLogonProcess,
+    LsaFreeReturnBuffer, LsaLookupAuthenticationPackage, NameSamCompatible,
+};
+use windows::core::{HSTRING, PCWSTR, PSTR, PWSTR};
 
 use crate::blocking::blocking;
 
@@ -23,6 +30,7 @@ use crate::blocking::blocking;
 /// a controller that takes several seconds.
 const LOCATOR_TIMEOUT: Duration = Duration::from_secs(8);
 const NETLOGON_TIMEOUT: Duration = Duration::from_secs(8);
+const LOCAL_TIMEOUT: Duration = Duration::from_secs(5);
 
 const ERROR_ACCESS_DENIED: u32 = 5;
 const ERROR_NO_SUCH_DOMAIN: u32 = 1355;
@@ -40,6 +48,14 @@ impl DomainProbe for WindowsDomain {
     async fn secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel> {
         let domain = domain.to_owned();
         blocking(NETLOGON_TIMEOUT, move || secure_channel(&domain)).await
+    }
+
+    async fn logon_user(&self) -> ProbeResult<String> {
+        blocking(LOCAL_TIMEOUT, logon_user).await
+    }
+
+    async fn kerberos_tickets(&self) -> ProbeResult<Vec<KerberosTicket>> {
+        blocking(LOCAL_TIMEOUT, kerberos_tickets).await
     }
 }
 
@@ -155,4 +171,149 @@ fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
         let _ = NetApiBufferFree(Some(buffer.cast_const().cast()));
     }
     Ok(result)
+}
+
+fn logon_user() -> ProbeResult<String> {
+    let mut len = 0u32;
+    // SAFETY: size query with no buffer.
+    let _ = unsafe { GetUserNameExW(NameSamCompatible, None, &raw mut len) };
+    if len == 0 {
+        return Err(ProbeError::Other(format!(
+            "GetUserNameExW: {}",
+            windows::core::Error::from_thread()
+        )));
+    }
+    let mut buffer = vec![0u16; len as usize + 1];
+    // SAFETY: the buffer holds `len` characters.
+    let ok = unsafe {
+        GetUserNameExW(
+            NameSamCompatible,
+            Some(PWSTR(buffer.as_mut_ptr())),
+            &raw mut len,
+        )
+    };
+    if !ok {
+        return Err(ProbeError::Other(format!(
+            "GetUserNameExW: {}",
+            windows::core::Error::from_thread()
+        )));
+    }
+    Ok(String::from_utf16_lossy(&buffer[..len as usize]))
+}
+
+fn nt_error(status: NTSTATUS, call: &str) -> ProbeError {
+    ProbeError::Other(format!("{call}: NTSTATUS 0x{:08X}", status.0))
+}
+
+/// # Safety
+/// `s` must describe valid UTF-16 memory or be empty.
+unsafe fn unicode(s: &LSA_UNICODE_STRING) -> String {
+    if s.Buffer.is_null() || s.Length == 0 {
+        return String::new();
+    }
+    // SAFETY: Length is in bytes, guaranteed valid by the caller.
+    let chars = unsafe { std::slice::from_raw_parts(s.Buffer.0, usize::from(s.Length) / 2) };
+    String::from_utf16_lossy(chars)
+}
+
+/// FILETIME ticks to Unix seconds; the "never" value stays far away.
+fn unix_seconds(filetime: i64) -> i64 {
+    filetime / 10_000_000 - 11_644_473_600
+}
+
+/// Closes the LSA connection on every path.
+struct Lsa(HANDLE);
+
+impl Drop for Lsa {
+    fn drop(&mut self) {
+        // SAFETY: a handle from LsaConnectUntrusted, closed once.
+        unsafe {
+            let _ = LsaDeregisterLogonProcess(self.0);
+        }
+    }
+}
+
+fn kerberos_tickets() -> ProbeResult<Vec<KerberosTicket>> {
+    let mut handle = HANDLE::default();
+    // SAFETY: out pointer to a handle.
+    let status = unsafe { LsaConnectUntrusted(&raw mut handle) };
+    if status.is_err() {
+        return Err(nt_error(status, "LsaConnectUntrusted"));
+    }
+    let lsa = Lsa(handle);
+    let mut name = *b"Kerberos";
+    let package_name = LSA_STRING {
+        Length: 8,
+        MaximumLength: 8,
+        Buffer: PSTR(name.as_mut_ptr()),
+    };
+    let mut package = 0u32;
+    // SAFETY: valid handle, string and out pointer.
+    let status =
+        unsafe { LsaLookupAuthenticationPackage(lsa.0, &raw const package_name, &raw mut package) };
+    if status.is_err() {
+        return Err(nt_error(status, "LsaLookupAuthenticationPackage"));
+    }
+    // LogonId 0 = the caller's own logon session.
+    let request = KERB_QUERY_TKT_CACHE_REQUEST {
+        MessageType: KerbQueryTicketCacheExMessage,
+        LogonId: LUID::default(),
+    };
+    let mut response: *mut core::ffi::c_void = std::ptr::null_mut();
+    let mut length = 0u32;
+    let mut protocol = 0i32;
+    // SAFETY: the request lives across the call; the response is freed below.
+    let status = unsafe {
+        LsaCallAuthenticationPackage(
+            lsa.0,
+            package,
+            (&raw const request).cast(),
+            u32::try_from(size_of::<KERB_QUERY_TKT_CACHE_REQUEST>()).unwrap_or(u32::MAX),
+            Some(&raw mut response),
+            Some(&raw mut length),
+            Some(&raw mut protocol),
+        )
+    };
+    if status.is_err() {
+        return Err(nt_error(status, "LsaCallAuthenticationPackage"));
+    }
+    if protocol != 0 {
+        if !response.is_null() {
+            // SAFETY: LSA buffer, freed once.
+            unsafe {
+                let _ = LsaFreeReturnBuffer(response);
+            }
+        }
+        // No logon session with Kerberos (a local account): no tickets.
+        return Ok(Vec::new());
+    }
+    if response.is_null() {
+        return Ok(Vec::new());
+    }
+    // SAFETY: on success the LSA returns a KERB_QUERY_TKT_CACHE_EX_RESPONSE
+    // whose ticket array holds CountOfTickets entries.
+    let tickets = unsafe {
+        let head = &*response.cast::<KERB_QUERY_TKT_CACHE_EX_RESPONSE>();
+        let first = (&raw const head.Tickets).cast::<KERB_TICKET_CACHE_INFO_EX>();
+        std::slice::from_raw_parts(first, head.CountOfTickets as usize)
+            .iter()
+            .map(|t| KerberosTicket {
+                server: unicode(&t.ServerName),
+                realm: unicode(&t.ServerRealm),
+                start: unix_seconds(t.StartTime),
+                end: unix_seconds(t.EndTime),
+                renew_until: if t.RenewTime > 0 {
+                    unix_seconds(t.RenewTime)
+                } else {
+                    0
+                },
+                encryption: t.EncryptionType,
+            })
+            .collect()
+    };
+    // SAFETY: LSA buffer, freed once.
+    unsafe {
+        let _ = LsaFreeReturnBuffer(response);
+    }
+    Ok(tickets)
 }

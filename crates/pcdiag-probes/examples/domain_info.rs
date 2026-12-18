@@ -15,6 +15,8 @@ async fn main() {
     let probe = pcdiag_probes::domain::WindowsDomain;
     println!("find_dc: {:#?}", probe.find_dc(&domain, false).await);
     println!("secure_channel: {:#?}", probe.secure_channel(&domain).await);
+    println!("logon_user: {:?}", probe.logon_user().await);
+    println!("kerberos_tickets: {:#?}", probe.kerberos_tickets().await);
 }
 
 #[cfg(not(windows))]
