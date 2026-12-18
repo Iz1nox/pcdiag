@@ -153,15 +153,21 @@ fn find_dc(domain: &str, rediscover: bool) -> ProbeResult<Option<DcInfo>> {
 
 fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
     let name = HSTRING::from(domain);
+    // Data points at a NETLOGON_CONTROL_DATA_INFORMATION union whose member
+    // is the domain name pointer: so a pointer to the pointer, as in C's
+    // `(LPBYTE)&DomainName`. Passing the string itself made RPC read its
+    // characters as an address and crash the process (lab, 0xC0000005).
+    let name_ptr: *const u16 = name.as_ptr();
     let mut buffer: *mut u8 = std::ptr::null_mut();
-    // SAFETY: level 2 with TC_QUERY takes the domain name as data and
-    // returns NETLOGON_INFO_2, freed below.
+    // SAFETY: level 2 with TC_QUERY takes a pointer to the domain name
+    // pointer (both live for the call) and returns NETLOGON_INFO_2, freed
+    // below.
     let code = unsafe {
         I_NetLogonControl2(
             PCWSTR::null(),
             NETLOGON_CONTROL_TC_QUERY,
             2,
-            name.as_ptr().cast(),
+            (&raw const name_ptr).cast(),
             &raw mut buffer,
         )
     };
