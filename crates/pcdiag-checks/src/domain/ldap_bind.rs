@@ -212,8 +212,7 @@ mod tests {
 
     #[tokio::test]
     async fn local_account_does_not_log_on() {
-        let mock =
-            MockMachine::from_json(&machine(WORKS, WORKS, r"PC-KSIEGOWOSC-07\admin")).unwrap();
+        let mock = MockMachine::from_json(&machine(WORKS, WORKS, r"PC-KSIEGOWA-07\admin")).unwrap();
         let r = LdapBind.run(&Ctx::new(in_domain(), mock.probes())).await;
         assert_eq!(r.status(), Status::Ok);
         assert!(

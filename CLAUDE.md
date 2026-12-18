@@ -41,6 +41,6 @@ cargo test --workspace
 
 ## Fixture'y i prywatność
 
-- Fixture'y domenowe tylko z labu (fikcyjne nazwy z makiet: `firma.local`, `DC01`, `fs01`, `PC-KSIEGOWOSC-07`, `a.nowak`).
+- Fixture'y domenowe tylko z labu (fikcyjne nazwy z makiet: `firma.local`, `DC01`, `fs01`, `PC-KSIEGOWA-07`, `a.nowak`). Makiety pokazują `PC-KSIEGOWOSC-07`, ale to 16 znaków, a nazwa NetBIOS komputera ma najwyżej 15: Windows obciąłby ją do `PC-KSIEGOWOSC-0`.
 - Fixture'y z komputera dewelopera wyłącznie po `cargo xtask redact-fixture <plik>`, a przed commitem pokaż zawartość właścicielowi.
 - Test `fixtures_are_redacted` musi przechodzić. Źródło każdego pliku opisz w `fixtures/README.md`.

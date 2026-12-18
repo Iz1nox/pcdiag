@@ -6,7 +6,7 @@ describes one fake machine for `pcdiag_core::mock::MockMachine`.
 Rules:
 
 - Domain fixtures come only from the AD lab (fictitious names from the
-  mockups: `firma.local`, `DC01`, `fs01`, `PC-KSIEGOWOSC-07`, `a.nowak`).
+  mockups: `firma.local`, `DC01`, `fs01`, `PC-KSIEGOWA-07`, `a.nowak`).
 - Fixtures captured on a real computer go through
   `cargo xtask redact-fixture <file>` and are reviewed before commit.
 - The `fixtures_are_redacted` test must pass.
@@ -24,7 +24,7 @@ Rules:
 | `system/info.json` | synthetic: Windows 11 24H2 build 26100.2605, fictitious "Contoso Computers Model 5000", 16 GiB RAM, 6-core CPU, booted 2 d 2 h 30 min 15 s before "now"; registry ProductName left at the misleading "Windows 10 Pro" |
 | `system/info_minimal.json` | synthetic: only Win32_OperatingSystem without boot time; computer system denied, no CPU rows, no registry |
 | `system/wmi_broken.json` | synthetic: Win32_OperatingSystem unavailable |
-| `domain/membership_ok.json` | synthetic, mockup names: PC-KSIEGOWOSC-07 in firma.local, OU Komputery/Ksiegowosc (to be replaced by lab captures before M3) |
+| `domain/membership_ok.json` | synthetic, mockup names: PC-KSIEGOWA-07 in firma.local, OU Komputery/Ksiegowosc (to be replaced by lab captures before M3) |
 | `domain/membership_no_dc.json` | synthetic, mockup names: same computer, no domain controller answers the OU lookup |
 | `net/healthy.json` | synthetic: Ethernet 192.0.2.10, gateway answers, NCSI DNS and HTTP as expected |
 | `net/vpn_and_wifi.json` | synthetic: VPN tunnel listed first with on-link gateway 0.0.0.0, then a working Wi-Fi |
@@ -56,4 +56,4 @@ Rules:
 | `time/ntp_38s_ahead.json` | developer PC: W32Time NTP with time.windows.com,0x9, service stopped/manual, SNTP answer measured by the probe (clock 38.1 s ahead, matches w32tm /stripchart); the server address replaced with 203.0.113.9 |
 | `net/wifi_disconnected.json` | developer PC as returned by the probe: one Wi-Fi 6E adapter, not connected (the PC uses Ethernet) |
 | `net/wifi_strong.json` | synthetic: the same adapter connected on 5 GHz channel 36 at -56 dBm; the connected path is not yet checked on real hardware |
-| `domain/dc_ok.json` | synthetic healthy lab, mockup names on 192.0.2.0/24: PC-KSIEGOWOSC-07 (192.0.2.50) in firma.local, DC01 at 192.0.2.10 in site Warszawa answering DNS (SRV), SNTP, LDAP (LDAPS unavailable) and every DC port; secure channel working; a.nowak logged on with a TGT and two service tickets; domain network profile; SYSVOL and NETLOGON readable; clock 2026-12-18 09:00 UTC+1. Every domain check is OK on it (to be replaced by lab captures) |
+| `domain/dc_ok.json` | synthetic healthy lab, mockup names on 192.0.2.0/24: PC-KSIEGOWA-07 (192.0.2.50) in firma.local, DC01 at 192.0.2.10 in site Warszawa answering DNS (SRV), SNTP, LDAP (LDAPS unavailable) and every DC port; secure channel working; a.nowak logged on with a TGT and two service tickets; domain network profile; SYSVOL and NETLOGON readable; clock 2026-12-18 09:00 UTC+1. Every domain check is OK on it (to be replaced by lab captures) |

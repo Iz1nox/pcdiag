@@ -226,7 +226,7 @@ mod tests {
 
     #[tokio::test]
     async fn local_account_is_skipped() {
-        let fixture = machine(|d| d["user"] = r"PC-KSIEGOWOSC-07\admin".into());
+        let fixture = machine(|d| d["user"] = r"PC-KSIEGOWA-07\admin".into());
         let r = run(&fixture).await;
         assert_eq!(r.status(), Status::Skipped);
         assert_eq!(r.summary().key, "domain.kerberos.skip_local");

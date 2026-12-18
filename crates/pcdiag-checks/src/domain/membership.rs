@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn distinguished_names() {
-        let dn = "CN=PC-KSIEGOWOSC-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local";
+        let dn = "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local";
         let parent = parent_dn(dn).unwrap();
         assert_eq!(parent, "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local");
         assert_eq!(canonical_path(parent), "firma.local/Komputery/Ksiegowosc");
@@ -185,7 +185,7 @@ mod tests {
             [
                 "firma.local",
                 "FIRMA",
-                "PC-KSIEGOWOSC-07",
+                "PC-KSIEGOWA-07",
                 "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
             ]
         );

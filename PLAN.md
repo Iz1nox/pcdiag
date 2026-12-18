@@ -371,7 +371,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 
 **M2: tryb Dom.** Wszystkie checki z sekcji 4 + testy na fixture'ach (zanonimizowanych, z komputera dewelopera).
 
-**Lab AD (między M2 a M3).** Hyper-V na komputerze dewelopera, prywatny przełącznik wirtualny: VM z Windows Server 2025 (wersja ewaluacyjna) jako DC + DNS + udział `fs01`, VM z Windows 11 Enterprise (wersja ewaluacyjna) jako klient. Nazwy z makiet: `firma.local`, `DC01`, `fs01`, `PC-KSIEGOWOSC-07`, `a.nowak`. W labie celowo psujemy rzeczy (wyłączony `fs01`, przestawiony zegar, zły DNS, brak dostępu do `gpt.ini`) i zbieramy z tego fixture'y. Procedura w `docs/testing-domain.md`.
+**Lab AD (między M2 a M3).** Hyper-V na komputerze dewelopera, prywatny przełącznik wirtualny: VM z Windows Server 2025 (wersja ewaluacyjna) jako DC + DNS + udział `fs01`, VM z Windows 11 Enterprise (wersja ewaluacyjna) jako klient. Nazwy z makiet: `firma.local`, `DC01`, `fs01`, `PC-KSIEGOWA-07`, `a.nowak` (makiety pokazują `PC-KSIEGOWOSC-07`, ale to 16 znaków, a nazwa NetBIOS komputera ma najwyżej 15: Windows obciąłby ją do `PC-KSIEGOWOSC-0`). W labie celowo psujemy rzeczy (wyłączony `fs01`, przestawiony zegar, zły DNS, brak dostępu do `gpt.ini`) i zbieramy z tego fixture'y. Procedura w `docs/testing-domain.md`.
 
 **M3: domena.** Sekcja 5.1.
 
