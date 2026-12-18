@@ -16,6 +16,7 @@ pub mod membership;
 pub mod network_profile;
 pub mod ports;
 pub mod secure_channel;
+pub mod sysvol;
 pub mod time_skew;
 
 /// DNS name of the domain this computer is joined to (the NetBIOS name if

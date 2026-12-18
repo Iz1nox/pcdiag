@@ -97,5 +97,22 @@
         }
       ]
     }
-  ]
+  ],
+  "fs": {
+    "dirs": {
+      "\\\\firma.local\\SYSVOL": [
+        {
+          "name": "firma.local",
+          "is_dir": true
+        }
+      ],
+      "\\\\firma.local\\NETLOGON": [
+        {
+          "name": "logon.cmd",
+          "size": 212,
+          "modified": 1797000000
+        }
+      ]
+    }
+  }
 }
