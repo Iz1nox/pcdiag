@@ -73,7 +73,7 @@ New-ADOrganizationalUnit Komputery
 New-ADOrganizationalUnit Ksiegowosc -Path "OU=Komputery,DC=firma,DC=local"
 New-ADOrganizationalUnit Uzytkownicy
 New-ADOrganizationalUnit Ksiegowosc -Path "OU=Uzytkownicy,DC=firma,DC=local"
-New-ADUser a.nowak -Name "Anna Nowak" -Path "OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local" -AccountPassword (Read-Host -AsSecureString) -Enabled $true
+New-ADUser -SamAccountName a.nowak -Name "Anna Nowak" -GivenName Anna -Surname Nowak -UserPrincipalName a.nowak@firma.local -Path "OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local" -AccountPassword (Read-Host -AsSecureString) -Enabled $true
 Add-DnsServerResourceRecordCName -ZoneName firma.local -Name fs01 -HostNameAlias dc01.firma.local
 New-Item C:\Dane -ItemType Directory
 New-SmbShare -Name dane -Path C:\Dane -FullAccess "FIRMA\Domain Users"
