@@ -54,6 +54,53 @@ mod tests {
         assert!(!registry.all().is_empty());
     }
 
+    /// A computer name has at most 15 characters (NetBIOS): Windows cuts a
+    /// longer one when joining a domain, so a fixture with one describes a
+    /// computer that cannot exist (the mockups' `PC-KSIEGOWOSC-07` did).
+    #[test]
+    fn fixture_computer_names_fit_netbios() {
+        fn walk(value: &serde_json::Value, file: &str, bad: &mut Vec<String>) {
+            match value {
+                serde_json::Value::Object(map) => {
+                    for (k, v) in map {
+                        if k == "computer_name"
+                            && v.as_str().is_some_and(|n| n.chars().count() > 15)
+                        {
+                            bad.push(format!("{file}: {v}"));
+                        }
+                        walk(v, file, bad);
+                    }
+                }
+                serde_json::Value::Array(items) => {
+                    for v in items {
+                        walk(v, file, bad);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+        let mut bad = Vec::new();
+        let mut seen = 0;
+        for dir in std::fs::read_dir(&root).unwrap() {
+            let dir = dir.unwrap().path();
+            if !dir.is_dir() {
+                continue;
+            }
+            for file in std::fs::read_dir(dir).unwrap() {
+                let path = file.unwrap().path();
+                if path.extension().is_some_and(|e| e == "json") {
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+                    walk(&json, &path.display().to_string(), &mut bad);
+                    seen += 1;
+                }
+            }
+        }
+        assert!(seen > 10, "fixtures not found in {}", root.display());
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
     /// The healthy lab fixture: every domain check is OK on it, so a check
     /// that misreads a field (or a fixture edit for one check that breaks
     /// another) shows up here.
