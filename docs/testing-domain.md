@@ -265,7 +265,7 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | zły DNS | na kliencie DNS `192.0.2.99` (nie istnieje) albo drugi serwer DNS, który nie zna strefy | `domain.dns_srv` Fail: serwer nie zna strefy domeny |
 | przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Get-VMIntegrationService PC-KSIEGOWA-07 | Where-Object Id -like '*2497F4DE-E9FA-4204-80E4-4B75C46419C0' | Disable-VMIntegrationService`, po polsku „Synchronizacja czasu”) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
 | zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera (losowe, nikt go nie zna), potem na kliencie `Restart-Service Netlogon -Force`; polecenia niżej | jako admin: `domain.secure_channel` Fail, kod 86; bez admina: OK z „hasła komputera nie sprawdzono” |
-| zablokowany port | na DC reguła zapory blokująca TCP 389 | `domain.ports` i `domain.ldap_bind` Fail dla 389 |
+| zablokowany port | na DC reguła zapory blokująca TCP 389: `New-NetFirewallRule -DisplayName 'pcdiag-lab blokada LDAP 389' -Direction Inbound -Protocol TCP -LocalPort 389 -Action Block` (UDP 389 zostaje, lokalizator działa) | `domain.ports` i `domain.ldap_bind` Fail dla 389, reszta OK (sprawdzone w labie 2026-12-19) |
 | brak `fs01` | usuń alias DNS `fs01` | checki dysków (M4) |
 | brak dostępu do `gpt.ini` | w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu jednego GPO | `gpo.gpt_access` (M4) |
 | profil sieci nie domenowy | na kliencie zablokuj LDAP do DC przed logowaniem (reguła zapory po stronie DC), zaloguj się ponownie | `domain.network_profile` Warning |
