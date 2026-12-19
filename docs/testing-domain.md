@@ -289,9 +289,31 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Get-VMIntegrationService PC-KSIEGOWA-07 | Where-Object Id -like '*2497F4DE-E9FA-4204-80E4-4B75C46419C0' | Disable-VMIntegrationService`, po polsku „Synchronizacja czasu”) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
 | zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera (losowe, nikt go nie zna), potem na kliencie `Restart-Service Netlogon -Force`; polecenia niżej | jako admin: `domain.secure_channel` Fail, kod 86; bez admina: OK z „hasła komputera nie sprawdzono” |
 | zablokowany port | na DC reguła zapory blokująca TCP 389: `New-NetFirewallRule -DisplayName 'pcdiag-lab blokada LDAP 389' -Direction Inbound -Protocol TCP -LocalPort 389 -Action Block` (UDP 389 zostaje, lokalizator działa) | `domain.ports` i `domain.ldap_bind` Fail dla 389, reszta OK (sprawdzone w labie 2026-12-19) |
-| brak `fs01` | usuń alias DNS `fs01` | checki dysków (M4) |
-| brak dostępu do `gpt.ini` | w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu jednego GPO | `gpo.gpt_access` (M4) |
+| brak `fs01` | z punktu „sprawny-gpo”: usuń alias DNS `fs01`, w sesji Anny `gpupdate /force` | `gpo.cse_failures`: błąd „Group Policy Drive Maps” (rejestr `Status`, zdarzenia 7016/6016 i zdarzenie GPP w dzienniku Aplikacja); zanotuj ID i dane zdarzeń |
+| brak dostępu do `gpt.ini` | z punktu „sprawny-gpo”: w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu GPO „Ksiegowosc - dyski”, w sesji Anny `gpupdate /force` | `gpo.gpt_access` Fail „Brak dostępu”, `gpo.errors`: zdarzenie 1058 (jeszcze bez opisu w `gpo_events.toml`), `gpo.last_apply` z kodem błędu użytkownika |
+| DC wyłączony przy logowaniu | z punktu „sprawny-gpo”: `Stop-VM DC01`, wyloguj i zaloguj Annę (na zapamiętane dane) | `gpo.errors` Fail (1129 albo 1054/1055), `gpo.last_apply`: zanotuj, jaki `Status` zapisał Windows; `gpo.duration`: czas logowania z `ProcessingMode` 1 albo 2 |
 | profil sieci nie domenowy | przy blokadzie TCP 389 z poprzedniego wiersza odłącz i podłącz kabel klienta (`Disconnect-VMNetworkAdapter`, `Connect-VMNetworkAdapter -SwitchName pcdiag-lab`): NLA rozpoznaje domenę przez TCP 389 i daje „Unidentified network”, profil publiczny | `domain.network_profile` Warning (sprawdzone w labie 2026-12-19). Po zdjęciu blokady profil zostaje publiczny, dopiero ponowne podłączenie kabla przywraca `DomainAuthenticated` i OK, tak jak radzi check |
+
+### Checki GPO (M4)
+
+Zaczynaj od punktu kontrolnego „sprawny-gpo” (19 grudnia 2026, z trzema GPO z punktu 3). W sesji Anny:
+
+```powershell
+cd $HOME
+C:\pcdiag\pcdiag-cli.exe run --only gpo --json gpo.json
+gpresult /r /scope user
+```
+
+Na stanie „sprawny-gpo” wszystkie 7 checków `gpo.*` ma dać OK, a `gpo.applied` tę samą listę co `gpresult`. Checki czytają `Group Policy\State` i `Group Policy\Status` bez uprawnień administratora (sprawdzone na Windows 11 poza domeną; w labie jeszcze nie). Jako admin `gpresult /r /scope computer` pokazuje część komputera.
+
+Rzeczy do sprawdzenia w labie, których dane z 19 grudnia nie rozstrzygają:
+
+- jaki `Status` zapisuje `State\...\Extension-List\{00000000-...}` po nieudanym przetwarzaniu (1129, 1058);
+- zdarzenia GPP z dziennika Aplikacja (ID i dane) przy niedostępnym `fs01`;
+- 8006/8007 (okresowe przetwarzanie) i 7000–7007 (przetwarzanie z błędem): znane z manifestu, jeszcze niewidziane;
+- `gpo.last_apply` „nie są odświeżane”: komputer uśpiony na noc może dać fałszywe ostrzeżenie (odświeżanie w tle nie działa w czasie snu).
+
+Każde nowe ID zdarzenia dopisuj do `crates/pcdiag-checks/src/gpo/gpo_events.toml` dopiero po sprawdzeniu w manifeście (`Get-WinEvent -ListProvider Microsoft-Windows-GroupPolicy`) i na zdarzeniu z labu, z opisem w polu `seen`.
 
 ### Co pokazał scenariusz „brak DC” (19 grudnia 2026)
 
