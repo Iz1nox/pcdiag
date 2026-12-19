@@ -148,6 +148,7 @@ domain.dc_discovery.detail.lookup = Wyszukanie kontrolera: {ms:ms} ms
 domain.dns_srv.title = Rekordy DNS kontrolerów domeny
 domain.dns_srv.summary = DNS zna kontrolery domeny (rekordy: {count})
 domain.dns_srv.summary_none = DNS nie zwraca kontrolerów domeny {domain}
+domain.dns_srv.summary_cached = Serwery DNS nie odpowiadają, kontrolery domeny (rekordy: {count}) znane tylko z pamięci podręcznej Windows
 domain.dns_srv.summary_unknown = Serwery DNS, które nie znają domeny: {count}
 domain.dns_srv.none.title = DNS nie zna kontrolerów domeny
 domain.dns_srv.none.what = Zapytanie o kontrolery domeny {domain} nie zwróciło żadnego rekordu. Bez tego nie działa logowanie do domeny, zasady grupy ani dostęp do zasobów firmy.

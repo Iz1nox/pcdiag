@@ -280,6 +280,10 @@ impl Check for DnsSrv {
             key("summary_none").arg("domain", &domain)
         } else if !unknown.is_empty() {
             key("summary_unknown").arg("count", unknown.len())
+        } else if !servers.is_empty() && silent.len() == servers.len() {
+            // No configured server answered, so the system path's records
+            // came from Windows' DNS cache: true now, gone when it expires.
+            key("summary_cached").arg("count", records.len())
         } else {
             key("summary").arg("count", records.len())
         };
@@ -441,6 +445,18 @@ mod tests {
             Some("fd00::1 (Ethernet)")
         );
         assert_eq!(r.summary().key, "domain.dns_srv.summary_unknown");
+    }
+
+    /// The lab with DC01, the only DNS server, off: the system path still
+    /// had the record (Windows' cache) and the summary said DNS knows the
+    /// controllers.
+    #[tokio::test]
+    async fn every_server_silent_says_the_records_are_cached() {
+        let fixture = machine(&[RECORD], &[("192.0.2.10", None)], None);
+        let r = run_with(&DnsSrv, &fixture, in_domain()).await;
+        assert_eq!(r.status(), Status::Warning);
+        assert_eq!(r.summary().key, "domain.dns_srv.summary_cached");
+        assert_eq!(r.summary().get("count"), Some("1"));
     }
 
     #[tokio::test]
