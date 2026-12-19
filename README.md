@@ -60,7 +60,7 @@ pcdiag nie wysyła żadnych danych o komputerze ani użytkowniku. Nie sprawdza a
 | `www.msftconnecttest.com` (`/connecttest.txt`) | HTTP, bezpośrednio (bez proxy) | dostęp do internetu, wykrycie portalu logowania; ten sam adres, którego używa sam Windows (NCSI) | `net.basics` |
 | `dns.msftncsi.com` | DNS | jak wyżej | `net.basics` |
 | serwer czasu ustawiony w Windows (domyślnie `time.windows.com`, w domenie kontrolery domeny) | DNS, jedno zapytanie SNTP (UDP 123) | czy zegar komputera jest dokładny | `time.sync` |
-| kontrolery domeny | lokalizator DC (DNS, LDAP UDP), LDAP 389 z logowaniem bieżącego użytkownika i LDAPS 636 bez logowania, SMB (odczyt `SYSVOL` i `NETLOGON`), SNTP (UDP 123), próba połączenia TCP z portami 53, 88, 135, 389, 445, 464, 3268 | testy domenowe; działa także w trybie `--offline`, bo nie wychodzi poza domenę | checki `domain.*`, `gpo.*` |
+| kontrolery domeny | lokalizator DC (DNS, LDAP UDP), LDAP 389 z logowaniem bieżącego użytkownika i LDAPS 636 bez logowania, SMB (odczyt `SYSVOL` i `NETLOGON`, a w `SYSVOL` plików `gpt.ini` zastosowanych GPO), SNTP (UDP 123), próba połączenia TCP z portami 53, 88, 135, 389, 445, 464, 3268 | testy domenowe; działa także w trybie `--offline`, bo nie wychodzi poza domenę | checki `domain.*`, `gpo.*` |
 | serwery z zasad (WSUS, udziały, drukarki, proxy) | zależnie od usługi | czy odpowiadają | `updates.wsus`, `drives.mapped`, `printers.gpo`, `net.proxy` |
 
 Zapytania HTTP mają nagłówek `User-Agent: pcdiag/<wersja>`, bez nazwy komputera i użytkownika.
