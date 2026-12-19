@@ -17,6 +17,7 @@ pub mod applied;
 pub mod cse_failures;
 pub mod duration;
 pub mod errors;
+pub mod gpt_access;
 pub mod last_apply;
 pub mod slow_link;
 
