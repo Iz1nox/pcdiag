@@ -264,7 +264,7 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | brak DC | wyłącz DC01 (`Stop-VM DC01`) | `domain.dc_discovery` Fail, pozostałe checki wymagające DC: Fail albo Warning z przyczyną „brak kontrolera” |
 | zły DNS | na kliencie DNS `192.0.2.99` (nie istnieje) albo drugi serwer DNS, który nie zna strefy | `domain.dns_srv` Fail: serwer nie zna strefy domeny |
 | przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Get-VMIntegrationService PC-KSIEGOWA-07 | Where-Object Id -like '*2497F4DE-E9FA-4204-80E4-4B75C46419C0' | Disable-VMIntegrationService`, po polsku „Synchronizacja czasu”) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
-| zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera: `Set-ADAccountPassword PC-KSIEGOWA-07$ -Reset -NewPassword (Read-Host -AsSecureString)` | `domain.secure_channel` Fail |
+| zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera (losowe, nikt go nie zna), potem na kliencie `Restart-Service Netlogon -Force`; polecenia niżej | jako admin: `domain.secure_channel` Fail, kod 86; bez admina: OK z „hasła komputera nie sprawdzono” |
 | zablokowany port | na DC reguła zapory blokująca TCP 389 | `domain.ports` i `domain.ldap_bind` Fail dla 389 |
 | brak `fs01` | usuń alias DNS `fs01` | checki dysków (M4) |
 | brak dostępu do `gpt.ini` | w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu jednego GPO | `gpo.gpt_access` (M4) |
@@ -280,6 +280,22 @@ Wynik zależy od tego, jak dawno wyłączono DC i co od tego czasu pytało o kon
 - `Win32_QuickFixEngineering` bez DC trwa około 25 s (pyta kontroler o konta, które instalowały poprawki).
 
 Znany, nieodtworzony przypadek: w jednym przebiegu (DC wyłączony około 20 minut, Anna bez biletów Kerberos) `domain.secure_channel` zgłosił kod `1749` („Kontekst zabezpieczeń jest nieprawidłowy”), bez przyczyny, bo check nie zna tego kodu. Później nie dało się go wywołać: zawsze był `NERR_Success` albo `1311`, także po wymuszonym wyszukaniu, z checkami uruchomionymi równolegle i po `klist purge`. Jeśli pojawi się znowu, od razu uruchom w tej samej sesji `nltest /sc_query:firma.local` i zanotuj, co działo się wcześniej.
+
+### Co pokazał scenariusz „zepsuty kanał”
+
+Zepsucie (okno administratora na gospodarzu):
+
+```powershell
+Invoke-Command -VMName DC01 -Credential FIRMA\Administrator {
+    1..2 | ForEach-Object { Set-ADAccountPassword 'PC-KSIEGOWA-07$' -Reset -NewPassword (ConvertTo-SecureString ("Lab-" + [guid]::NewGuid() + "-9a") -AsPlainText -Force) }
+}
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin' { Restart-Service Netlogon -Force }
+```
+
+- `nltest /sc_query:firma.local` nadal mówi `NERR_Success`, także po restarcie Netlogonu. Zapytanie pokazuje tylko stan połączenia, nie sprawdza hasła komputera. Nawet `Test-ComputerSecureChannel` (bez `-Repair`) mówi `True`.
+- Prawdę pokazuje dopiero `nltest /sc_verify:firma.local`: `Trust Verification Status = 86 0x56 ERROR_INVALID_PASSWORD`. Bez uprawnień administratora kończy się `ERROR_ACCESS_DENIED`.
+- Dlatego `domain.secure_channel` najpierw weryfikuje (jako admin: PROBLEM z kodem 86), a bez admina wraca do zapytania i pisze, że hasła komputera nie sprawdzono. Pierwsza wersja checku używała tylko zapytania i dawała tu fałszywe OK.
+- Nie wiadomo, czy wystarczy jeden reset: po pierwszym sprawdziliśmy tylko zapytanie. Dwa resety na pewno wystarczają.
 
 Po każdym scenariuszu wróć do punktu kontrolnego. `Restore-VMCheckpoint -VMName` przyjmuje tylko jedną maszynę, więc oba punkty kontrolne przekaż przez potok. Maszyny zostają wyłączone. DC uruchamiaj pierwszy, a potem wgraj na klienta aktualny `pcdiag-cli.exe`, bo przywrócenie cofa także ten plik:
 
