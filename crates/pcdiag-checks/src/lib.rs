@@ -147,6 +147,42 @@ mod tests {
         assert_eq!(ran, 10, "PLAN.md section 5.1 has 10 domain checks");
     }
 
+    /// The lab client after gpupdate: every GPO check is OK on it.
+    #[tokio::test]
+    async fn healthy_lab_passes_every_gpo_check() {
+        use pcdiag_core::mock::MockMachine;
+        use pcdiag_core::{Category, Ctx, Environment, Status};
+
+        let mut registry = Registry::new();
+        register_all(&mut registry).unwrap();
+        let machine =
+            MockMachine::from_json(include_str!("../../../fixtures/gpo/lab_ok.json")).unwrap();
+        let ctx = Ctx::new(
+            Environment {
+                domain: Some("firma.local".into()),
+                ..Environment::default()
+            },
+            machine.probes(),
+        );
+        let mut ran = 0;
+        for check in registry.all() {
+            if check.category() != Category::Gpo {
+                continue;
+            }
+            let result = check.run(&ctx).await;
+            assert_eq!(
+                result.status(),
+                Status::Ok,
+                "{}: {:?} {:?}",
+                check.id(),
+                result.summary(),
+                result.findings()
+            );
+            ran += 1;
+        }
+        assert_eq!(ran, 7, "PLAN.md section 5.2 has 7 GPO checks");
+    }
+
     /// Texts that send the reader to another test ("zobacz test „Błędy
     /// zasad grupy”") name a test that exists, by its title.
     #[test]
