@@ -181,7 +181,9 @@ impl Group<'_> {
     }
 }
 
-fn scope_of(event: &Event, user_sid: Option<&str>) -> Option<Option<Scope>> {
+/// Whose event: `Some(Some(scope))` for the computer or this user,
+/// `Some(None)` without an account, `None` for another user.
+pub(crate) fn scope_of(event: &Event, user_sid: Option<&str>) -> Option<Option<Scope>> {
     match event.user.as_deref() {
         Some(COMPUTER_SID) => Some(Some(Scope::Computer)),
         Some(sid) if user_sid.is_none_or(|u| u.eq_ignore_ascii_case(sid)) => {

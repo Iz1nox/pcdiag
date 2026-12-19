@@ -372,6 +372,23 @@ gpo.cse_failures.tech.extension = Rozszerzenie (GUID)
 gpo.cse_failures.tech.status = Kod wyniku
 gpo.cse_failures.tech.event = Zdarzenie
 gpo.cse_failures.tech.data = Dane zdarzenia
+
+# --- gpo.slow_link ---------------------------------------------------------------------
+gpo.slow_link.title = Wolne łącze przy zasadach grupy
+gpo.slow_link.summary = Zasady grupy pracują na szybkim łączu
+gpo.slow_link.summary_slow = Zasady grupy wykryły wolne łącze
+gpo.slow_link.summary_unknown = Brak danych o łączu z ostatniego przetwarzania zasad grupy
+gpo.slow_link.detail.fast = {scope:key}: szybkie łącze[ ({kbps} kb/s, próg {threshold} kb/s)]
+gpo.slow_link.detail.slow = {scope:key}: wolne łącze[ ({kbps} kb/s, próg {threshold} kb/s)]
+gpo.slow_link.meta = Ostatni pomiar: {when}
+gpo.slow_link.slow.title = Wolne łącze z kontrolerem domeny ({scope:key})
+gpo.slow_link.slow.what = Przy ostatnim przetwarzaniu zasad grupy ({scope:key}) Windows uznał łącze z kontrolerem domeny za wolne. Na wolnym łączu część ustawień się nie stosuje: instalacja oprogramowania, przekierowanie folderów, skrypty i niektóre preferencje.
+gpo.slow_link.slow.cause = Komputer łączy się przez VPN, słabe Wi-Fi albo przeciążone łącze z oddziałem; próg wolnego łącza ustawia administrator w GPO (domyślnie 500 kb/s).
+gpo.slow_link.step.vpn = Jeśli pracujesz zdalnie, sprawdź jakość połączenia VPN albo połącz się kablem.
+gpo.slow_link.step.office = Po powrocie do biura (lub na szybszym łączu) uruchom gpupdate /force, żeby zastosować pominięte ustawienia.
+gpo.slow_link.tech.kbps = Szacowana przepustowość (kb/s)
+gpo.slow_link.tech.threshold = Próg wolnego łącza (kb/s)
+
 domain.ports.title = Porty kontrolera domeny
 domain.ports.summary = Kontroler {dc}: otwarte wszystkie sprawdzone porty ({count})
 domain.ports.summary_closed = Kontroler {dc}: zablokowane porty: {count}

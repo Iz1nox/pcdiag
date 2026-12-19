@@ -16,6 +16,7 @@ use pcdiag_core::{Ctx, ProbeResult};
 pub mod cse_failures;
 pub mod errors;
 pub mod last_apply;
+pub mod slow_link;
 
 pub(crate) const STATE: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State";
 /// Results of the client side extensions, per scope.
