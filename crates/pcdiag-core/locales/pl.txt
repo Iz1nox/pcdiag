@@ -337,6 +337,21 @@ gpo.errors.step.gpupdate = Gdy połączenie działa, uruchom gpupdate /force i s
 gpo.errors.tech.event = Zdarzenie
 gpo.errors.tech.code = Kod błędu
 gpo.errors.tech.description = Opis błędu
+
+# --- gpo.applied ----------------------------------------------------------------------
+gpo.applied.title = Zastosowane obiekty zasad grupy
+gpo.applied.summary = Zastosowane GPO: komputer {computer}, użytkownik {user}; odfiltrowane: {filtered}
+gpo.applied.detail.gpo = {scope:key}: {name}: {state:key}
+gpo.applied.detail.link_disabled = {scope:key}: wyłączony link GPO w {som}
+gpo.applied.state.applied = zastosowany
+gpo.applied.state.security = odfiltrowany przez uprawnienia (filtrowanie zabezpieczeń)
+gpo.applied.state.wmi = odfiltrowany przez filtr WMI
+gpo.applied.state.disabled = ta część GPO jest wyłączona
+gpo.applied.state.empty = bez ustawień, pominięty
+gpo.applied.none.title = Do komputera nie stosuje się żaden GPO z domeny
+gpo.applied.none.what = Komputer widzi {count} GPO z domeny, ale wszystkie zostały odfiltrowane. Ustawienia z domeny (np. zabezpieczenia, zapora, aktualizacje) nie docierają do tego komputera.
+gpo.applied.none.cause = Komputer jest w niewłaściwej jednostce organizacyjnej albo grupie, albo filtrowanie zabezpieczeń lub filtr WMI wyklucza go z GPO.
+gpo.applied.step.gpresult = Przekaż administratorowi domeny wynik polecenia gpresult /r /scope computer (uruchomionego jako administrator) i jednostkę organizacyjną komputera z testu „Przynależność do domeny”.
 gpo.event.no_dc_network.title = Brak łączności z kontrolerem domeny przy przetwarzaniu zasad grupy
 gpo.event.no_dc_network.what = Zasady grupy nie zostały pobrane, bo komputer nie mógł połączyć się z kontrolerem domeny[ (kod {code})]. Do czasu połączenia działają ostatnio pobrane ustawienia, a nowe zmiany z GPO nie docierają.
 gpo.event.no_dc_network.cause = Komputer był poza siecią firmy albo bez VPN, kontroler domeny nie działał, albo zapora blokuje ruch do kontrolera (np. LDAP, port 389).
@@ -406,6 +421,7 @@ gpo.duration.step.other_tests = Sprawdź testy „Rozszerzenia zasad grupy (CSE)
 gpo.duration.step.operational = W Podglądzie zdarzeń otwórz Dzienniki aplikacji i usług › Microsoft › Windows › GroupPolicy › Operational; zdarzenia 5016 podają czas każdego rozszerzenia w milisekundach.
 gpo.duration.tech.event = Zdarzenie
 gpo.duration.tech.ms = Czas przetwarzania (ms)
+
 domain.ports.title = Porty kontrolera domeny
 domain.ports.summary = Kontroler {dc}: otwarte wszystkie sprawdzone porty ({count})
 domain.ports.summary_closed = Kontroler {dc}: zablokowane porty: {count}

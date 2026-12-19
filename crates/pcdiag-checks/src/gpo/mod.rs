@@ -13,6 +13,7 @@
 use pcdiag_core::probe::Hive;
 use pcdiag_core::{Ctx, ProbeResult};
 
+pub mod applied;
 pub mod cse_failures;
 pub mod duration;
 pub mod errors;
