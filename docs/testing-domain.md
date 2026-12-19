@@ -267,4 +267,15 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | brak dostępu do `gpt.ini` | w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu jednego GPO | `gpo.gpt_access` (M4) |
 | profil sieci nie domenowy | na kliencie zablokuj LDAP do DC przed logowaniem (reguła zapory po stronie DC), zaloguj się ponownie | `domain.network_profile` Warning |
 
+### Co pokazał scenariusz „brak DC” (19 grudnia 2026)
+
+Wynik zależy od tego, jak dawno wyłączono DC i co od tego czasu pytało o kontroler:
+
+- Zaraz po wyłączeniu Netlogon i pamięć DNS pamiętają DC01: `nltest /sc_query` nadal mówi `NERR_Success`, nawet po 20 minutach. Zmienia się to dopiero po nieudanym wymuszonym wyszukaniu (`nltest /dsgetdc:firma.local /force`, tak samo robi `domain.dc_discovery`). Wtedy kanał ma stan `1311 ERROR_NO_LOGON_SERVERS`.
+- Po wygaśnięciu pamięci DNS (DC01 jest jedynym serwerem DNS) nazwy domeny przestają się rozwiązywać i wyszukanie kontrolera trwa dłużej niż 8 s. To ten przypadek ujawnił większość błędów pcdiag. Sprawdzaj więc oba momenty: zaraz po `Stop-VM DC01` i po około 20 minutach.
+- `nltest /dsgetdc /force` bez DC kończy się błędem `1355` dopiero po około 12 s.
+- `Win32_QuickFixEngineering` bez DC trwa około 25 s (pyta kontroler o konta, które instalowały poprawki).
+
+Znany, nieodtworzony przypadek: w jednym przebiegu (DC wyłączony około 20 minut, Anna bez biletów Kerberos) `domain.secure_channel` zgłosił kod `1749` („Kontekst zabezpieczeń jest nieprawidłowy”), bez przyczyny, bo check nie zna tego kodu. Później nie dało się go wywołać: zawsze był `NERR_Success` albo `1311`, także po wymuszonym wyszukaniu, z checkami uruchomionymi równolegle i po `klist purge`. Jeśli pojawi się znowu, od razu uruchom w tej samej sesji `nltest /sc_query:firma.local` i zanotuj, co działo się wcześniej.
+
 Po każdym scenariuszu wróć do punktu kontrolnego (`Restore-VMCheckpoint -Name sprawny -VMName DC01, PC-KSIEGOWA-07 -Confirm:$false`).
