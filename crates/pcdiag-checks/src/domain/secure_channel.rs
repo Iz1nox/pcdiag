@@ -3,11 +3,16 @@
 //! `Test-ComputerSecureChannel`) shows it (PLAN.md section 5.1).
 //!
 //! The local Netlogon service keeps the channel and reports its last
-//! state; the query sets nothing up. Status codes:
+//! state; the query sets nothing up and verifies nothing. In the lab it
+//! said "working" while the controller rejected the computer's password,
+//! which only the verification (`nltest /sc_verify`) showed. So the check
+//! verifies first; Netlogon allows that to admins only, and without admin
+//! rights the check falls back to the query and says the password was not
+//! checked. Status codes:
 //! - 0: working;
 //! - no controller reachable (1311, 1355, 1722): warning, a network
 //!   problem that `domain.dc_discovery` explains, not a broken trust;
-//! - the controller refuses the computer (5, 1786–1789, 1807): failure,
+//! - the controller refuses the computer (5, 86, 1786–1789, 1807): failure,
 //!   the "trust relationship between this workstation and the primary
 //!   domain failed" logon error;
 //! - Netlogon not running: failure;
@@ -26,11 +31,11 @@ const NETLOGON_QUERY: &str = "SELECT State FROM Win32_Service WHERE Name = 'Netl
 
 /// ERROR_NO_LOGON_SERVERS, ERROR_NO_SUCH_DOMAIN, RPC_S_SERVER_UNAVAILABLE.
 const NO_CONTACT: [u32; 3] = [1311, 1355, 1722];
-/// ERROR_ACCESS_DENIED, ERROR_NO_TRUST_LSA_SECRET,
+/// ERROR_ACCESS_DENIED, ERROR_INVALID_PASSWORD, ERROR_NO_TRUST_LSA_SECRET,
 /// ERROR_NO_TRUST_SAM_ACCOUNT, ERROR_TRUSTED_DOMAIN_FAILURE,
 /// ERROR_TRUSTED_RELATIONSHIP_FAILURE,
 /// ERROR_NOLOGON_WORKSTATION_TRUST_ACCOUNT.
-const BROKEN_TRUST: [u32; 6] = [5, 1786, 1787, 1788, 1789, 1807];
+const BROKEN_TRUST: [u32; 7] = [5, 86, 1786, 1787, 1788, 1789, 1807];
 
 pub struct SecureChannelCheck;
 
@@ -65,7 +70,12 @@ impl Check for SecureChannelCheck {
             Ok(domain) => domain,
             Err(result) => return *result,
         };
-        let channel = match ctx.probes.domain.secure_channel(&domain).await {
+        let probe = &ctx.probes.domain;
+        let channel = match probe.verify_secure_channel(&domain).await {
+            Err(ProbeError::AccessDenied) => probe.secure_channel(&domain).await,
+            verified => verified,
+        };
+        let channel = match channel {
             Ok(channel) => channel,
             Err(ProbeError::AccessDenied) => {
                 return CheckResult::skipped(
@@ -76,23 +86,39 @@ impl Check for SecureChannelCheck {
             }
             Err(err) => return probe_failed(self.id(), self.category(), &err),
         };
-        let code = channel.status.to_string();
+        // A working connection with a failed verification is the
+        // verification's failure.
+        let status = match channel.verification {
+            Some(verification) if channel.status == 0 => verification,
+            _ => channel.status,
+        };
+        let code = status.to_string();
         let with_dc = |text: Text| match &channel.dc {
             Some(dc) => text.arg("dc", dc),
             None => text,
         };
 
-        if channel.status == 0 {
-            let result = CheckResult::evaluated(
+        if status == 0 {
+            let (summary, password) = match channel.verification {
+                Some(_) => ("summary", "verified"),
+                None => ("summary_unverified", "not_verified"),
+            };
+            let mut result = CheckResult::evaluated(
                 self.id(),
                 self.category(),
-                with_dc(key("summary").arg("domain", &domain)),
+                with_dc(key(summary).arg("domain", &domain)),
                 Vec::new(),
             );
-            return match &channel.dc {
-                Some(dc) => result.detail(key("detail.dc").arg("dc", dc), dc.clone()),
-                None => result,
-            };
+            if let Some(dc) = &channel.dc {
+                result = result.detail(key("detail.dc").arg("dc", dc), dc.clone());
+            }
+            return result.detail(
+                key("detail.password").arg(
+                    "state",
+                    format!("domain.secure_channel.password.{password}"),
+                ),
+                password.to_owned(),
+            );
         }
 
         let netlogon_stopped = ctx
@@ -112,7 +138,7 @@ impl Check for SecureChannelCheck {
                     .cause(key("netlogon.cause"))
                     .step(key("step.netlogon")),
             )
-        } else if NO_CONTACT.contains(&channel.status) {
+        } else if NO_CONTACT.contains(&status) {
             (
                 key("summary_no_contact"),
                 Finding::new(
@@ -124,7 +150,7 @@ impl Check for SecureChannelCheck {
                 .step(Text::new("domain.step.network"))
                 .step(Text::new("domain.step.vpn")),
             )
-        } else if BROKEN_TRUST.contains(&channel.status) {
+        } else if BROKEN_TRUST.contains(&status) {
             (
                 key("summary_broken"),
                 Finding::new(
@@ -166,11 +192,14 @@ mod tests {
         }
     }
 
-    /// The lab fixture with another channel status and Netlogon state.
+    /// The lab fixture with another channel status and Netlogon state, run
+    /// without admin rights (verification refused).
     fn machine(channel: &str, netlogon: &str) -> String {
         let ok = include_str!("../../../../fixtures/domain/dc_ok.json");
         let mut json: serde_json::Value = serde_json::from_str(ok).unwrap();
         json["domain"]["secure_channel"] = serde_json::from_str(channel).unwrap();
+        json["domain"]["secure_channel_verify"] =
+            serde_json::json!({"error": {"kind": "access_denied"}});
         json["wmi"] = serde_json::json!([{
             "namespace": r"root\cimv2",
             "query": NETLOGON_QUERY,
@@ -202,8 +231,33 @@ mod tests {
         )
         .await;
         assert_eq!(r.status(), Status::Ok);
+        assert_eq!(r.summary().key, "domain.secure_channel.summary_unverified");
         assert_eq!(r.summary().get("dc"), Some("dc01.firma.local"));
         assert_eq!(r.details()[0].value, "dc01.firma.local");
+        assert_eq!(r.details()[1].value, "not_verified");
+    }
+
+    #[tokio::test]
+    async fn verified_channel_says_so() {
+        let mut json: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../fixtures/domain/dc_ok.json")).unwrap();
+        json["domain"]["secure_channel_verify"] =
+            serde_json::json!({"dc": "dc01.firma.local", "status": 0, "verification": 0});
+        let mock = pcdiag_core::mock::MockMachine::from_json(&json.to_string()).unwrap();
+        let r = SecureChannelCheck
+            .run(&Ctx::new(in_domain(), mock.probes()))
+            .await;
+        assert_eq!(r.status(), Status::Ok);
+        assert_eq!(r.summary().key, "domain.secure_channel.summary");
+        assert_eq!(r.details()[1].value, "verified");
+        // Verified: no need to query as well.
+        assert!(
+            !mock
+                .calls()
+                .contains(&"domain.secure_channel firma.local".to_owned()),
+            "{:?}",
+            mock.calls()
+        );
     }
 
     #[tokio::test]
@@ -252,9 +306,30 @@ mod tests {
         assert_eq!(r.summary().get("code"), Some("1234"));
     }
 
+    /// The lab client after the computer account's password was reset
+    /// twice in AD: `nltest /sc_query` said NERR_Success, `/sc_verify`
+    /// (admin) said Trust Verification Status 86 ERROR_INVALID_PASSWORD.
+    #[tokio::test]
+    async fn password_rejected_on_verification_is_a_broken_trust() {
+        let mut json: serde_json::Value = serde_json::from_str(&machine(
+            r#"{"dc": "dc01.firma.local", "status": 0}"#,
+            "Running",
+        ))
+        .unwrap();
+        json["domain"]["secure_channel_verify"] =
+            serde_json::json!({"dc": "dc01.firma.local", "status": 0, "verification": 86});
+        let r = run_with(&SecureChannelCheck, &json.to_string(), in_domain()).await;
+        assert_eq!(
+            finding(&r),
+            ("domain.secure_channel.broken.title", Severity::Fail)
+        );
+        assert_eq!(r.findings()[0].tech[0].value, "86");
+    }
+
     #[tokio::test]
     async fn refused_query_is_skipped() {
         let r = run(r#"{"error": {"kind": "access_denied"}}"#, "Running").await;
         assert_eq!(r.status(), Status::Skipped);
+        assert_eq!(r.summary().key, "skip.requires_admin");
     }
 }

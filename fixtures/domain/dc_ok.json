@@ -27,6 +27,11 @@
       "dc": "dc01.firma.local",
       "status": 0
     },
+    "secure_channel_verify": {
+      "error": {
+        "kind": "access_denied"
+      }
+    },
     "user": "FIRMA\\a.nowak",
     "tickets": [
       {
