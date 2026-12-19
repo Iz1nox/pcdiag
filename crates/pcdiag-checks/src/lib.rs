@@ -147,6 +147,49 @@ mod tests {
         assert_eq!(ran, 10, "PLAN.md section 5.1 has 10 domain checks");
     }
 
+    /// Texts that send the reader to another test ("zobacz test „Błędy
+    /// zasad grupy”") name a test that exists, by its title.
+    #[test]
+    fn referenced_tests_exist() {
+        use pcdiag_core::locale::Catalog;
+
+        let catalog = Catalog::polish();
+        let mut registry = Registry::new();
+        register_all(&mut registry).unwrap();
+        let titles: Vec<String> = registry
+            .all()
+            .iter()
+            .map(|c| catalog.render(&c.title()))
+            .collect();
+        let source = include_str!("../../pcdiag-core/locales/pl.txt");
+        let mut missing = Vec::new();
+        let mut seen = 0;
+        for line in source.lines().filter(|l| !l.starts_with('#')) {
+            for marker in ["test „", "testu „", "testów „", "testy „", "teście „"] {
+                let mut rest = line;
+                while let Some(at) = rest.find(marker) {
+                    rest = &rest[at + marker.len()..];
+                    // „A”, „B” i „C”: every name in the list.
+                    while let Some(end) = rest.find('”') {
+                        let name = &rest[..end];
+                        seen += 1;
+                        if !titles.iter().any(|t| t == name) {
+                            missing.push(format!("{name} ({line})"));
+                        }
+                        rest = &rest[end + '”'.len_utf8()..];
+                        let next = rest.trim_start_matches([',', ' ']).trim_start_matches("i ");
+                        if !next.starts_with('„') {
+                            break;
+                        }
+                        rest = &next['„'.len_utf8()..];
+                    }
+                }
+            }
+        }
+        assert!(seen >= 5, "only {seen} references found");
+        assert!(missing.is_empty(), "{missing:#?}");
+    }
+
     /// Every check on every fixture, at home, in a domain, elevated and
     /// offline: each text it produces has a Polish template, and carries
     /// the arguments the template needs.
