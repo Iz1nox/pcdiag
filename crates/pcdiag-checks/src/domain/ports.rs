@@ -5,7 +5,11 @@
 //!
 //! All ports are tried at once, each with its own timeout, so the check
 //! takes one timeout at most. Any closed port is a failure: each of them
-//! breaks part of logon, group policy or password changes.
+//! breaks part of logon, group policy or password changes. When no port
+//! answers at all, the controller is most likely off or out of reach (lab,
+//! DC01 off), so that gets its own finding instead of "blocked ports".
+//! The probe cannot tell a refused connection from no answer, so a port
+//! is shown as "no connection", not as blocked.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -131,6 +135,24 @@ impl Check for DcPorts {
                 key("summary").arg("dc", &dc.name).arg("count", ports.len()),
                 Vec::new(),
             )
+        } else if closed.len() == ports.len() {
+            (
+                key("summary_silent").arg("dc", &dc.name),
+                vec![
+                    Finding::new(
+                        Severity::Fail,
+                        key("silent.title"),
+                        key("silent.what")
+                            .arg("dc", &dc.name)
+                            .arg("count", ports.len()),
+                    )
+                    .cause(key("silent.cause"))
+                    .step(Text::new("domain.step.network"))
+                    .step(Text::new("domain.step.vpn"))
+                    .step(key("step.admin_silent").arg("dc", &dc.name))
+                    .tech(key("tech.target"), target.clone()),
+                ],
+            )
         } else {
             let list = closed.join(", ");
             (
@@ -216,6 +238,23 @@ mod tests {
             r.findings()[0].what.get("ports"),
             Some("389 (LDAP), 445 (SMB)")
         );
+        assert_eq!(
+            r.findings()[0].tech[0].value,
+            "dc01.firma.local (192.0.2.10)"
+        );
+    }
+
+    /// The lab with DC01 off: no port answered and the report blamed a
+    /// firewall. A controller silent on every port is most likely off or
+    /// out of reach.
+    #[tokio::test]
+    async fn no_port_answering_means_the_controller_is_unreachable() {
+        let all = [53, 88, 135, 389, 445, 464, GLOBAL_CATALOG];
+        let r = run_with(&DcPorts, &machine(&all, true), in_domain()).await;
+        assert_eq!(r.status(), Status::Fail);
+        assert_eq!(r.findings().len(), 1);
+        assert_eq!(r.findings()[0].title.key, "domain.ports.silent.title");
+        assert_eq!(r.summary().key, "domain.ports.summary_silent");
         assert_eq!(
             r.findings()[0].tech[0].value,
             "dc01.firma.local (192.0.2.10)"
