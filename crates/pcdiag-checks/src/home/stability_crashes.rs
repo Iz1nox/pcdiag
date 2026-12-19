@@ -149,6 +149,7 @@ impl Check for StabilityCrashes {
             providers: vec![KERNEL_POWER.into(), EVENT_LOG.into(), BUGCHECK.into()],
             since: clock.now - DAYS * 86_400,
             max_events: MAX_EVENTS,
+            max_level: None,
         };
         let events = match ctx.probes.events.read("System", &filter).await {
             Ok(events) => events,

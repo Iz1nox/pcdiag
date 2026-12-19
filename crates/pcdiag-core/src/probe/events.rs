@@ -42,6 +42,9 @@ pub struct EventFilter {
     pub since: i64,
     /// Newest first, at most this many.
     pub max_events: usize,
+    /// Only events this severe or more: 1 critical, 2 error, 3 warning,
+    /// 4 information (events without a level are left out then).
+    pub max_level: Option<u8>,
 }
 
 #[async_trait]

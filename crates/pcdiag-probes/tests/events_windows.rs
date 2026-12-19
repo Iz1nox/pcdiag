@@ -57,6 +57,7 @@ async fn agrees_with_wevtutil() {
         providers: vec![],
         since: now() - 365 * 86_400,
         max_events: 40,
+        max_level: None,
     };
     let events = WindowsEventLog.read("System", &filter).await.unwrap();
     assert!(!events.is_empty(), "no events in 30 days?");
@@ -100,6 +101,7 @@ async fn provider_filter_and_limit() {
         providers: vec!["Microsoft-Windows-Kernel-General".into()],
         since: 0,
         max_events: 3,
+        max_level: None,
     };
     let events = WindowsEventLog.read("System", &filter).await.unwrap();
     assert_eq!(events.len(), 3);
@@ -117,12 +119,41 @@ async fn provider_filter_and_limit() {
 }
 
 #[tokio::test]
+async fn level_filter_agrees_with_wevtutil() {
+    // Errors and warnings of the last 30 days; every Windows has some
+    // (DCOM, DNS client, Kernel-Power...), but an empty log is fine too.
+    let filter = EventFilter {
+        ids: vec![],
+        providers: vec![],
+        since: now() - 30 * 86_400,
+        max_events: 50,
+        max_level: Some(3),
+    };
+    let events = WindowsEventLog.read("System", &filter).await.unwrap();
+    assert!(
+        events.iter().all(|e| (1..=3).contains(&e.level)),
+        "{events:?}"
+    );
+    let xpath = format!(
+        "*[System[(Level=1 or Level=2 or Level=3) and TimeCreated[@SystemTime>='{}']]]",
+        format_system_time(filter.since)
+    );
+    let times: Vec<i64> = events.iter().map(|e| e.time).collect();
+    let expected = wevtutil_times("System", &xpath, 50);
+    assert!(
+        times == expected || times.get(..times.len().saturating_sub(1)) == expected.get(1..),
+        "probe {times:?}\nwevtutil {expected:?}"
+    );
+}
+
+#[tokio::test]
 async fn missing_log() {
     let filter = EventFilter {
         ids: vec![1],
         providers: vec![],
         since: 0,
         max_events: 1,
+        max_level: None,
     };
     let err = WindowsEventLog
         .read("No-Such-Log-pcdiag", &filter)

@@ -81,6 +81,7 @@ impl Check for StabilityAppCrashes {
             providers: vec![APP_ERROR.into(), APP_HANG.into()],
             since: clock.now - DAYS * 86_400,
             max_events: MAX_EVENTS,
+            max_level: None,
         };
         let events = match ctx.probes.events.read("Application", &filter).await {
             Ok(events) => events,

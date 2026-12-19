@@ -65,6 +65,10 @@ fn xpath(filter: &EventFilter) -> String {
             .collect();
         parts.push(format!("({})", ids.join(" or ")));
     }
+    if let Some(max) = filter.max_level {
+        let levels: Vec<String> = (1..=max).map(|l| format!("Level={l}")).collect();
+        parts.push(format!("({})", levels.join(" or ")));
+    }
     parts.push(format!(
         "TimeCreated[@SystemTime>='{}']",
         format_system_time(filter.since)
@@ -307,11 +311,22 @@ mod tests {
             providers: vec!["Microsoft-Windows-Kernel-Power".into(), "Bad'Name".into()],
             since: 0,
             max_events: 10,
+            max_level: None,
         };
         assert_eq!(
             xpath(&filter),
             "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41 or EventID=1001) \
              and TimeCreated[@SystemTime>='1970-01-01T00:00:00.000Z']]]"
+        );
+        let errors = EventFilter {
+            ids: vec![],
+            providers: vec![],
+            max_level: Some(2),
+            ..filter
+        };
+        assert_eq!(
+            xpath(&errors),
+            "*[System[(Level=1 or Level=2) and TimeCreated[@SystemTime>='1970-01-01T00:00:00.000Z']]]"
         );
     }
 

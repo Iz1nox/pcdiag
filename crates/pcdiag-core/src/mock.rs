@@ -557,6 +557,9 @@ impl EventLogProbe for MockMachine {
                         .providers
                         .iter()
                         .any(|p| p.eq_ignore_ascii_case(&e.provider)))
+                && filter
+                    .max_level
+                    .is_none_or(|max| (1..=max).contains(&e.level))
                 && time >= filter.since;
             if wanted {
                 events.push(Event {
@@ -892,6 +895,7 @@ mod tests {
             providers: vec!["application error".into()],
             since: crate::probe::events::parse_system_time("2026-11-01T00:00:00Z").unwrap(),
             max_events: 10,
+            max_level: None,
         };
         let events = EventLogProbe::read(m.as_ref(), "Application", &filter)
             .await
@@ -900,6 +904,17 @@ mod tests {
         assert_eq!(days.len(), 2);
         assert!(days[0] > days[1], "newest first");
         assert_eq!(events[1].data["AppName"], "a.exe");
+        // No level in the fixture is level 0: left out by a level filter.
+        let errors = EventFilter {
+            max_level: Some(2),
+            ..filter.clone()
+        };
+        assert!(
+            EventLogProbe::read(m.as_ref(), "Application", &errors)
+                .await
+                .unwrap()
+                .is_empty()
+        );
         let none = MockMachine::from_json("{}").unwrap();
         assert!(
             EventLogProbe::read(none.as_ref(), "System", &filter)
