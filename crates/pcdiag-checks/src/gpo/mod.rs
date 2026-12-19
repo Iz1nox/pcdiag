@@ -14,6 +14,7 @@ use pcdiag_core::probe::Hive;
 use pcdiag_core::{Ctx, ProbeResult};
 
 pub mod cse_failures;
+pub mod duration;
 pub mod errors;
 pub mod last_apply;
 pub mod slow_link;

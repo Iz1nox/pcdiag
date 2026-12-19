@@ -45,6 +45,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(gpo::errors::GpoErrors)?;
     registry.register(gpo::cse_failures::CseFailures)?;
     registry.register(gpo::slow_link::SlowLink)?;
+    registry.register(gpo::duration::Duration)?;
     Ok(())
 }
 

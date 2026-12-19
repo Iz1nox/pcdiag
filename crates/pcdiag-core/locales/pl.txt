@@ -389,6 +389,23 @@ gpo.slow_link.step.office = Po powrocie do biura (lub na szybszym łączu) uruch
 gpo.slow_link.tech.kbps = Szacowana przepustowość (kb/s)
 gpo.slow_link.tech.threshold = Próg wolnego łącza (kb/s)
 
+# --- gpo.duration ---------------------------------------------------------------------
+gpo.duration.title = Czas przetwarzania zasad grupy
+gpo.duration.summary = Zasady grupy przy uruchomieniu i logowaniu trwają do {seconds:duration}
+gpo.duration.summary_background = Zasady grupy przetwarzane w tle, bez wpływu na czas logowania
+gpo.duration.summary_slow = Zasady grupy wydłużają uruchamianie lub logowanie
+gpo.duration.summary_none = Brak zapisów o przetwarzaniu zasad grupy w ostatnich {days} dniach
+gpo.duration.detail.last = {scope:key}: ostatnio {when}, trwało {ms:ms} ms
+gpo.duration.detail.slowest = {scope:key}: najdłużej {seconds:duration} ({when})
+gpo.duration.moment.startup = uruchamianie komputera
+gpo.duration.moment.logon = logowanie
+gpo.duration.slow.title = Zasady grupy wydłużają {moment:key}
+gpo.duration.slow.what = Przetwarzanie zasad grupy trwało {seconds:duration} ({when}), a w tym czasie Windows czekał z dokończeniem: {moment:key}.
+gpo.duration.slow.cause = Najczęściej wolno odpowiada kontroler domeny albo serwer, z którego GPO pobiera pliki (skrypty, instalacje, mapowania dysków), albo działa ustawienie „Zawsze czekaj na sieć przy uruchamianiu komputera i logowaniu”.
+gpo.duration.step.other_tests = Sprawdź testy „Rozszerzenia zasad grupy (CSE)” i „Błędy zasad grupy”: często wskazują, który element trwa długo.
+gpo.duration.step.operational = W Podglądzie zdarzeń otwórz Dzienniki aplikacji i usług › Microsoft › Windows › GroupPolicy › Operational; zdarzenia 5016 podają czas każdego rozszerzenia w milisekundach.
+gpo.duration.tech.event = Zdarzenie
+gpo.duration.tech.ms = Czas przetwarzania (ms)
 domain.ports.title = Porty kontrolera domeny
 domain.ports.summary = Kontroler {dc}: otwarte wszystkie sprawdzone porty ({count})
 domain.ports.summary_closed = Kontroler {dc}: zablokowane porty: {count}
