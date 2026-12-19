@@ -13,10 +13,13 @@
 use pcdiag_core::probe::Hive;
 use pcdiag_core::{Ctx, ProbeResult};
 
+pub mod cse_failures;
 pub mod errors;
 pub mod last_apply;
 
 pub(crate) const STATE: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State";
+/// Results of the client side extensions, per scope.
+pub(crate) const STATUS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\Status";
 
 /// The subkey of `Extension-List` for the processing as a whole (the
 /// others belong to client side extensions).
