@@ -18,6 +18,10 @@ pub struct Event {
     /// event has none.
     #[serde(default)]
     pub level: u8,
+    /// `Security UserID`: SID of the account the event is about, e.g.
+    /// `S-1-5-18` for Group Policy of the computer; `None` without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
     /// `EventData`: named `<Data Name='AppName'>` values by name, unnamed
     /// ones by position ("1", "2"...).
     #[serde(default)]

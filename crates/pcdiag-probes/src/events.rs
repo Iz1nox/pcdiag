@@ -86,6 +86,7 @@ fn parse_event_xml(xml: &str) -> Option<Event> {
     let level = element(xml, "Level")
         .and_then(|l| l.trim().parse().ok())
         .unwrap_or(0);
+    let user = attribute(xml, "<Security ", "UserID");
     let mut data = BTreeMap::new();
     if let Some(start) = xml.find("<EventData") {
         let end = xml[start..]
@@ -120,6 +121,7 @@ fn parse_event_xml(xml: &str) -> Option<Event> {
         id,
         time,
         level,
+        user,
         data,
     })
 }
@@ -318,7 +320,8 @@ mod tests {
     fn rendered_events() {
         let xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>\
             <Provider Name='Application Error' Guid='{a}'/><EventID Qualifiers='0'>1000</EventID>\
-            <Version>0</Version><Level>2</Level><TimeCreated SystemTime='2026-12-17T20:33:32.8029342Z'/></System><EventData>\
+            <Version>0</Version><Level>2</Level><TimeCreated SystemTime='2026-12-17T20:33:32.8029342Z'/>\
+            <Security UserID='S-1-5-18'/></System><EventData>\
             <Data Name='AppName'>Example &amp; Co.exe</Data><Data Name='ExceptionCode'>c0000409</Data>\
             <Data Name='Empty'/><Data Name='AppPath'></Data></EventData></Event>";
         let e = parse_event_xml(xml).unwrap();
@@ -329,6 +332,7 @@ mod tests {
         assert_eq!(e.data["Empty"], "");
         assert_eq!(e.data["AppPath"], "");
         assert_eq!(e.level, 2);
+        assert_eq!(e.user.as_deref(), Some("S-1-5-18"));
 
         // Unnamed data (EventLog 6008, BugCheck 1001) by position.
         let xml = "<Event><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID>\
@@ -340,6 +344,7 @@ mod tests {
         assert_eq!(e.data["2"], "2026-10-18");
         assert_eq!(e.data["3"], "");
         assert_eq!(e.level, 0, "no <Level> element");
+        assert_eq!(e.user, None, "no <Security> element");
         assert!(parse_event_xml("<Event><System></System></Event>").is_none());
     }
 

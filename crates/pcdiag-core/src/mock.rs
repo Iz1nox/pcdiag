@@ -279,6 +279,9 @@ struct EventEntry {
     /// 2 error, 3 warning, 4 information (0 when left out).
     #[serde(default)]
     level: u8,
+    /// `Security UserID`, e.g. `S-1-5-18`.
+    #[serde(default)]
+    user: Option<String>,
     #[serde(default)]
     data: BTreeMap<String, String>,
 }
@@ -561,6 +564,7 @@ impl EventLogProbe for MockMachine {
                     id: e.id,
                     time,
                     level: e.level,
+                    user: e.user.clone(),
                     data: e.data.clone(),
                 });
             }
