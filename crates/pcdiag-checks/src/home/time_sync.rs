@@ -175,19 +175,24 @@ impl Check for TimeSync {
             return service_detail(result);
         };
 
-        let addresses: Vec<IpAddr> = match server.parse::<IpAddr>() {
-            Ok(ip) => vec![ip],
+        // A DNS error is an answer about the network, not a failed check:
+        // with the domain's DNS server down the lookup times out (lab).
+        let (addresses, dns_error): (Vec<IpAddr>, Option<String>) = match server.parse::<IpAddr>() {
+            Ok(ip) => (vec![ip], None),
             Err(_) => match ctx
                 .probes
                 .net
                 .dns_query(&server, DnsRecordType::A, None)
                 .await
             {
-                Ok(answers) => answers
-                    .iter()
-                    .filter_map(|a| a.parse().ok())
-                    .take(MAX_ADDRESSES)
-                    .collect(),
+                Ok(answers) => (
+                    answers
+                        .iter()
+                        .filter_map(|a| a.parse().ok())
+                        .take(MAX_ADDRESSES)
+                        .collect(),
+                    None,
+                ),
                 Err(ProbeError::BlockedOffline) => {
                     return CheckResult::skipped(
                         self.id(),
@@ -195,9 +200,33 @@ impl Check for TimeSync {
                         Text::new("skip.offline"),
                     );
                 }
-                Err(err) => return probe_failed(self.id(), self.category(), &err),
+                Err(err @ ProbeError::AccessDenied) => {
+                    return probe_failed(self.id(), self.category(), &err);
+                }
+                Err(err) => (Vec::new(), Some(err.to_string())),
             },
         };
+        if addresses.is_empty() {
+            let mut finding = Finding::new(
+                Severity::Warning,
+                key("unresolved.title"),
+                key("unresolved.what").arg("server", &server),
+            )
+            .cause(key("unresolved.cause"))
+            .step(key("step.settings"))
+            .tech(key("tech.server"), server.clone());
+            if let Some(err) = dns_error {
+                finding = finding.tech(Text::new("tech.error"), err);
+            }
+            findings.push(finding);
+            let result = CheckResult::evaluated(
+                self.id(),
+                self.category(),
+                key("summary_unresolved").arg("server", &server),
+                findings,
+            );
+            return service_detail(result);
+        }
         let mut reply = None;
         for addr in &addresses {
             match ctx.probes.net.sntp(*addr, QUERY_TIMEOUT).await {
@@ -352,6 +381,31 @@ mod tests {
         .await;
         assert_eq!(r.findings()[0].what.key, "time.sync.off.what_ahead");
         assert_eq!(r.details()[1].value, "203.0.113.6");
+    }
+
+    /// The lab client with DC01 (its DNS server and time source) off: the
+    /// lookup of `firma.local` timed out in DNS and the check reported an
+    /// error after 1.4 s. A name that does not resolve is a finding.
+    #[tokio::test]
+    async fn time_server_name_not_resolving_is_a_warning() {
+        let domain = Environment {
+            domain: Some("firma.local".into()),
+            ..Environment::default()
+        };
+        let mut json: serde_json::Value =
+            serde_json::from_str(&machine("NT5DS", "", Some(0))).unwrap();
+        json["net"]["dns"][1] = serde_json::json!(
+            {"name": "firma.local", "type": "A", "error": {"kind": "timeout"}});
+        let r = run_with(&TimeSync, &json.to_string(), domain.clone()).await;
+        assert_eq!(r.status(), Status::Warning);
+        assert_eq!(r.summary().key, "time.sync.summary_unresolved");
+        assert_eq!(r.findings()[0].title.key, "time.sync.unresolved.title");
+        assert_eq!(r.findings()[0].tech[1].value, "timed out");
+        // No address at all is the same finding.
+        json["net"]["dns"][1] =
+            serde_json::json!({"name": "firma.local", "type": "A", "answers": []});
+        let r = run_with(&TimeSync, &json.to_string(), domain).await;
+        assert_eq!(r.summary().key, "time.sync.summary_unresolved");
     }
 
     #[tokio::test]
