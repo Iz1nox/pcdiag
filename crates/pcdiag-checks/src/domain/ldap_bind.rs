@@ -89,7 +89,8 @@ impl Check for LdapBind {
                 .cause(key("timeout.cause"))
                 .step(Text::new("domain.step.dns"))
                 .step(Text::new("domain.ports.step.vpn"))
-                .step(key("step.admin"))
+                // No LDAP code to pass on: there was no answer.
+                .step(Text::new("domain.ports.step.admin_silent").arg("dc", &dc.name))
                 .tech(key("tech.dc"), dc.name.clone()),
             ),
             Some(outcome) => outcome.failed.map(|(stage, code)| {
@@ -248,6 +249,10 @@ mod tests {
         assert_eq!(r.findings()[0].title.key, "domain.ldap_bind.timeout.title");
         assert_eq!(r.summary().key, "domain.ldap_bind.summary_failed");
         assert_eq!(r.details()[0].value, "not_reached");
+        assert_eq!(
+            r.findings()[0].steps[2].key,
+            "domain.ports.step.admin_silent"
+        );
     }
 
     #[tokio::test]
