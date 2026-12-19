@@ -206,9 +206,12 @@ Jeśli `Copy-VMFile` kończy się błędem „Serwer RPC jest niedostępny” (`
 
 ```powershell
 $s = New-PSSession -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin'
-Copy-Item target\release\pcdiag-cli.exe -Destination C:\pcdiag\ -ToSession $s -Force
+Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\pcdiag | Out-Null }
+Copy-Item target\release\pcdiag-cli.exe -Destination C:\pcdiag\pcdiag-cli.exe -ToSession $s -Force
 Remove-PSSession $s
 ```
+
+`Copy-Item -ToSession` nie tworzy brakującego folderu docelowego. Bez `New-Item` po przywróceniu punktu kontrolnego „sprawny” (zapisanego przed pierwszym kopiowaniem) kończy się serią błędów „The directory name is invalid”.
 
 Exe musi mieć statycznie dołączoną bibliotekę uruchomieniową C (`+crt-static` w `.cargo/config.toml`). Czysty Windows nie ma `VCRUNTIME140.dll`, a bez niej program nie wypisuje nic i kończy się kodem `-1073741515` (`0xC0000135`). PowerShell nie pokazuje przy tym żadnego komunikatu. Jeśli program milczy, zacznij od `$LASTEXITCODE`.
 
