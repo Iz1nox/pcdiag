@@ -42,7 +42,8 @@ pub struct DcInfo {
 }
 
 /// The secure channel between this computer and its domain, as
-/// `nltest /sc_query` reports it (`NETLOGON_CONTROL_TC_QUERY`).
+/// `nltest /sc_query` (`NETLOGON_CONTROL_TC_QUERY`) or `nltest /sc_verify`
+/// (`NETLOGON_CONTROL_TC_VERIFY`) reports it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecureChannel {
     /// The controller the channel is set up with (`\\dc01.firma.local`
@@ -51,6 +52,12 @@ pub struct SecureChannel {
     pub dc: Option<String>,
     /// Win32 status of the channel: 0 = working.
     pub status: u32,
+    /// Win32 status of the verification ("Trust Verification Status"):
+    /// 0 = the controller accepted the computer's password. `None` for a
+    /// query, which verifies nothing: in the lab it said 0 while the
+    /// verification said 86 (ERROR_INVALID_PASSWORD).
+    #[serde(default)]
+    pub verification: Option<u32>,
 }
 
 /// A ticket in the Kerberos cache of the current logon session, as
@@ -118,6 +125,11 @@ pub trait DomainProbe: Send + Sync {
     /// State of the secure channel with `domain`. Asks the local Netlogon
     /// service, which keeps the channel; no admin rights needed.
     async fn secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel>;
+
+    /// Has Netlogon verify the secure channel with `domain`: the
+    /// controller checks the computer's password. Needs admin rights:
+    /// `AccessDenied` otherwise.
+    async fn verify_secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel>;
 
     /// The logged-on user as `DOMAIN\user` (`GetUserNameExW`,
     /// `NameSamCompatible`); for a local account the domain part is the

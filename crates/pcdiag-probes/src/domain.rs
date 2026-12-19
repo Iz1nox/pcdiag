@@ -1,5 +1,5 @@
 //! `DomainProbe` for Windows: the DC locator (`DsGetDcNameW`) and the
-//! Netlogon secure channel query (`I_NetLogonControl2`).
+//! Netlogon secure channel query and verification (`I_NetLogonControl2`).
 
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
@@ -11,7 +11,8 @@ use pcdiag_core::probe::{
 use pcdiag_core::{ProbeError, ProbeResult};
 use windows::Win32::Foundation::{HANDLE, LUID, NTSTATUS};
 use windows::Win32::NetworkManagement::NetManagement::{
-    I_NetLogonControl2, NETLOGON_CONTROL_TC_QUERY, NETLOGON_INFO_2, NetApiBufferFree,
+    I_NetLogonControl2, NETLOGON_CONTROL_TC_QUERY, NETLOGON_CONTROL_TC_VERIFY, NETLOGON_INFO_2,
+    NETLOGON_VERIFY_STATUS_RETURNED, NetApiBufferFree,
 };
 use windows::Win32::Networking::ActiveDirectory::{
     DOMAIN_CONTROLLER_INFOW, DS_CLOSEST_FLAG, DS_DIRECTORY_SERVICE_REQUIRED, DS_FORCE_REDISCOVERY,
@@ -62,7 +63,18 @@ impl DomainProbe for WindowsDomain {
 
     async fn secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel> {
         let domain = domain.to_owned();
-        blocking(NETLOGON_TIMEOUT, move || secure_channel(&domain)).await
+        blocking(NETLOGON_TIMEOUT, move || {
+            secure_channel(&domain, NETLOGON_CONTROL_TC_QUERY)
+        })
+        .await
+    }
+
+    async fn verify_secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel> {
+        let domain = domain.to_owned();
+        blocking(NETLOGON_TIMEOUT, move || {
+            secure_channel(&domain, NETLOGON_CONTROL_TC_VERIFY)
+        })
+        .await
     }
 
     async fn logon_user(&self) -> ProbeResult<String> {
@@ -151,7 +163,9 @@ fn find_dc(domain: &str, rediscover: bool) -> ProbeResult<Option<DcInfo>> {
     Ok(Some(result))
 }
 
-fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
+/// `function`: `NETLOGON_CONTROL_TC_QUERY` (anyone) or
+/// `NETLOGON_CONTROL_TC_VERIFY` (admins only).
+fn secure_channel(domain: &str, function: u32) -> ProbeResult<SecureChannel> {
     let name = HSTRING::from(domain);
     // Data points at a NETLOGON_CONTROL_DATA_INFORMATION union whose member
     // is the domain name pointer: so a pointer to the pointer, as in C's
@@ -159,13 +173,13 @@ fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
     // characters as an address and crash the process (lab, 0xC0000005).
     let name_ptr: *const u16 = name.as_ptr();
     let mut buffer: *mut u8 = std::ptr::null_mut();
-    // SAFETY: level 2 with TC_QUERY takes a pointer to the domain name
+    // SAFETY: level 2 with TC_QUERY or TC_VERIFY takes a pointer to the domain name
     // pointer (both live for the call) and returns NETLOGON_INFO_2, freed
     // below.
     let code = unsafe {
         I_NetLogonControl2(
             PCWSTR::null(),
-            NETLOGON_CONTROL_TC_QUERY,
+            function,
             2,
             (&raw const name_ptr).cast(),
             &raw mut buffer,
@@ -182,6 +196,7 @@ fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
         return Ok(SecureChannel {
             dc: None,
             status: code,
+            verification: None,
         });
     }
     // SAFETY: success returns a NETLOGON_INFO_2 we own.
@@ -190,6 +205,9 @@ fn secure_channel(domain: &str) -> ProbeResult<SecureChannel> {
         SecureChannel {
             dc: text(info.netlog2_trusted_dc_name),
             status: info.netlog2_tc_connection_status,
+            // With TC_VERIFY this member holds the verification status.
+            verification: (info.netlog2_flags & NETLOGON_VERIFY_STATUS_RETURNED != 0)
+                .then_some(info.netlog2_pdc_connection_status),
         }
     };
     // SAFETY: allocated by I_NetLogonControl2, freed once.

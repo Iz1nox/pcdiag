@@ -216,6 +216,7 @@ struct Fixture {
 
 /// `"domain": {"dc": {...} | null | {"error": ...},
 ///             "secure_channel": {"dc": "dc01.firma.local", "status": 0},
+///             "secure_channel_verify": {"dc": ..., "status": 0, "verification": 0},
 ///             "user": "FIRMA\\a.nowak",
 ///             "tickets": [{"server": "krbtgt/FIRMA.LOCAL", ...}]}`.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -224,6 +225,7 @@ struct DomainFixture {
     #[serde(default, deserialize_with = "present")]
     dc: Option<Answer<Option<DcInfo>>>,
     secure_channel: Option<Answer<SecureChannel>>,
+    secure_channel_verify: Option<Answer<SecureChannel>>,
     user: Option<Answer<String>>,
     tickets: Option<Answer<Vec<KerberosTicket>>>,
     #[serde(default)]
@@ -610,6 +612,14 @@ impl DomainProbe for MockMachine {
         fixture_answer(
             self.fixture.domain.secure_channel.as_ref(),
             "domain.secure_channel",
+        )
+    }
+
+    async fn verify_secure_channel(&self, domain: &str) -> ProbeResult<SecureChannel> {
+        self.record(format!("domain.secure_channel_verify {domain}"));
+        fixture_answer(
+            self.fixture.domain.secure_channel_verify.as_ref(),
+            "domain.secure_channel_verify",
         )
     }
 

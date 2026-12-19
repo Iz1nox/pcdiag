@@ -42,6 +42,21 @@ async fn secure_channel_status_agrees_with_nltest() {
     assert_ne!(channel.status, 0);
 }
 
+/// Not elevated, Netlogon refuses (as `nltest /sc_verify` does with
+/// ERROR_ACCESS_DENIED); elevated, it reports the same failing status.
+#[tokio::test]
+async fn secure_channel_verification_agrees_with_nltest() {
+    let nltest = nltest_status(&format!("/sc_verify:{NO_DOMAIN}"));
+    match WindowsDomain.verify_secure_channel(NO_DOMAIN).await {
+        Err(pcdiag_core::ProbeError::AccessDenied) => assert_eq!(nltest, 5),
+        Ok(channel) => {
+            assert_eq!(channel.status, nltest);
+            assert_ne!(channel.status, 0);
+        }
+        Err(err) => panic!("{err}"),
+    }
+}
+
 #[tokio::test]
 async fn logon_user_agrees_with_whoami() {
     let out = Command::new("whoami").output().unwrap();

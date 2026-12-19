@@ -15,6 +15,10 @@ async fn main() {
     let probe = pcdiag_probes::domain::WindowsDomain;
     println!("find_dc: {:#?}", probe.find_dc(&domain, false).await);
     println!("secure_channel: {:#?}", probe.secure_channel(&domain).await);
+    println!(
+        "verify_secure_channel: {:#?}",
+        probe.verify_secure_channel(&domain).await
+    );
     println!("logon_user: {:?}", probe.logon_user().await);
     println!("kerberos_tickets: {:#?}", probe.kerberos_tickets().await);
     if let Some(host) = std::env::args().nth(2) {
