@@ -202,6 +202,14 @@ cargo build --release -p pcdiag-cli
 Copy-VMFile PC-KSIEGOWA-07 -SourcePath target\release\pcdiag-cli.exe -DestinationPath C:\pcdiag\pcdiag-cli.exe -CreateFullPath -FileSource Host -Force
 ```
 
+Jeśli `Copy-VMFile` kończy się błędem „Serwer RPC jest niedostępny” (`0x800706BA`), choć wcześniej działał, kopiuj przez PowerShell Direct. Ta droga nie zależy od usługi gościa (`vmicguestinterface`, uruchamianej na żądanie):
+
+```powershell
+$s = New-PSSession -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin'
+Copy-Item target\release\pcdiag-cli.exe -Destination C:\pcdiag\ -ToSession $s -Force
+Remove-PSSession $s
+```
+
 Exe musi mieć statycznie dołączoną bibliotekę uruchomieniową C (`+crt-static` w `.cargo/config.toml`). Czysty Windows nie ma `VCRUNTIME140.dll`, a bez niej program nie wypisuje nic i kończy się kodem `-1073741515` (`0xC0000135`). PowerShell nie pokazuje przy tym żadnego komunikatu. Jeśli program milczy, zacznij od `$LASTEXITCODE`.
 
 Na kliencie, jako `a.nowak`, w zwykłym PowerShellu (bez administratora, jak zwykły użytkownik):
