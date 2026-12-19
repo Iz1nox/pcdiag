@@ -276,6 +276,9 @@ struct EventEntry {
     id: u32,
     /// `2026-12-01T10:00:00Z`.
     time: String,
+    /// 2 error, 3 warning, 4 information (0 when left out).
+    #[serde(default)]
+    level: u8,
     #[serde(default)]
     data: BTreeMap<String, String>,
 }
@@ -557,6 +560,7 @@ impl EventLogProbe for MockMachine {
                     provider: e.provider.clone(),
                     id: e.id,
                     time,
+                    level: e.level,
                     data: e.data.clone(),
                 });
             }

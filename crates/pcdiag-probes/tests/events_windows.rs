@@ -80,6 +80,8 @@ async fn agrees_with_wevtutil() {
         times == expected || times[..times.len() - 1] == expected[1..],
         "probe {times:?}\nwevtutil {expected:?}"
     );
+    // Kernel-General writes these as information (level 4).
+    assert!(events.iter().all(|e| e.level == 4), "{events:?}");
     // 16 has named data, e.g. the hive path.
     let hive = events
         .iter()

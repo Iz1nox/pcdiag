@@ -83,6 +83,9 @@ fn parse_event_xml(xml: &str) -> Option<Event> {
         xml[open_end..close].trim().parse().ok()?
     };
     let time = parse_system_time(&attribute(xml, "<TimeCreated ", "SystemTime")?)?;
+    let level = element(xml, "Level")
+        .and_then(|l| l.trim().parse().ok())
+        .unwrap_or(0);
     let mut data = BTreeMap::new();
     if let Some(start) = xml.find("<EventData") {
         let end = xml[start..]
@@ -116,8 +119,17 @@ fn parse_event_xml(xml: &str) -> Option<Event> {
         provider: unescape(&provider),
         id,
         time,
+        level,
         data,
     })
+}
+
+/// Text of the first `<name>...</name>` element.
+fn element<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
+    let open = format!("<{name}>");
+    let start = xml.find(&open)? + open.len();
+    let end = start + xml[start..].find(&format!("</{name}>"))?;
+    Some(&xml[start..end])
 }
 
 /// Value of `name='...'` (or `"..."`) in the first tag starting with `tag`.
@@ -306,7 +318,7 @@ mod tests {
     fn rendered_events() {
         let xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System>\
             <Provider Name='Application Error' Guid='{a}'/><EventID Qualifiers='0'>1000</EventID>\
-            <TimeCreated SystemTime='2026-12-17T20:33:32.8029342Z'/></System><EventData>\
+            <Version>0</Version><Level>2</Level><TimeCreated SystemTime='2026-12-17T20:33:32.8029342Z'/></System><EventData>\
             <Data Name='AppName'>Example &amp; Co.exe</Data><Data Name='ExceptionCode'>c0000409</Data>\
             <Data Name='Empty'/><Data Name='AppPath'></Data></EventData></Event>";
         let e = parse_event_xml(xml).unwrap();
@@ -316,6 +328,7 @@ mod tests {
         assert_eq!(e.data["ExceptionCode"], "c0000409");
         assert_eq!(e.data["Empty"], "");
         assert_eq!(e.data["AppPath"], "");
+        assert_eq!(e.level, 2);
 
         // Unnamed data (EventLog 6008, BugCheck 1001) by position.
         let xml = "<Event><System><Provider Name='EventLog'/><EventID Qualifiers='32768'>6008</EventID>\
@@ -326,6 +339,7 @@ mod tests {
         assert_eq!(e.data["1"], "14:48:32");
         assert_eq!(e.data["2"], "2026-10-18");
         assert_eq!(e.data["3"], "");
+        assert_eq!(e.level, 0, "no <Level> element");
         assert!(parse_event_xml("<Event><System></System></Event>").is_none());
     }
 

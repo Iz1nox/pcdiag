@@ -14,6 +14,10 @@ pub struct Event {
     pub id: u32,
     /// `TimeCreated`, seconds since 1970 (UTC).
     pub time: i64,
+    /// `Level`: 1 critical, 2 error, 3 warning, 4 information; 0 when the
+    /// event has none.
+    #[serde(default)]
+    pub level: u8,
     /// `EventData`: named `<Data Name='AppName'>` values by name, unnamed
     /// ones by position ("1", "2"...).
     #[serde(default)]
