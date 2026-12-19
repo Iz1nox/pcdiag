@@ -18,6 +18,13 @@ use crate::blocking::blocking;
 
 const TIMEOUT: Duration = Duration::from_secs(8);
 
+/// The event log service rejects a query with more than about 22 terms
+/// ("the specified query is invalid", 0x80073A99; measured on Windows 11:
+/// 21 providers and the time pass, 22 do not). Longer lists of providers
+/// or IDs are split into several queries of at most this many each, so a
+/// query has at most 8 + 8 + 4 levels + the time.
+const MAX_TERMS: usize = 8;
+
 #[derive(Debug, Default)]
 pub struct WindowsEventLog;
 
@@ -25,21 +32,52 @@ pub struct WindowsEventLog;
 impl EventLogProbe for WindowsEventLog {
     async fn read(&self, log: &str, filter: &EventFilter) -> ProbeResult<Vec<Event>> {
         let log = log.to_owned();
-        let xpath = xpath(filter);
+        let queries = xpaths(filter);
         let max = filter.max_events;
         blocking(TIMEOUT + Duration::from_secs(1), move || {
             #[cfg(windows)]
             {
-                windows_read(&log, &xpath, max, Instant::now() + TIMEOUT)
+                let deadline = Instant::now() + TIMEOUT;
+                let mut events = Vec::new();
+                for xpath in &queries {
+                    events.extend(windows_read(&log, xpath, max, deadline)?);
+                }
+                // The chunks do not overlap; merge them newest first.
+                events.sort_by_key(|e| std::cmp::Reverse(e.time));
+                events.truncate(max);
+                Ok(events)
             }
             #[cfg(not(windows))]
             {
-                let _ = (log, xpath, max, Instant::now());
+                let _ = (log, queries, max, Instant::now());
                 Err(ProbeError::Unavailable("event log needs Windows".into()))
             }
         })
         .await
     }
+}
+
+/// The queries for `filter`: one, or one per chunk of providers and IDs
+/// when the lists are long (see [`MAX_TERMS`]).
+fn xpaths(filter: &EventFilter) -> Vec<String> {
+    // An empty list is one empty chunk: no condition on that field.
+    let chunks = |len: usize| -> Vec<std::ops::Range<usize>> {
+        (0..len.max(1))
+            .step_by(MAX_TERMS)
+            .map(|start| start..(start + MAX_TERMS).min(len))
+            .collect()
+    };
+    let mut queries = Vec::new();
+    for providers in chunks(filter.providers.len()) {
+        for ids in chunks(filter.ids.len()) {
+            queries.push(xpath(&EventFilter {
+                providers: filter.providers[providers.clone()].to_vec(),
+                ids: filter.ids[ids].to_vec(),
+                ..filter.clone()
+            }));
+        }
+    }
+    queries
 }
 
 /// `*[System[Provider[@Name='A' or @Name='B'] and (EventID=41 or
@@ -327,6 +365,22 @@ mod tests {
         assert_eq!(
             xpath(&errors),
             "*[System[(Level=1 or Level=2) and TimeCreated[@SystemTime>='1970-01-01T00:00:00.000Z']]]"
+        );
+        assert_eq!(xpaths(&errors), [xpath(&errors)]);
+        // 20 providers and 9 IDs: chunks of 8, 8 and 4 providers times
+        // 8 and 1 IDs.
+        let long = EventFilter {
+            providers: (0..20).map(|i| format!("P{i}")).collect(),
+            ids: (1..=9).collect(),
+            ..errors
+        };
+        let queries = xpaths(&long);
+        assert_eq!(queries.len(), 6);
+        assert!(queries[5].contains("@Name='P16'") && queries[5].contains("EventID=9"));
+        assert!(
+            queries
+                .iter()
+                .all(|q| q.matches(" or ").count() <= 7 + 7 + 1)
         );
     }
 

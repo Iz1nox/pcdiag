@@ -147,6 +147,35 @@ async fn level_filter_agrees_with_wevtutil() {
 }
 
 #[tokio::test]
+async fn long_filters_are_not_rejected() {
+    // The event log service rejects an XPath query with more than about
+    // 22 terms ("the specified query is invalid"): 22 providers, three
+    // levels and the time. Kernel-General is among them, so something
+    // is found.
+    let mut providers: Vec<String> = (0..21).map(|i| format!("No-Such-Provider-{i}")).collect();
+    providers.push("Microsoft-Windows-Kernel-General".into());
+    let ids: Vec<u32> = (1..=30).collect();
+    let filter = EventFilter {
+        ids,
+        providers,
+        since: 0,
+        max_events: 5,
+        max_level: Some(4),
+    };
+    let events = WindowsEventLog.read("System", &filter).await.unwrap();
+    assert_eq!(events.len(), 5);
+    assert!(
+        events
+            .iter()
+            .all(|e| e.provider == "Microsoft-Windows-Kernel-General" && e.id <= 30)
+    );
+    assert!(
+        events.windows(2).all(|w| w[0].time >= w[1].time),
+        "newest first"
+    );
+}
+
+#[tokio::test]
 async fn missing_log() {
     let filter = EventFilter {
         ids: vec![1],
