@@ -278,4 +278,11 @@ Wynik zależy od tego, jak dawno wyłączono DC i co od tego czasu pytało o kon
 
 Znany, nieodtworzony przypadek: w jednym przebiegu (DC wyłączony około 20 minut, Anna bez biletów Kerberos) `domain.secure_channel` zgłosił kod `1749` („Kontekst zabezpieczeń jest nieprawidłowy”), bez przyczyny, bo check nie zna tego kodu. Później nie dało się go wywołać: zawsze był `NERR_Success` albo `1311`, także po wymuszonym wyszukaniu, z checkami uruchomionymi równolegle i po `klist purge`. Jeśli pojawi się znowu, od razu uruchom w tej samej sesji `nltest /sc_query:firma.local` i zanotuj, co działo się wcześniej.
 
-Po każdym scenariuszu wróć do punktu kontrolnego (`Restore-VMCheckpoint -Name sprawny -VMName DC01, PC-KSIEGOWA-07 -Confirm:$false`).
+Po każdym scenariuszu wróć do punktu kontrolnego. `Restore-VMCheckpoint -VMName` przyjmuje tylko jedną maszynę, więc oba punkty kontrolne przekaż przez potok. Maszyny zostają wyłączone. DC uruchamiaj pierwszy, a potem wgraj na klienta aktualny `pcdiag-cli.exe`, bo przywrócenie cofa także ten plik:
+
+```powershell
+Get-VMSnapshot -VMName DC01, PC-KSIEGOWA-07 -Name sprawny | Restore-VMSnapshot -Confirm:$false
+Start-VM DC01
+Start-Sleep 120
+Start-VM PC-KSIEGOWA-07
+```
