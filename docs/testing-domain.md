@@ -268,7 +268,7 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | zablokowany port | na DC reguła zapory blokująca TCP 389: `New-NetFirewallRule -DisplayName 'pcdiag-lab blokada LDAP 389' -Direction Inbound -Protocol TCP -LocalPort 389 -Action Block` (UDP 389 zostaje, lokalizator działa) | `domain.ports` i `domain.ldap_bind` Fail dla 389, reszta OK (sprawdzone w labie 2026-12-19) |
 | brak `fs01` | usuń alias DNS `fs01` | checki dysków (M4) |
 | brak dostępu do `gpt.ini` | w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu jednego GPO | `gpo.gpt_access` (M4) |
-| profil sieci nie domenowy | na kliencie zablokuj LDAP do DC przed logowaniem (reguła zapory po stronie DC), zaloguj się ponownie | `domain.network_profile` Warning |
+| profil sieci nie domenowy | przy blokadzie TCP 389 z poprzedniego wiersza odłącz i podłącz kabel klienta (`Disconnect-VMNetworkAdapter`, `Connect-VMNetworkAdapter -SwitchName pcdiag-lab`): NLA rozpoznaje domenę przez TCP 389 i daje „Unidentified network”, profil publiczny | `domain.network_profile` Warning (sprawdzone w labie 2026-12-19). Po zdjęciu blokady profil zostaje publiczny, dopiero ponowne podłączenie kabla przywraca `DomainAuthenticated` i OK, tak jak radzi check |
 
 ### Co pokazał scenariusz „brak DC” (19 grudnia 2026)
 
