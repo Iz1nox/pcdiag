@@ -168,6 +168,10 @@ struct DnsEntry {
     record: DnsRecordType,
     #[serde(default)]
     server: Option<IpAddr>,
+    /// Answer only after this long, like a DNS server that does not reply
+    /// (tests use tokio's paused clock, so nobody waits).
+    #[serde(default)]
+    delay_ms: u64,
     #[serde(flatten)]
     answer: Answer<DnsAnswers>,
 }
@@ -473,7 +477,12 @@ impl NetProbe for MockMachine {
             d.name.eq_ignore_ascii_case(name) && d.record == record && d.server == server
         });
         match entry {
-            Some(d) => d.answer.get().map(|a| a.answers),
+            Some(d) => {
+                if d.delay_ms > 0 {
+                    tokio::time::sleep(Duration::from_millis(d.delay_ms)).await;
+                }
+                d.answer.get().map(|a| a.answers)
+            }
             None => missing(&format!("DNS {name} {record:?} via {via}")),
         }
     }
