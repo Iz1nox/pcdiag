@@ -7,7 +7,10 @@
 //! cache; nothing is configured.
 //!
 //! - no controller: failure (logons with cached credentials only, no
-//!   group policy, no file shares);
+//!   group policy, no file shares); also when the locator gives no answer
+//!   before the probe's timeout: with every controller down Windows itself
+//!   needs about 12 s to give up (lab), and no answer in that time is the
+//!   same news for the user;
 //! - the computer is in no AD site: warning (its subnet is missing from
 //!   "Active Directory Sites and Services", so any controller may be
 //!   picked, also one across a slow link);
@@ -17,7 +20,7 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
-use pcdiag_core::probe::DcInfo;
+use pcdiag_core::probe::{DcInfo, ProbeError};
 use pcdiag_core::{
     Category, Check, CheckId, CheckResult, Ctx, DESK_ONLY, Finding, Mode, Severity, Text,
 };
@@ -91,6 +94,23 @@ impl Check for DcDiscovery {
                     self.id(),
                     self.category(),
                     key("summary_none").arg("domain", &domain),
+                    vec![finding],
+                );
+            }
+            Err(ProbeError::Timeout) => {
+                let finding = Finding::new(
+                    Severity::Fail,
+                    key("timeout.title"),
+                    key("timeout.what").arg("domain", &domain),
+                )
+                .cause(key("none.cause"))
+                .step(Text::new("domain.step.network"))
+                .step(Text::new("domain.step.vpn"))
+                .step(Text::new("domain.step.dns"));
+                return CheckResult::evaluated(
+                    self.id(),
+                    self.category(),
+                    key("summary_timeout").arg("domain", &domain),
                     vec![finding],
                 );
             }
@@ -189,6 +209,26 @@ mod tests {
             .iter()
             .map(|f| (f.title.key.as_str(), f.severity))
             .collect()
+    }
+
+    /// The lab with DC01 off: `nltest /dsgetdc:firma.local /force` needed
+    /// 12 s to give up (1355), longer than the probe waits. A locator
+    /// that found no controller in that time is the answer this check is
+    /// for, not a failure to run.
+    #[tokio::test]
+    async fn locator_giving_no_answer_in_time_is_no_controller() {
+        let r = run_with(
+            &DcDiscovery,
+            &machine(r#"{"error": {"kind": "timeout"}}"#),
+            in_domain(),
+        )
+        .await;
+        assert_eq!(r.status(), Status::Fail);
+        assert_eq!(
+            statuses(&r),
+            [("domain.dc_discovery.timeout.title", Severity::Fail)]
+        );
+        assert_eq!(r.summary().key, "domain.dc_discovery.summary_timeout");
     }
 
     #[tokio::test]
