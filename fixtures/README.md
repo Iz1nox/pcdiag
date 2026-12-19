@@ -47,6 +47,7 @@ Rules:
 | `power/no_battery.json` | developer PC (desktop): Win32_Battery empty |
 | `power/battery_worn.json` | synthetic laptop: 57 Wh design, 29.64 Wh full charge (52%), 64% charged; to be checked against a real laptop |
 | `updates/recent.json` | developer PC as returned by the WMI probe: five hotfixes, newest 2026-12-15, service Manual/Running |
+| `updates/cbs_rollup.json` | synthetic, modelled on the lab client (PC-KSIEGOWA-07): CBS cumulative update 26100.9457 installed 2026-09-13 (as measured there), plus a superseded and a not-installed one; the WMI hotfix row is never read |
 | `stability/crashes_none.json` | developer PC: the one Kernel-Power 41 / EventLog 6008 pair in the log (2026-10-18), older than 30 days; data values other than BugcheckCode replaced; time zone rules (Central Europe) as WMI reports them; empty Minidump folder |
 | `stability/crashes_mixed.json` | synthetic, in the event shapes seen on the developer PC: a power loss on 2026-12-02 and a 0x9F blue screen on 2026-12-10 (Kernel-Power 41 + 6008 + BugCheck 1001), its minidump and an older one |
 | `stability/app_crashes.json` | synthetic, in the event shapes seen on the developer PC (Application Error 1000, Application Hang 1002, plus the foreign HidHideWatchdog 1000 and Winlogon 1002 found there) |

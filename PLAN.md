@@ -167,7 +167,7 @@ Design (sekcja 8) opiera się na płynnych animacjach: wjazd elementów, przesuw
 | `startup.programs` | Lista programów autostartu (Run keys, Startup folder, zadania logon) | rejestr, system plików, Task Scheduler |
 | `security.defender` | Defender włączony, definicje aktualne, ochrona w czasie rzeczywistym | WMI `root\Microsoft\Windows\Defender` `MSFT_MpComputerStatus`; inny AV przez `root\SecurityCenter2` |
 | `security.firewall` | Zapora włączona dla profili | API `INetFwPolicy2` lub rejestr |
-| `updates.status` | Ostatnia instalacja aktualizacji, czy usługa wuauserv działa | WMI `Win32_QuickFixEngineering`, Windows Update Agent API |
+| `updates.status` | Ostatnia instalacja aktualizacji zbiorczej systemu, czy usługa wuauserv działa | rejestr CBS (`Component Based Servicing\Packages`, zainstalowany `Package_for_RollupFix`), zapasowo WMI `Win32_QuickFixEngineering` (na komputerze domenowym bez DC trwa ponad 20 s) |
 | `stability.crashes` | BSOD i nieoczekiwane wyłączenia z 30 dni | Event Log System: 41 (Kernel-Power), 1001 (BugCheck), 6008; folder `Minidump` |
 | `stability.app_crashes` | Najczęściej crashujące aplikacje | Application: 1000, 1002 |
 | `drivers.problems` | Urządzenia z błędem (żółty wykrzyknik) | WMI `Win32_PnPEntity` gdzie `ConfigManagerErrorCode != 0` |

@@ -486,6 +486,7 @@ updates.status.title = Aktualizacje Windows
 updates.status.summary = Ostatnia aktualizacja {date} ({days} dni temu)
 updates.status.summary_unknown = Brak informacji o zainstalowanych aktualizacjach
 updates.status.detail.latest = Ostatnia aktualizacja: {hotfix}, {date}
+updates.status.detail.latest_rollup = Ostatnia aktualizacja zbiorcza: kompilacja {build}, {date}
 updates.status.detail.service = Usługa Windows Update: {state:key}, uruchamianie: {start_mode:key}
 updates.status.old.title = Dawno nie instalowano aktualizacji
 updates.status.old.what = Ostatnią aktualizację zainstalowano {date}, {days} dni temu. Windows dostaje poprawki bezpieczeństwa co miesiąc.
@@ -501,6 +502,7 @@ updates.status.step.restart = Po instalacji uruchom komputer ponownie, żeby akt
 updates.status.step.ask_admin = Na komputerze służbowym zapytaj dział IT: aktualizacjami mogą zarządzać zasady firmy.
 updates.status.step.services = W oknie Usługi (services.msc) ustaw dla „Windows Update” typ uruchomienia „Ręczny”.
 updates.status.tech.hotfix = Ostatnia poprawka
+updates.status.tech.rollup = Pakiet aktualizacji zbiorczej
 updates.status.tech.start_mode = Typ uruchomienia
 
 # --- stability.crashes -------------------------------------------------------------------

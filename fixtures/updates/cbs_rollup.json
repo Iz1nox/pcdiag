@@ -1,0 +1,58 @@
+{
+  "registry": [
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\Packages",
+      "subkeys": [
+        "Microsoft-Windows-WinOcr-FOD-Package~31bf3856ad364e35~amd64~en-US~10.0.26100.9457",
+        "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.8457.1.0",
+        "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9457.1.0",
+        "Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9999.1.0"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\Packages\\Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.8457.1.0",
+      "values": {
+        "CurrentState": { "dword": 80 },
+        "InstallTimeHigh": { "dword": 31271480 },
+        "InstallTimeLow": { "dword": 4102481920 }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\Packages\\Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9457.1.0",
+      "values": {
+        "CurrentState": { "dword": 112 },
+        "InstallTimeHigh": { "dword": 31277998 },
+        "InstallTimeLow": { "dword": 505646592 }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\Packages\\Package_for_RollupFix~31bf3856ad364e35~amd64~~26100.9999.1.0",
+      "values": {
+        "CurrentState": { "dword": 5 },
+        "InstallTimeHigh": { "dword": 31295620 },
+        "InstallTimeLow": { "dword": 3591956480 }
+      }
+    }
+  ],
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT HotFixID, InstalledOn FROM Win32_QuickFixEngineering",
+      "rows": [ { "HotFixID": "KB5126052", "InstalledOn": "9/13/2026" } ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [ { "LocalDateTime": "20261219010000.000000+060" } ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT State, StartMode FROM Win32_Service WHERE Name = 'wuauserv'",
+      "rows": [ { "State": "Stopped", "StartMode": "Manual" } ]
+    }
+  ]
+}
