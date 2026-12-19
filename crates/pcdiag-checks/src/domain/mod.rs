@@ -49,7 +49,10 @@ pub(crate) async fn joined_domain(
 
 /// The domain and the controller the locator gives this computer. Without
 /// a controller the check is skipped: `domain.dc_discovery` reports that
-/// once, instead of every check that needs a controller.
+/// once, instead of every check that needs a controller. A locator that
+/// gives no answer in time counts as no controller: once Netlogon has
+/// forgotten a controller that went down, even the cached lookup takes
+/// longer than the probe waits (lab).
 pub(crate) async fn domain_controller(
     ctx: &Ctx,
     id: CheckId,
@@ -58,7 +61,7 @@ pub(crate) async fn domain_controller(
     let domain = joined_domain(ctx, id.clone(), category).await?;
     match ctx.probes.domain.find_dc(&domain, false).await {
         Ok(Some(dc)) => Ok((domain, dc)),
-        Ok(None) => Err(Box::new(CheckResult::skipped(
+        Ok(None) | Err(ProbeError::Timeout) => Err(Box::new(CheckResult::skipped(
             id,
             category,
             Text::new("skip.no_dc"),

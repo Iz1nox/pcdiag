@@ -284,6 +284,20 @@ mod tests {
         assert_eq!(r.summary().key, "skip.no_dc");
     }
 
+    /// The lab with DC01 off long enough for Netlogon to forget it: the
+    /// locator without rediscovery also took over 8 s, and this check,
+    /// `ldap_bind` and `time_skew` reported an error. No controller in time
+    /// is the same skip as no controller.
+    #[tokio::test]
+    async fn locator_timeout_skips_like_no_controller() {
+        let ok = include_str!("../../../../fixtures/domain/dc_ok.json");
+        let mut json: serde_json::Value = serde_json::from_str(ok).unwrap();
+        json["domain"]["dc"] = serde_json::json!({"error": {"kind": "timeout"}});
+        let r = run_with(&DcPorts, &json.to_string(), in_domain()).await;
+        assert_eq!(r.status(), Status::Skipped);
+        assert_eq!(r.summary().key, "skip.no_dc");
+    }
+
     #[tokio::test]
     async fn offline_reaches_a_controller_with_a_public_address() {
         // 192.0.2.10 is not a private address: offline mode lets it
