@@ -4,10 +4,10 @@
 //!
 //! 1. The system resolver path (`DnsQuery_W`: NRPT, suffixes, cache), as
 //!    logon uses it. No records is a failure.
-//! 2. Then every DNS server of every connected adapter on its own: a
-//!    server that answers "no such name" does not know the domain's zone
-//!    (a home router, a public resolver, an IPv6 server from the
-//!    provider). Windows sends a query to one server and takes its "no
+//! 2. At the same time, every DNS server of every connected adapter on
+//!    its own: a server that answers "no such name" does not know the
+//!    domain's zone (a home router, a public resolver, an IPv6 server
+//!    from the provider). Windows sends a query to one server and takes its "no
 //!    such name" as final, so such a server breaks domain lookups now
 //!    and then: failure. A server that does not answer is a warning.
 //!    Recognized by behavior, not by a list of public resolvers.
@@ -176,6 +176,38 @@ impl Check for DnsSrv {
         let rule = nrpt_rules(ctx).await.into_iter().find(|r| r.covers(&name));
         let net = &ctx.probes.net;
 
+        // Every DNS server of every connected adapter, once each.
+        let mut servers: Vec<(IpAddr, String)> = Vec::new();
+        if rule.is_none() {
+            let adapters = match net.adapters().await {
+                Ok(adapters) => adapters,
+                Err(err) => return probe_failed(self.id(), self.category(), &err),
+            };
+            for adapter in adapters.iter().filter(|a| a.up) {
+                for server in &adapter.dns_servers {
+                    if !servers.iter().any(|(s, _)| s == server) {
+                        servers.push((*server, adapter.name.clone()));
+                    }
+                }
+            }
+        }
+        // Sent before the system query and answered while it runs: with a
+        // silent server both wait out their timeout, one after the other
+        // they took 16 s against the check's 10 s (lab, DC01 off).
+        let mut asks = JoinSet::new();
+        for (index, (server, _)) in servers.iter().enumerate() {
+            let net = net.clone();
+            let (server, name) = (*server, name.clone());
+            asks.spawn(async move {
+                let answer = match net.dns_query(&name, DnsRecordType::Srv, Some(server)).await {
+                    Ok(found) if found.is_empty() => ServerAnswer::Unknown,
+                    Ok(_) => ServerAnswer::Knows,
+                    Err(ProbeError::BlockedOffline) => ServerAnswer::Offline,
+                    Err(_) => ServerAnswer::Silent,
+                };
+                (index, answer)
+            });
+        }
         let mut findings = Vec::new();
         let (records, system_error) = match net.dns_query(&name, DnsRecordType::Srv, None).await {
             Ok(records) => (records, None),
@@ -205,35 +237,6 @@ impl Check for DnsSrv {
             findings.push(finding);
         }
 
-        // Every DNS server of every connected adapter, once each.
-        let mut servers: Vec<(IpAddr, String)> = Vec::new();
-        if rule.is_none() {
-            let adapters = match net.adapters().await {
-                Ok(adapters) => adapters,
-                Err(err) => return probe_failed(self.id(), self.category(), &err),
-            };
-            for adapter in adapters.iter().filter(|a| a.up) {
-                for server in &adapter.dns_servers {
-                    if !servers.iter().any(|(s, _)| s == server) {
-                        servers.push((*server, adapter.name.clone()));
-                    }
-                }
-            }
-        }
-        let mut asks = JoinSet::new();
-        for (index, (server, _)) in servers.iter().enumerate() {
-            let net = net.clone();
-            let (server, name) = (*server, name.clone());
-            asks.spawn(async move {
-                let answer = match net.dns_query(&name, DnsRecordType::Srv, Some(server)).await {
-                    Ok(found) if found.is_empty() => ServerAnswer::Unknown,
-                    Ok(_) => ServerAnswer::Knows,
-                    Err(ProbeError::BlockedOffline) => ServerAnswer::Offline,
-                    Err(_) => ServerAnswer::Silent,
-                };
-                (index, answer)
-            });
-        }
         let mut answers = vec![ServerAnswer::Silent; servers.len()];
         while let Some(joined) = asks.join_next().await {
             if let Ok((index, answer)) = joined {
@@ -457,6 +460,29 @@ mod tests {
         assert_eq!(r.status(), Status::Warning);
         assert_eq!(r.summary().key, "domain.dns_srv.summary_cached");
         assert_eq!(r.summary().get("count"), Some("1"));
+    }
+
+    /// The lab with DC01, the only DNS server, off and Windows' cache
+    /// expired: the system path waited out the probe's 8 s, then the
+    /// server was asked on its own for 8 s more, and the check ran past
+    /// its 10 s limit. Both questions now go out at once.
+    #[tokio::test(start_paused = true)]
+    async fn silent_dns_server_is_asked_in_parallel() {
+        let mut json: serde_json::Value =
+            serde_json::from_str(&machine(&[], &[("192.0.2.10", None)], None)).unwrap();
+        for entry in json["net"]["dns"].as_array_mut().unwrap() {
+            if entry["name"] == NAME {
+                entry["delay_ms"] = 8000.into();
+                entry["error"] = serde_json::json!({"kind": "timeout"});
+                entry.as_object_mut().unwrap().remove("answers");
+            }
+        }
+        let start = tokio::time::Instant::now();
+        let r = run_with(&DnsSrv, &json.to_string(), in_domain()).await;
+        let took = start.elapsed();
+        assert!(took < std::time::Duration::from_secs(9), "{took:?}");
+        assert_eq!(r.status(), Status::Fail);
+        assert_eq!(r.summary().key, "domain.dns_srv.summary_none");
     }
 
     #[tokio::test]
