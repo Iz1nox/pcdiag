@@ -2,12 +2,15 @@
 //! section 5.1): connect to port 389, read the root DSE, log on as the
 //! current user (Negotiate, as group policy does). Any failing step is a
 //! failure; a local account skips the logon. LDAPS (636) is reported in
-//! the details only: many domains have no certificate for it.
+//! the details only: many domains have no certificate for it. No answer
+//! before the probe's timeout is a failure too: with a dead DNS server
+//! wldap32 cannot even resolve the controller's name (lab).
 
 use async_trait::async_trait;
 use pcdiag_core::probe::{LdapOutcome, LdapStage};
 use pcdiag_core::{
-    Category, Check, CheckId, CheckResult, Ctx, DESK_ONLY, Finding, Mode, Severity, Text,
+    Category, Check, CheckId, CheckResult, Ctx, DESK_ONLY, Finding, Mode, ProbeError, Severity,
+    Text,
 };
 
 use super::domain_controller;
@@ -63,44 +66,65 @@ impl Check for LdapBind {
             probe.ldap(&dc.name, false, !local_account),
             probe.ldap(&dc.name, true, false)
         );
+        // `None`: no answer in time.
         let plain = match plain {
-            Ok(outcome) => outcome,
+            Ok(outcome) => Some(outcome),
+            Err(ProbeError::Timeout) => None,
             Err(err) => return probe_failed(self.id(), self.category(), &err),
         };
         let ldaps: Option<LdapOutcome> = ldaps.ok();
+        // For the summary and the logon line, no answer is a failed connect.
+        let failed = match &plain {
+            Some(outcome) => outcome.failed,
+            None => Some((LdapStage::Connect, 0)),
+        };
 
-        let finding = plain.failed.map(|(stage, code)| {
-            let (name, cause) = match stage {
-                LdapStage::Connect => ("connect", "connect.cause"),
-                LdapStage::RootDse => ("root_dse", "root_dse.cause"),
-                LdapStage::Bind if code == INVALID_CREDENTIALS => ("refused", "refused.cause"),
-                LdapStage::Bind => ("bind", "bind.cause"),
-            };
-            let mut finding = Finding::new(
-                Severity::Fail,
-                key(&format!("{name}.title")),
-                key(&format!("{name}.what"))
-                    .arg("dc", &dc.name)
-                    .arg("user", &user),
-            )
-            .cause(key(cause));
-            finding = match stage {
-                LdapStage::Bind => finding
-                    .step(Text::new("domain.kerberos.step.relock"))
-                    .step(key("step.admin")),
-                _ => finding
-                    .step(Text::new("domain.ports.step.vpn"))
-                    .step(key("step.admin")),
-            };
-            finding
-                .tech(key("tech.dc"), dc.name.clone())
-                .tech(key("tech.code"), code.to_string())
-        });
+        let finding = match &plain {
+            None => Some(
+                Finding::new(
+                    Severity::Fail,
+                    key("timeout.title"),
+                    key("timeout.what").arg("dc", &dc.name),
+                )
+                .cause(key("timeout.cause"))
+                .step(Text::new("domain.step.dns"))
+                .step(Text::new("domain.ports.step.vpn"))
+                .step(key("step.admin"))
+                .tech(key("tech.dc"), dc.name.clone()),
+            ),
+            Some(outcome) => outcome.failed.map(|(stage, code)| {
+                let (name, cause) = match stage {
+                    LdapStage::Connect => ("connect", "connect.cause"),
+                    LdapStage::RootDse => ("root_dse", "root_dse.cause"),
+                    LdapStage::Bind if code == INVALID_CREDENTIALS => ("refused", "refused.cause"),
+                    LdapStage::Bind => ("bind", "bind.cause"),
+                };
+                let mut finding = Finding::new(
+                    Severity::Fail,
+                    key(&format!("{name}.title")),
+                    key(&format!("{name}.what"))
+                        .arg("dc", &dc.name)
+                        .arg("user", &user),
+                )
+                .cause(key(cause));
+                finding = match stage {
+                    LdapStage::Bind => finding
+                        .step(Text::new("domain.kerberos.step.relock"))
+                        .step(key("step.admin")),
+                    _ => finding
+                        .step(Text::new("domain.ports.step.vpn"))
+                        .step(key("step.admin")),
+                };
+                finding
+                    .tech(key("tech.dc"), dc.name.clone())
+                    .tech(key("tech.code"), code.to_string())
+            }),
+        };
 
-        let summary = match plain.failed {
+        let summary = match failed {
             None => key("summary")
                 .arg("dc", &dc.name)
-                .arg("ms", plain.elapsed_ms),
+                .arg("ms", plain.as_ref().map_or(0, |o| o.elapsed_ms)),
             Some((LdapStage::Bind, _)) => key("summary_bind").arg("dc", &dc.name),
             Some(_) => key("summary_failed").arg("dc", &dc.name),
         };
@@ -110,7 +134,7 @@ impl Check for LdapBind {
             summary,
             finding.into_iter().collect(),
         );
-        if let Some(context) = &plain.naming_context {
+        if let Some(context) = plain.as_ref().and_then(|o| o.naming_context.as_ref()) {
             result = result.detail(
                 key("detail.context").arg("context", context),
                 context.clone(),
@@ -119,7 +143,7 @@ impl Check for LdapBind {
         let logon = if local_account {
             "domain.ldap_bind.logon.skipped"
         } else {
-            match plain.failed {
+            match failed {
                 None => "domain.ldap_bind.logon.ok",
                 Some((LdapStage::Bind, _)) => "domain.ldap_bind.logon.failed",
                 Some(_) => "domain.ldap_bind.logon.not_reached",
@@ -208,6 +232,22 @@ mod tests {
             assert_eq!(r.status(), Status::Fail, "{failed}");
             assert_eq!(r.findings()[0].title.key, title);
         }
+    }
+
+    /// The lab client with DNS pointed at a dead server: wldap32 could not
+    /// resolve the controller's name and the probe timed out after 8 s;
+    /// the check reported an error. No LDAP answer in time is a failure.
+    #[tokio::test]
+    async fn no_ldap_answer_in_time_fails() {
+        let mut json: serde_json::Value =
+            serde_json::from_str(&machine(WORKS, WORKS, USER)).unwrap();
+        json["domain"]["ldap"][0] = serde_json::json!(
+            {"host": "dc01.firma.local", "ssl": false, "error": {"kind": "timeout"}});
+        let r = run_with(&LdapBind, &json.to_string(), in_domain()).await;
+        assert_eq!(r.status(), Status::Fail);
+        assert_eq!(r.findings()[0].title.key, "domain.ldap_bind.timeout.title");
+        assert_eq!(r.summary().key, "domain.ldap_bind.summary_failed");
+        assert_eq!(r.details()[0].value, "not_reached");
     }
 
     #[tokio::test]
