@@ -32,4 +32,8 @@ pub trait SystemProbe: Send + Sync {
     /// Distinguished name of the computer object in AD (shows the OU).
     /// `None` outside a domain. Needs a reachable domain controller.
     async fn computer_object_dn(&self) -> ProbeResult<Option<String>>;
+
+    /// SID of the account this process runs as (`S-1-5-21-...`), from
+    /// its token. Group Policy keeps the user's state under this name.
+    async fn user_sid(&self) -> ProbeResult<String>;
 }

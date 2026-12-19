@@ -29,6 +29,20 @@ async fn elevation_agrees_with_whoami() {
 }
 
 #[tokio::test]
+async fn user_sid_agrees_with_whoami() {
+    // `whoami /user /fo csv /nh` prints "name","S-1-5-...".
+    let out = std::process::Command::new("whoami")
+        .args(["/user", "/fo", "csv", "/nh"])
+        .output()
+        .unwrap();
+    let line = String::from_utf8_lossy(&out.stdout);
+    let expected = line.trim().rsplit(',').next().unwrap().trim_matches('"');
+    let sid = WindowsSystem.user_sid().await.unwrap();
+    assert!(sid.starts_with("S-1-5-"), "{sid}");
+    assert_eq!(sid, expected);
+}
+
+#[tokio::test]
 async fn membership_agrees_with_wmi() {
     let rows = WindowsWmi::default()
         .query(

@@ -12,7 +12,8 @@
 //!   "system": { "computer_name": "PC-DOM-01", "elevated": false,
 //!               "computer_object_dn": {"error": {"kind": "timeout"}},
 //!               "join": {"status": "workgroup", "name": "WORKGROUP"},
-//!               "domain_dns_name": null },
+//!               "domain_dns_name": null,
+//!               "user_sid": "S-1-5-21-1000-1000-1000-1101" },
 //!   "wmi": [ { "namespace": "root\\cimv2",
 //!              "query": "SELECT * FROM Win32_LogicalDisk",
 //!              "rows": [ {"DeviceID": "C:", "Size": "128034676736"} ] } ],
@@ -90,6 +91,7 @@ struct SystemFixture {
     domain_dns_name: Option<Answer<Option<String>>>,
     #[serde(default, deserialize_with = "present")]
     computer_object_dn: Option<Answer<Option<String>>>,
+    user_sid: Option<Answer<String>>,
 }
 
 /// Keeps a field set to `null` (`Some(Value(None))`) apart from a missing
@@ -449,6 +451,11 @@ impl SystemProbe for MockMachine {
             self.fixture.system.computer_object_dn.as_ref(),
             "computer_object_dn",
         )
+    }
+
+    async fn user_sid(&self) -> ProbeResult<String> {
+        self.record("system.user_sid".into());
+        fixture_answer(self.fixture.system.user_sid.as_ref(), "user_sid")
     }
 }
 
@@ -857,6 +864,7 @@ mod tests {
             Err(ProbeError::Unavailable("no DC".into()))
         );
         assert_eq!(m.is_elevated().await, Err(ProbeError::AccessDenied));
+        assert!(m.user_sid().await.is_err(), "no fixture, no SID");
     }
 
     #[tokio::test]

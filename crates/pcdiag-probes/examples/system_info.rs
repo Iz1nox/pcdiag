@@ -1,5 +1,5 @@
 //! Prints everything `WindowsSystem` reports, for comparison with
-//! `whoami /groups`, `systeminfo` and `Get-CimInstance Win32_ComputerSystem`.
+//! `whoami /groups`, `whoami /user`, `systeminfo` and `Get-CimInstance Win32_ComputerSystem`.
 
 #[cfg(windows)]
 #[tokio::main]
@@ -11,6 +11,7 @@ async fn main() {
     println!("join_status        = {:?}", s.join_status().await);
     println!("domain_dns_name    = {:?}", s.domain_dns_name().await);
     println!("computer_object_dn = {:?}", s.computer_object_dn().await);
+    println!("user_sid           = {:?}", s.user_sid().await);
 }
 
 #[cfg(not(windows))]

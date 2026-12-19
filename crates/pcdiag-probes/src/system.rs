@@ -9,7 +9,7 @@ use pcdiag_core::probe::{JoinStatus, SystemProbe};
 use pcdiag_core::{ProbeError, ProbeResult};
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_MORE_DATA,
-    ERROR_NO_SUCH_DOMAIN, GetLastError, HANDLE, WIN32_ERROR,
+    ERROR_NO_SUCH_DOMAIN, GetLastError, HANDLE, HLOCAL, LocalFree, WIN32_ERROR,
 };
 use windows::Win32::NetworkManagement::NetManagement::{
     NETSETUP_JOIN_STATUS, NetApiBufferFree, NetGetJoinInformation, NetSetupDomainName,
@@ -22,7 +22,10 @@ use windows::Win32::Networking::ActiveDirectory::{
 use windows::Win32::Security::Authentication::Identity::{
     GetComputerObjectNameW, NameFullyQualifiedDN,
 };
-use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
+use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+use windows::Win32::Security::{
+    GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TOKEN_USER, TokenElevation, TokenUser,
+};
 use windows::Win32::System::SystemInformation::{ComputerNameNetBIOS, GetComputerNameExW};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::{PCWSTR, PWSTR};
@@ -66,6 +69,10 @@ impl SystemProbe for WindowsSystem {
             return Ok(None);
         }
         blocking(AD_TIMEOUT, computer_object_dn).await.map(Some)
+    }
+
+    async fn user_sid(&self) -> ProbeResult<String> {
+        blocking(LOCAL_TIMEOUT, user_sid).await
     }
 }
 
@@ -121,6 +128,59 @@ fn is_elevated() -> ProbeResult<bool> {
         )
     })?;
     Ok(elevation.TokenIsElevated != 0)
+}
+
+fn user_sid() -> ProbeResult<String> {
+    let mut token = HANDLE::default();
+    // SAFETY: pseudo-handle of this process; token closed below.
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.map_err(|e| {
+        win32_error(
+            WIN32_ERROR::from_error(&e).unwrap_or_default(),
+            "OpenProcessToken",
+        )
+    })?;
+    // TOKEN_USER is a pointer and a u32 followed by the SID itself; a SID
+    // has at most 68 bytes, so 256 bytes always do. u64 keeps it aligned.
+    let mut buffer = [0u64; 32];
+    let mut returned = 0u32;
+    // SAFETY: the buffer is writable and its size is given in bytes.
+    let result = unsafe {
+        GetTokenInformation(
+            token,
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            u32::try_from(size_of_val(&buffer)).unwrap_or(0),
+            &mut returned,
+        )
+    };
+    // SAFETY: token was opened above.
+    unsafe {
+        let _ = CloseHandle(token);
+    }
+    result.map_err(|e| {
+        win32_error(
+            WIN32_ERROR::from_error(&e).unwrap_or_default(),
+            "GetTokenInformation",
+        )
+    })?;
+    // SAFETY: on success the buffer starts with a TOKEN_USER whose SID
+    // points into the same buffer.
+    let sid = unsafe { (*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid };
+    let mut text = PWSTR::null();
+    // SAFETY: sid is valid (above); the string is freed with LocalFree.
+    unsafe { ConvertSidToStringSidW(sid, &mut text) }.map_err(|e| {
+        win32_error(
+            WIN32_ERROR::from_error(&e).unwrap_or_default(),
+            "ConvertSidToStringSidW",
+        )
+    })?;
+    // SAFETY: text is a NUL-terminated string from the call above.
+    let sid_text = unsafe { pwstr_to_string(text) };
+    // SAFETY: allocated by ConvertSidToStringSidW with LocalAlloc.
+    unsafe {
+        let _ = LocalFree(Some(HLOCAL(text.0.cast())));
+    }
+    Ok(sid_text)
 }
 
 fn join_status() -> ProbeResult<JoinStatus> {
