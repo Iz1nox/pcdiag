@@ -10,7 +10,9 @@ publish = false
 [dependencies]
 async-trait.workspace = true
 pcdiag-core.workspace = true
+serde = { workspace = true, features = ["derive"] }
 tokio.workspace = true
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde"] }
 
 [dev-dependencies]
 pcdiag-core = { workspace = true, features = ["test-support"] }

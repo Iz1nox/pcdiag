@@ -13,6 +13,7 @@
 use pcdiag_core::probe::Hive;
 use pcdiag_core::{Ctx, ProbeResult};
 
+pub mod errors;
 pub mod last_apply;
 
 pub(crate) const STATE: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\State";
@@ -25,7 +26,7 @@ const CORE_EXTENSION: &str = "{00000000-0000-0000-0000-000000000000}";
 const FILETIME_EPOCH_SECONDS: i64 = 11_644_473_600;
 
 /// Whose policy: the computer's or the user's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Scope {
     Computer,
     User,

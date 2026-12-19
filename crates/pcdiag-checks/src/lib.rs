@@ -42,6 +42,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(domain::network_profile::NetworkProfile)?;
     registry.register(domain::sysvol::Sysvol)?;
     registry.register(gpo::last_apply::LastApply)?;
+    registry.register(gpo::errors::GpoErrors)?;
     Ok(())
 }
 

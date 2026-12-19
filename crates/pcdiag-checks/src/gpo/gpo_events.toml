@@ -1,0 +1,53 @@
+# Group Policy events that gpo.errors explains (PLAN.md section 5.2).
+#
+# An ID goes here only after it was checked twice: in the provider's own
+# documentation (the Microsoft-Windows-GroupPolicy manifest, read with
+# `Get-WinEvent -ListProvider Microsoft-Windows-GroupPolicy`) and on real
+# events from the AD lab. `seen` says where. Other errors and warnings of
+# the System log are still reported, with a general text.
+#
+# Fields:
+#   log    "System" (source GroupPolicy) or "Operational"
+#          (Microsoft-Windows-GroupPolicy/Operational)
+#   id     event ID
+#   when   optional: EventData values that must match exactly
+#   text   prefix of the texts in locales/pl.txt: .title, .what, .cause;
+#          for Operational events also .tech (a line added to the System
+#          error they explain)
+#   steps  keys of the steps ("Co sprawdzić"), in order
+#   args   text placeholder = EventData name
+#   seen   where the ID was verified
+#
+# Operational events give the details of a failure (which call, which
+# server): they are attached to the System error written up to two
+# minutes after them, and reported alone only without one.
+
+[[event]]
+log = "System"
+id = 1129
+text = "gpo.event.no_dc_network"
+steps = [
+    "domain.step.network",
+    "domain.step.vpn",
+    "gpo.errors.step.dc_tests",
+    "gpo.errors.step.gpupdate",
+]
+args = { code = "ErrorCode" }
+seen = "manifest; lab 2026-12-19, LDAP port 389 blocked on DC01: computer and user, ErrorCode 1222"
+
+[[event]]
+log = "Operational"
+id = 7017
+when = { OperationDescription = "%%4120" }
+text = "gpo.event.ldap_bind_failed"
+steps = ["gpo.errors.step.dc_tests", "gpo.errors.step.gpupdate"]
+args = { target = "Parameter", ms = "OperationElaspedTimeInMilliSeconds", code = "ErrorCode" }
+seen = "manifest (7017: a call failed); lab 2026-12-19, port 389 blocked: %%4120 rendered as 'The LDAP call to connect and bind to Active Directory', DC01.firma.local, ErrorCode 58"
+
+[[event]]
+log = "Operational"
+id = 7326
+text = "gpo.event.dc_discovery_failed"
+steps = ["domain.step.network", "domain.step.vpn", "gpo.errors.step.dc_tests"]
+args = { ms = "DCDiscoveryTimeInMilliSeconds", code = "ErrorCode" }
+seen = "manifest; lab 2026-12-19, port 389 blocked: 42219 ms, ErrorCode 58"
