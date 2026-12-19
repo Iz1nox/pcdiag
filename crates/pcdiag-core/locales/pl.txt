@@ -292,6 +292,31 @@ domain.sysvol.error.cause = Szczegóły błędu są w danych technicznych.
 domain.sysvol.step.admin = Przekaż administratorowi domeny nazwę udziału i przyczynę z tego raportu.
 domain.sysvol.detail.ok = {path}: dostępny, elementów: {count}
 domain.sysvol.detail.failed = {path}: niedostępny
+
+# --- GPO: shared ----------------------------------------------------------------
+gpo.scope.computer = komputer
+gpo.scope.user = użytkownik
+
+# --- gpo.last_apply ---------------------------------------------------------------
+gpo.last_apply.title = Ostatnie przetwarzanie zasad grupy
+gpo.last_apply.summary = Zasady grupy przetworzone[: komputer {computer}][, użytkownik {user}]
+gpo.last_apply.summary_failed = Ostatnie przetwarzanie zasad grupy zakończyło się błędem
+gpo.last_apply.detail.done = {scope:key}: {when}, bez błędów, trwało {ms:ms} ms
+gpo.last_apply.detail.failed = {scope:key}: {when}, błąd {code}
+gpo.last_apply.detail.never = {scope:key}: brak zapisu o przetwarzaniu
+gpo.last_apply.detail.unknown = {scope:key}: nie udało się odczytać stanu
+gpo.last_apply.failed.title = Zasady grupy ({scope:key}) nie zostały zastosowane
+gpo.last_apply.failed.what = Ostatnie przetwarzanie zasad grupy ({scope:key}, {when}) zakończyło się błędem {code}. Ustawienia z GPO mogą być nieaktualne albo niepełne.
+gpo.last_apply.failed.cause = Najczęściej komputer nie miał wtedy połączenia z kontrolerem domeny albo nie mógł odczytać plików zasad z udziału SYSVOL.
+gpo.last_apply.stale.title = Zasady grupy ({scope:key}) nie są odświeżane
+gpo.last_apply.stale.what = Ostatnie przetwarzanie zasad grupy ({scope:key}) było {when}, {seconds:duration} temu. Windows odświeża zasady w tle co około 90 minut, więc zmiany wprowadzone w GPO nie docierają do tego komputera.
+gpo.last_apply.stale.cause = Komputer był w tym czasie uśpiony, był poza siecią firmy albo usługa Klient zasad grupy nie może skontaktować się z kontrolerem domeny.
+gpo.last_apply.never.title = Brak zapisu o przetwarzaniu zasad grupy ({scope:key})
+gpo.last_apply.never.what = Windows nie ma zapisu o żadnym przetwarzaniu zasad grupy ({scope:key}).
+gpo.last_apply.never.cause = Konto loguje się na tym komputerze po raz pierwszy albo zasady nie zostały jeszcze ani razu przetworzone.
+gpo.last_apply.step.errors = Przyczynę błędu pokazuje test „Błędy zasad grupy”.
+gpo.last_apply.step.gpupdate = W wierszu polecenia uruchom gpupdate /force i sprawdź, czy kończy się bez błędów.
+gpo.last_apply.tech.status = Kod wyniku (Win32)
 domain.ports.title = Porty kontrolera domeny
 domain.ports.summary = Kontroler {dc}: otwarte wszystkie sprawdzone porty ({count})
 domain.ports.summary_closed = Kontroler {dc}: zablokowane porty: {count}

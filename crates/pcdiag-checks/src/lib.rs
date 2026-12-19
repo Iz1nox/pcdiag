@@ -5,6 +5,7 @@ use pcdiag_core::{DuplicateCheck, Registry};
 
 mod common;
 pub mod domain;
+pub mod gpo;
 pub mod home;
 
 /// Registers every check, in the order they are listed in the plan.
@@ -40,6 +41,7 @@ pub fn register_all(registry: &mut Registry) -> Result<(), DuplicateCheck> {
     registry.register(domain::ports::DcPorts)?;
     registry.register(domain::network_profile::NetworkProfile)?;
     registry.register(domain::sysvol::Sysvol)?;
+    registry.register(gpo::last_apply::LastApply)?;
     Ok(())
 }
 
