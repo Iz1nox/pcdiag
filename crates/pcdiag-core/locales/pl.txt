@@ -322,6 +322,8 @@ cli.cause = Prawdopodobna przyczyna
 cli.steps = Co sprawdzić
 cli.fixes = Naprawa
 cli.report_saved = Raport JSON zapisany: {path}
+cli.report_write_failed = Nie udało się zapisać raportu JSON {path}: {error}
+cli.report_build_failed = Błąd wewnętrzny: nie udało się utworzyć raportu JSON: {error}
 cli.no_checks = Żaden z wybranych testów nie działa w trybie {mode}. Dodaj --mode desk albo zmień --only.
 cli.unknown_selector = Nie ma testów: {names}. Lista testów: pcdiag-cli list
 

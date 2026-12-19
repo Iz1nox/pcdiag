@@ -170,7 +170,10 @@ async fn scan(args: &RunArgs, registry: &Registry, catalog: &Catalog, probes: Pr
         let json = match serde_json::to_string_pretty(&report) {
             Ok(json) => json,
             Err(err) => {
-                eprintln!("internal error: cannot build the report: {err}");
+                say(
+                    catalog,
+                    &Text::new("cli.report_build_failed").arg("error", err.to_string()),
+                );
                 return INTERNAL;
             }
         };
@@ -183,7 +186,12 @@ async fn scan(args: &RunArgs, registry: &Registry, catalog: &Catalog, probes: Pr
             }
             JsonTarget::File(path) => {
                 if let Err(err) = std::fs::write(path, json + "\n") {
-                    eprintln!("cannot write {}: {err}", path.display());
+                    say(
+                        catalog,
+                        &Text::new("cli.report_write_failed")
+                            .arg("path", path.display())
+                            .arg("error", err.to_string()),
+                    );
                     return INTERNAL;
                 }
                 say(
