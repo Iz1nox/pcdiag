@@ -183,6 +183,29 @@ Zostać mają tylko adresy `192.0.2.x`. Rekord ze starym adresem NAT kierowałby
 
 Pole „Trusted time” w `slmgr /dlv` nie jest zegarem systemu. Zegary porównuj przez `(Get-Date).ToUniversalTime()` na gospodarzu i w maszynach.
 
+### GPO do testów M4
+
+Trzy GPO dają checkom GPO co diagnozować (okno administratora na gospodarzu):
+
+```powershell
+Invoke-Command -VMName DC01 -Credential FIRMA\Administrator {
+    $pc = 'OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local'
+    $us = 'OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local'
+    New-GPO -Name 'Ksiegowosc - komputery' | New-GPLink -Target $pc | Out-Null
+    Set-GPRegistryValue -Name 'Ksiegowosc - komputery' -Key 'HKLM\Software\Policies\pcdiag-lab' -ValueName Marker -Type String -Value komputer | Out-Null
+    New-GPO -Name 'Ksiegowosc - dyski' | New-GPLink -Target $us | Out-Null
+    New-GPO -Name 'Ksiegowosc - odfiltrowane' | New-GPLink -Target $pc | Out-Null
+    Set-GPRegistryValue -Name 'Ksiegowosc - odfiltrowane' -Key 'HKLM\Software\Policies\pcdiag-lab' -ValueName Odfiltrowane -Type String -Value tak | Out-Null
+    Set-GPPermission -Name 'Ksiegowosc - odfiltrowane' -TargetName 'Authenticated Users' -TargetType Group -PermissionLevel GpoRead -Replace | Out-Null
+}
+```
+
+- **Ksiegowosc - komputery** (komputer): wartość `Marker = komputer` w `HKLM\Software\Policies\pcdiag-lab`, dowód zastosowania.
+- **Ksiegowosc - odfiltrowane** (komputer): „Authenticated Users” ma tylko odczyt, bez „Apply Group Policy”. `gpresult` pokazuje je jako „Denied (Security)”, a wartości `Odfiltrowane` nie ma.
+- **Ksiegowosc - dyski** (użytkownik): mapowanie dysku z Preferencji zasad grupy. Moduł GroupPolicy w PowerShell go nie tworzy, więc wyklikaj je w oknie DC01 (`vmconnect localhost DC01`, Ctrl+Alt+End zamiast Ctrl+Alt+Del): Group Policy Management → Group Policy Objects → Ksiegowosc - dyski → Edit → User Configuration → Preferences → Windows Settings → Drive Maps → New → Mapped Drive. Action **Create**, Location `\\fs01\dane`, Reconnect, Label `Dane`, litera **Z**.
+
+Sprawdzenie (2026-12-19): po `gpupdate /force` w sesji Anny `net use` pokazuje `Z: \\fs01\dane` (OK). `gpresult /r /scope computer` jako admin pokazuje Ksiegowosc - komputery i Default Domain Policy jako zastosowane, a Ksiegowosc - odfiltrowane z „Denied (Security)”.
+
 ### Punkt kontrolny
 
 Zrób punkt kontrolny obu maszyn w stanie „wszystko działa”:
