@@ -33,10 +33,6 @@ pub enum Icon {
 }
 
 impl Area {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the scan will colour the tiles with it")
-    )]
     pub fn contains(&self, id: &CheckId) -> bool {
         self.checks.iter().any(|selector| {
             id.as_str()

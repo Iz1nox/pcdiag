@@ -19,6 +19,17 @@ pub struct Computer {
     /// Joined to an AD domain, as far as is known.
     pub in_domain: bool,
     pub admin: Option<Rights>,
+    /// The program runs as another account than the one logged on.
+    pub other_account: Option<OtherAccount>,
+}
+
+/// Then the checks of the user (Group Policy, Kerberos tickets, startup
+/// programs) see the account of the program: usually the technician's,
+/// typed in UAC, not the one with the problem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtherAccount {
+    pub program: String,
+    pub logged_on: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,15 +45,28 @@ pub enum Rights {
 pub async fn read(probes: &Probes, texts: impl Fn(&Text) -> String, update: impl Fn(Computer)) {
     let unknown = || texts(&Text::new("gui.computer.unknown"));
     let system = &probes.system;
-    let (name, account, domain, elevated) = tokio::join!(
+    let (name, account, session, domain, elevated) = tokio::join!(
         system.computer_name(),
         system.account_name(),
+        system.session_user(),
         system.domain_dns_name(),
         system.is_elevated(),
     );
     let name = name.ok();
+    let other_account = match (&account, session) {
+        (Ok(program), Ok(Some(logged_on)))
+            if program.to_lowercase() != logged_on.to_lowercase() =>
+        {
+            Some(OtherAccount {
+                program: short_account(program, name.as_deref()),
+                logged_on: short_account(&logged_on, name.as_deref()),
+            })
+        }
+        _ => None,
+    };
     let mut computer = Computer {
         in_domain: matches!(domain, Ok(Some(_))),
+        other_account,
         user: Some(account.map_or_else(|_| unknown(), |a| short_account(&a, name.as_deref()))),
         network: Some(match domain {
             Ok(Some(domain)) => domain,
@@ -119,7 +143,8 @@ mod tests {
     async fn a_domain_computer() {
         let seen = updates(
             r#"{"system": {"computer_name": "PC-KSIEGOWA-07", "elevated": false,
-                           "account_name": "FIRMA\\a.nowak", "domain_dns_name": "firma.local"},
+                           "account_name": "FIRMA\\a.nowak",
+                           "session_user": "firma\\A.Nowak", "domain_dns_name": "firma.local"},
                 "wmi": [{"namespace": "root\\cimv2",
                          "query": "SELECT Caption FROM Win32_OperatingSystem",
                          "rows": [{"Caption": "Microsoft Windows 11 Pro"}]}],
@@ -138,6 +163,7 @@ mod tests {
                 network: Some("firma.local".into()),
                 in_domain: true,
                 admin: Some(Rights::Standard),
+                other_account: None,
             }
         );
     }
@@ -153,6 +179,23 @@ mod tests {
         assert_eq!(computer.user.as_deref(), Some("anna"));
         assert_eq!(computer.network.as_deref(), Some("Bez domeny"));
         assert_eq!(computer.admin, Some(Rights::Administrator));
+    }
+
+    #[tokio::test]
+    async fn a_technician_typed_a_password_in_uac() {
+        let seen = updates(
+            r#"{"system": {"computer_name": "PC-KSIEGOWA-07", "elevated": true,
+                           "account_name": "PC-KSIEGOWA-07\\serwis",
+                           "session_user": "FIRMA\\a.nowak", "domain_dns_name": "firma.local"}}"#,
+        )
+        .await;
+        assert_eq!(
+            seen[0].other_account,
+            Some(OtherAccount {
+                program: "serwis".into(),
+                logged_on: "FIRMA\\a.nowak".into(),
+            })
+        );
     }
 
     /// Nothing can be read: the panel says so, and in particular neither
@@ -171,6 +214,7 @@ mod tests {
                 network: unknown,
                 in_domain: false,
                 admin: Some(Rights::Unknown),
+                other_account: None,
             }
         );
     }

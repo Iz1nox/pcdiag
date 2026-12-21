@@ -11,7 +11,7 @@ use std::path::Path;
 use slint::{ComponentHandle, Rgb8Pixel};
 
 use crate::Screen;
-use crate::computer::{Computer, Rights};
+use crate::computer::{Computer, OtherAccount, Rights};
 use crate::headless::Headless;
 
 /// Options of the hidden `--screenshot` command.
@@ -95,13 +95,31 @@ pub fn capture(options: &Options) -> Result<(), String> {
         let app = crate::AppWindow::new().map_err(|e| e.to_string())?;
         crate::window::connect(&app);
         app.set_screen(screen);
-        crate::start::connect(&app, crate::registry().ok_or("duplicate check id")?);
-        crate::window::show_computer(&app, &mockup_computer());
+        let registry = crate::registry().ok_or("duplicate check id")?;
+        let start = crate::start::connect(&app, registry, crate::scan::run);
+        let mut computer = mockup_computer();
+        if options.page == "start-account" {
+            computer.user = Some("FIRMA\\adm.serwis".into());
+            computer.admin = Some(Rights::Administrator);
+            computer.other_account = Some(OtherAccount {
+                program: "FIRMA\\adm.serwis".into(),
+                logged_on: "FIRMA\\a.nowak".into(),
+            });
+        }
+        crate::window::show_computer(&app, &computer);
         // The mockup shows the domain computer; the other mode is one
         // click away.
         if options.page == "start-home" {
             app.global::<crate::Start>()
                 .invoke_choose_mode(crate::ScanMode::Home);
+        }
+        match options.page.as_str() {
+            "start-scan" => crate::start::play_demo(&start, 25),
+            "start-done" => {
+                crate::start::play_demo(&start, usize::MAX - 3);
+                start.finish();
+            }
+            _ => {}
         }
         app.show().map_err(|e| e.to_string())?;
         Box::new(app)
@@ -133,12 +151,13 @@ pub fn mockup_computer() -> Computer {
         network: Some("firma.local".into()),
         in_domain: true,
         admin: Some(Rights::Standard),
+        other_account: None,
     }
 }
 
 fn screen(page: &str) -> Result<Screen, String> {
     Ok(match page {
-        "start" | "start-home" => Screen::Start,
+        "start" | "start-home" | "start-account" | "start-scan" | "start-done" => Screen::Start,
         "results" => Screen::Results,
         "reports" => Screen::Reports,
         "fixes" => Screen::Fixes,

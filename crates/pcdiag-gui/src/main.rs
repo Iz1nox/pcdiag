@@ -13,6 +13,7 @@ mod component_tests;
 mod computer;
 mod elevate;
 mod headless;
+mod scan;
 mod screenshot;
 mod start;
 mod window;

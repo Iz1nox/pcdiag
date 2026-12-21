@@ -22,6 +22,9 @@ export global Computer {
     in property <string> network;
     in property <Rights> rights: Rights.unknown;
     in property <string> rights-text;
+    // Warning that the program runs as another account than the one
+    // logged on, or empty. Shown on the start screen.
+    in property <string> account-notice;
     // The UAC window is open.
     in property <bool> elevating: false;
     // Why the elevated start failed, or empty.

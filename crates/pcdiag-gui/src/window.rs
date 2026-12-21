@@ -31,7 +31,7 @@ pub fn run() -> Result<(), PlatformError> {
     }
     let registry =
         crate::registry().ok_or_else(|| PlatformError::Other("duplicate check id".into()))?;
-    start::connect(&app, registry);
+    start::connect(&app, registry, crate::scan::run);
     read_computer(&app);
     connect_elevation(&app);
     app.run()
@@ -73,6 +73,20 @@ pub fn show_computer(app: &AppWindow, computer: &Computer) {
     panel.set_system(text(&computer.system));
     panel.set_user(text(&computer.user));
     panel.set_network(text(&computer.network));
+    panel.set_account_notice(
+        computer
+            .other_account
+            .as_ref()
+            .map(|accounts| {
+                Catalog::polish().render(
+                    &Text::new("gui.computer.other_account")
+                        .arg("program", &accounts.program)
+                        .arg("user", &accounts.logged_on),
+                )
+            })
+            .unwrap_or_default()
+            .into(),
+    );
     if computer.in_domain {
         app.global::<Start>().invoke_suggest_mode(ScanMode::Desk);
     }

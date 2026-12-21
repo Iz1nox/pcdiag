@@ -7,6 +7,7 @@ import { Tr } from "../tr.slint";
 import { MainCard } from "../components/card.slint";
 import { Button, ButtonKind } from "../components/button.slint";
 import { Tile } from "../components/tile.slint";
+import { Computer } from "../shell/computer.slint";
 import { ModeSwitch, ScanMode } from "mode-switch.slint";
 import { ProgressRing } from "progress-ring.slint";
 
@@ -17,22 +18,63 @@ export struct AreaTile {
     status-text: string,
 }
 
+export enum ScanPhase { before, scanning, done }
+
 // Filled by the Rust side.
 export global Start {
     in property <ScanMode> mode: ScanMode.home;
     in property <[AreaTile]> tiles;
+    in property <ScanPhase> phase: ScanPhase.before;
+    // "Przerwij skan" was clicked; the workers are being stopped.
+    in property <bool> cancelling;
+    in property <string> title;
+    in property <string> lead;
+    // 0 to 1.
+    in property <float> progress;
     in property <string> ring-number;
     in property <string> ring-caption;
     callback choose-mode(mode: ScanMode);
     // What fits this computer; the user's own choice wins.
     callback suggest-mode(mode: ScanMode);
     callback start-scan;
+    callback cancel-scan;
 }
 
 component SectionTitle inherits Text {
     color: Theme.text;
     font-size: Theme.size-section;
     font-weight: Theme.weight-semibold;
+}
+
+// A warning over the whole width, above the main card.
+component Notice inherits Rectangle {
+    in property <string> text;
+    accessible-role: AccessibleRole.text;
+    accessible-label: text;
+    border-radius: Theme.radius-row;
+    background: Theme.warn-bg;
+    HorizontalLayout {
+        padding: 14px;
+        padding-left: Theme.space-18;
+        padding-right: Theme.space-18;
+        spacing: Theme.space-14;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: Icons.triangle-alert;
+                width: 18px;
+                height: 18px;
+                colorize: Theme.warn;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.warn-text;
+            font-size: Theme.size-description;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
 }
 
 component Hero inherits MainCard {
@@ -51,12 +93,13 @@ component Hero inherits MainCard {
                 alignment: start;
                 ModeSwitch {
                     mode: Start.mode;
+                    enabled: Start.phase != ScanPhase.scanning;
                     chosen(mode) => { Start.choose-mode(mode); }
                 }
             }
             Rectangle { height: 18px; }
             Text {
-                text: root.desk ? Tr.t("gui.start.desk.title") : Tr.t("gui.start.home.title");
+                text: Start.title;
                 color: Theme.text;
                 font-size: Theme.size-start-title;
                 font-weight: Theme.weight-bold;
@@ -66,26 +109,37 @@ component Hero inherits MainCard {
             HorizontalLayout {
                 alignment: start;
                 Text {
-                    text: root.desk ? Tr.t("gui.start.desk.text") : Tr.t("gui.start.home.text");
+                    text: Start.lead;
                     color: Theme.muted;
                     font-size: Theme.size-lead;
                     line-height-factor: 1.1;
                     wrap: word-wrap;
                     width: min(430px, root.width - 290px);
+                    // Two lines, so the card keeps its height when the
+                    // scan shows one.
+                    min-height: 44px;
                 }
             }
             Rectangle { height: 20px; }
             HorizontalLayout {
                 alignment: start;
-                Button {
-                    text: root.desk ? Tr.t("gui.start.desk.scan") : Tr.t("gui.start.home.scan");
+                if Start.phase != ScanPhase.scanning: Button {
+                    text: Start.phase == ScanPhase.done ? Tr.t("gui.start.again")
+                        : root.desk ? Tr.t("gui.start.desk.scan") : Tr.t("gui.start.home.scan");
                     clicked => { Start.start-scan(); }
+                }
+                if Start.phase == ScanPhase.scanning: Button {
+                    text: Tr.t("gui.scan.cancel");
+                    kind: ButtonKind.secondary;
+                    enabled: !Start.cancelling;
+                    clicked => { Start.cancel-scan(); }
                 }
             }
         }
         VerticalLayout {
             alignment: center;
             ProgressRing {
+                progress: Start.progress;
                 number: Start.ring-number;
                 caption: Start.ring-caption;
             }
@@ -111,6 +165,10 @@ export component StartScreen inherits ScrollView {
         padding-bottom: 14px;
         alignment: start;
 
+        if Computer.account-notice != "": VerticalLayout {
+            padding-bottom: 14px;
+            Notice { text: Computer.account-notice; }
+        }
         Hero { }
         Rectangle { height: 22px; }
         SectionTitle {
@@ -129,7 +187,8 @@ export component StartScreen inherits ScrollView {
                 icon: tile.icon;
                 status: tile.status;
                 status-text: tile.status-text;
-                // Nothing to open before the scan.
+                // Opens the results of the area once that screen exists
+                // (step d).
                 enabled: false;
             }
         }
