@@ -409,11 +409,13 @@ gpo.slow_link.tech.threshold = Próg wolnego łącza (kb/s)
 # --- gpo.duration ---------------------------------------------------------------------
 gpo.duration.title = Czas przetwarzania zasad grupy
 gpo.duration.summary = Zasady grupy przy uruchomieniu i logowaniu trwają do {seconds:duration}
+gpo.duration.summary_quick = Zasady grupy przy uruchomieniu i logowaniu trwają krócej niż sekundę
 gpo.duration.summary_background = Zasady grupy przetwarzane w tle, bez wpływu na czas logowania
 gpo.duration.summary_slow = Zasady grupy wydłużają uruchamianie lub logowanie
 gpo.duration.summary_none = Brak zapisów o przetwarzaniu zasad grupy w ostatnich {days} dniach
 gpo.duration.detail.last = {scope:key}: ostatnio {when}, trwało {ms:ms} ms
 gpo.duration.detail.slowest = {scope:key}: najdłużej {seconds:duration} ({when})
+gpo.duration.detail.slowest_ms = {scope:key}: najdłużej {ms:ms} ms ({when})
 gpo.duration.moment.startup = uruchamianie komputera
 gpo.duration.moment.logon = logowanie
 gpo.duration.slow.title = Zasady grupy wydłużają {moment:key}

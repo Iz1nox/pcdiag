@@ -98,11 +98,15 @@ impl Check for Duration {
             ));
             if let Some(&(slowest, slowest_ms)) = runs.iter().max_by_key(|(_, ms)| *ms) {
                 if !std::ptr::eq(slowest, newest) {
+                    let label = if slowest_ms < 1000 {
+                        key("detail.slowest_ms").arg("ms", slowest_ms)
+                    } else {
+                        key("detail.slowest").arg("seconds", slowest_ms / 1000)
+                    };
                     result_details.push((
-                        key("detail.slowest")
+                        label
                             .arg("scope", scope.text_key())
-                            .arg("when", clock.local_text(slowest.time))
-                            .arg("seconds", slowest_ms / 1000),
+                            .arg("when", clock.local_text(slowest.time)),
                         slowest_ms.to_string(),
                     ));
                 }
@@ -147,6 +151,7 @@ impl Check for Duration {
             key("summary_none").arg("days", DAYS)
         } else {
             match longest_sync {
+                Some(ms) if ms < 1000 => key("summary_quick"),
                 Some(ms) => key("summary").arg("seconds", ms / 1000),
                 None => key("summary_background"),
             }
@@ -199,6 +204,31 @@ mod tests {
         assert_eq!(f.title.get("moment"), Some("gpo.duration.moment.logon"));
         assert_eq!(f.what.get("seconds"), Some("47"));
         assert_eq!(f.what.get("when"), Some("2026-12-19 08:58"));
+    }
+
+    #[tokio::test]
+    async fn logon_under_a_second_is_not_zero_seconds() {
+        // Lab, 2026-12-21: a 281 ms logon was summed up as "trwają do 0 s".
+        let r = run_with(&Duration, &lab_with(|j| logon(j, "281")), in_domain()).await;
+        assert_eq!(r.status(), Status::Ok);
+        let catalog = pcdiag_core::locale::Catalog::polish();
+        let text = catalog.render(r.summary());
+        assert!(!text.contains(" 0 s"), "{text}");
+        // Only the runs under a second: the slowest of each scope is
+        // under a second too, and is not "najdłużej 0 s" either.
+        let fixture = lab_with(|j| {
+            logon(j, "281");
+            j["events"].as_array_mut().unwrap().retain(|e| {
+                e["data"]["ProcessingTimeInMilliseconds"]
+                    .as_str()
+                    .is_none_or(|ms| ms.parse::<u64>().unwrap() < 1000)
+            });
+        });
+        let r = run_with(&Duration, &fixture, in_domain()).await;
+        for d in r.details() {
+            let line = catalog.render(&d.label);
+            assert!(!line.contains(" 0 s"), "{line}");
+        }
     }
 
     #[tokio::test]
