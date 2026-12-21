@@ -1,0 +1,237 @@
+// The search field in the title bar and what drops down from it.
+
+import { Theme, UiStatus } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Tr } from "../tr.slint";
+import { StatusDot } from "../components/status.slint";
+
+export struct SearchHit {
+    title: string,
+    meta: string,
+    status: UiStatus,
+}
+
+export global Search {
+    in-out property <string> query;
+    out property <bool> open: query != "";
+    // Filled by the Rust side.
+    in property <[SearchHit]> hits;
+    in property <string> empty-text;
+    in-out property <int> cursor;
+    // The description of a check without a result, instead of the list.
+    in-out property <bool> described;
+    in property <string> title;
+    in property <string> about;
+    in property <string> id;
+    callback changed(query: string);
+    // Whether another screen opened, so the search is over.
+    callback accept(index: int) -> bool;
+    // Goes up when the focus should return to the window.
+    in-out property <int> left;
+
+    public function close() {
+        query = "";
+        described = false;
+        left += 1;
+    }
+    public function choose(index: int) {
+        if accept(index) {
+            close();
+        }
+    }
+}
+
+export component SearchField inherits Rectangle {
+    width: 446px;
+    height: 32px;
+    border-radius: Theme.radius-tiny;
+    background: Theme.surface-2;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? Theme.accent : touch.has-hover ? Theme.border-hover : Theme.border;
+    out property <bool> has-focus: input.has-focus;
+    public function start() {
+        input.focus();
+        input.select-all();
+    }
+
+    Image {
+        x: 13px;
+        source: Icons.search;
+        width: 14px;
+        height: 14px;
+        colorize: Theme.subtle;
+    }
+    if input.text == "": Text {
+        x: 37px;
+        text: Tr.t("gui.search.placeholder");
+        color: Theme.subtle;
+    }
+    if !input.has-focus: Text {
+        x: parent.width - self.width - 13px;
+        text: "Ctrl+K";
+        color: Theme.subtle;
+        font-size: Theme.size-meta;
+    }
+    touch := TouchArea {
+        mouse-cursor: text;
+        clicked => { input.focus(); }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape {
+                if Search.described {
+                    Search.described = false;
+                } else {
+                    Search.close();
+                }
+                return accept;
+            }
+            if !Search.open {
+                return reject;
+            }
+            if event.text == Key.DownArrow && !Search.described {
+                Search.cursor = min(Search.cursor + 1, Search.hits.length - 1);
+                return accept;
+            }
+            if event.text == Key.UpArrow && !Search.described {
+                Search.cursor = max(Search.cursor - 1, 0);
+                return accept;
+            }
+            if event.text == Key.Return {
+                if !Search.described {
+                    Search.choose(Search.cursor);
+                }
+                return accept;
+            }
+            reject
+        }
+        input := TextInput {
+            x: 37px;
+            width: parent.width - 37px - 13px;
+            height: 100%;
+            vertical-alignment: center;
+            single-line: true;
+            text <=> Search.query;
+            color: Theme.text;
+            font-size: Theme.size-body;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on-accent;
+            accessible-role: text-input;
+            accessible-label: Tr.t("gui.search.placeholder");
+            edited => { Search.changed(self.text); }
+        }
+    }
+}
+
+component Hit inherits Rectangle {
+    in property <SearchHit> hit;
+    in property <bool> current;
+    callback clicked;
+    callback pointed;
+    accessible-role: list-item;
+    accessible-label: hit.title;
+    accessible-description: hit.meta;
+    accessible-item-selectable: true;
+    accessible-item-selected: current;
+    accessible-action-default => { clicked(); }
+    height: 50px;
+    border-radius: Theme.radius-small;
+    background: current ? Theme.raised : transparent;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            StatusDot { status: root.hit.status; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.hit.title;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: root.hit.meta;
+                color: Theme.subtle;
+                font-size: Theme.size-meta;
+                overflow: elide;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        moved => { root.pointed(); }
+        changed has-hover => {
+            if self.has-hover {
+                root.pointed();
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+// Under the field, over the whole window: a click elsewhere closes it.
+export component SearchPopup {
+    TouchArea {
+        clicked => { Search.close(); }
+        scroll-event(event) => { accept }
+    }
+    Rectangle {
+        y: 0px;
+        width: 446px;
+        height: content.preferred-height;
+        border-radius: Theme.radius-row;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.border-strong;
+        // Clicks between the lines are not clicks elsewhere.
+        TouchArea { }
+        content := VerticalLayout {
+            padding: 6px;
+            if !Search.described && Search.empty-text != "": VerticalLayout {
+                padding: 12px;
+                Text {
+                    text: Search.empty-text;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                }
+            }
+            if !Search.described: VerticalLayout {
+                accessible-role: list;
+                for hit[n] in Search.hits: Hit {
+                    hit: hit;
+                    current: n == Search.cursor;
+                    pointed => { Search.cursor = n; }
+                    clicked => { Search.choose(n); }
+                }
+            }
+            if Search.described: VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text {
+                    text: Search.title;
+                    color: Theme.text;
+                    font-size: 15px;
+                    font-weight: Theme.weight-semibold;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: Search.about;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: Tr.t("gui.search.not_scanned") + " · " + Search.id;
+                    color: Theme.subtle;
+                    font-size: Theme.size-meta;
+                }
+            }
+        }
+    }
+}

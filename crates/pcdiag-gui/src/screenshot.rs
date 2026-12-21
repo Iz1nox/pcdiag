@@ -120,7 +120,7 @@ pub fn capture(options: &Options) -> Result<(), String> {
         }
         match options.page.as_str() {
             "start-scan" => crate::demo::play(&start, 25),
-            "start-done" | "results" => crate::demo::play(&start, usize::MAX),
+            "start-done" | "results" | "search" => crate::demo::play(&start, usize::MAX),
             "results-gpo" => {
                 crate::demo::play(&start, usize::MAX);
                 app.global::<crate::Start>().invoke_open_area(1);
@@ -138,6 +138,18 @@ pub fn capture(options: &Options) -> Result<(), String> {
         }
         if options.page == "reports-delete" {
             app.global::<crate::Reports>().set_deleting(1);
+        }
+        if let Some(query) = match options.page.as_str() {
+            "search" => Some("domeny"),
+            "search-about" => Some("bateria"),
+            _ => None,
+        } {
+            let search = app.global::<crate::Search>();
+            search.set_query(query.into());
+            search.invoke_changed(query.into());
+            if options.page == "search-about" {
+                search.invoke_accept(0);
+            }
         }
         Box::new(app)
     };
@@ -160,7 +172,8 @@ pub fn capture(options: &Options) -> Result<(), String> {
 
 fn screen(page: &str) -> Result<Screen, String> {
     Ok(match page {
-        "start" | "start-home" | "start-account" | "start-scan" | "start-done" => Screen::Start,
+        "start" | "search" | "search-about" | "start-home" | "start-account" | "start-scan"
+        | "start-done" => Screen::Start,
         "results" | "results-empty" | "results-gpo" => Screen::Results,
         "reports" | "reports-empty" | "reports-delete" => Screen::Reports,
         "fixes" => Screen::Fixes,

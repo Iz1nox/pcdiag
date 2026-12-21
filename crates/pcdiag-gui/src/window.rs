@@ -423,10 +423,16 @@ mod tests {
             headless.click(100.0, 74.0 + 46.0 * n as f32);
             assert_eq!(app.get_screen(), screen);
         }
-        // Keyboard: the first Tab stop is Start, the next one Results.
+        // Keyboard: the search field, Start, then Results.
+        headless.tab();
         headless.tab();
         headless.tab();
         headless.type_text("\n");
         assert_eq!(app.get_screen(), Screen::Results);
+        // The menu keeps the focus: the next stop is Raporty.
+        headless.settle();
+        headless.tab();
+        headless.type_text("\n");
+        assert_eq!(app.get_screen(), Screen::Reports);
     }
 }

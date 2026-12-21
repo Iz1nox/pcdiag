@@ -15,6 +15,7 @@ use crate::data::DataDir;
 use crate::reports::{self, ReportsScreen};
 use crate::results::{self, ResultsScreen};
 use crate::scan::{Scan, Source, Tally};
+use crate::search;
 use crate::settings::{self, Settings, Store};
 use crate::text::{
     ERRORS, FOUND_PROBLEMS, FOUND_WARNINGS, OK_LONG, PROBLEMS, SKIPPED, TESTS, WARNINGS, counted,
@@ -55,6 +56,7 @@ pub fn connect(
 ) -> Rc<StartScreen> {
     let registry = Rc::new(registry);
     let results = results::connect(app, registry.clone());
+    search::connect(app, registry.clone(), results.clone());
     let screen = Rc::new(StartScreen {
         app: app.as_weak(),
         reports: reports::connect(

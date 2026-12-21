@@ -16,6 +16,12 @@ export enum Screen {
     about,
 }
 
+export global Menu {
+    // The screen changes by a key pressed in the menu, which keeps the
+    // focus then.
+    in-out property <bool> by-keyboard;
+}
+
 component NavItem {
     in property <string> text;
     in property <image> icon;
@@ -60,6 +66,7 @@ component NavItem {
         focus-on-click: false;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space {
+                Menu.by-keyboard = !root.active;
                 root.clicked();
                 return accept;
             }

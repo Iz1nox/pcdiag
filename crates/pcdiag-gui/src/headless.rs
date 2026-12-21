@@ -114,6 +114,17 @@ impl Headless {
             .dispatch_event(WindowEvent::KeyReleased { text: text.into() });
     }
 
+    #[cfg(test)]
+    pub fn ctrl(&self, key: &str) {
+        let control: slint::SharedString = Key::Control.into();
+        self.window.dispatch_event(WindowEvent::KeyPressed {
+            text: control.clone(),
+        });
+        self.type_text(key);
+        self.window
+            .dispatch_event(WindowEvent::KeyReleased { text: control });
+    }
+
     /// The whole window as it looks now, row by row.
     pub fn render(&self) -> Vec<Rgb8Pixel> {
         let width = self.size.width as usize;

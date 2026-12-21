@@ -3,6 +3,7 @@
 import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
+import { SearchField } from "search.slint";
 
 component Logo inherits Rectangle {
     width: 22px;
@@ -49,6 +50,10 @@ export component TitleBar inherits Rectangle {
     callback minimize;
     callback toggle-maximize;
     callback close;
+    out property <bool> searching: search.has-focus;
+    public function start-search() {
+        search.start();
+    }
 
     height: Theme.title-bar-height;
 
@@ -69,28 +74,7 @@ export component TitleBar inherits Rectangle {
         font-weight: Theme.weight-semibold;
     }
 
-    // Not active yet: search arrives after the main screens (PLAN.md
-    // section 10, M5, step h).
-    Rectangle {
-        width: 446px;
-        height: 32px;
-        border-radius: Theme.radius-tiny;
-        background: Theme.surface-2;
-        border-width: 1px;
-        border-color: Theme.border;
-        Image {
-            x: 13px;
-            source: Icons.search;
-            width: 14px;
-            height: 14px;
-            colorize: Theme.subtle;
-        }
-        Text {
-            x: 37px;
-            text: Tr.t("gui.search.placeholder");
-            color: Theme.subtle;
-        }
-    }
+    search := SearchField { }
 
     HorizontalLayout {
         x: parent.width - self.width;

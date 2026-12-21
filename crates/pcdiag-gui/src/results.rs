@@ -104,6 +104,39 @@ impl ResultsScreen {
         self.open_latest(None);
     }
 
+    pub fn with_latest<T>(&self, read: impl FnOnce(Option<&Scan>) -> T) -> T {
+        read(self.latest.borrow().as_ref())
+    }
+
+    /// The last scan with one entry selected: a problem, or the result of
+    /// a check.
+    pub fn open_entry(&self, check: &CheckId, finding: Option<usize>) {
+        self.open_latest(None);
+        {
+            let mut state = self.state.borrow_mut();
+            let Some(index) = state.shown.iter().position(|r| r.id() == check) else {
+                return;
+            };
+            let row = match (finding, state.shown[index].findings().is_empty()) {
+                (Some(n), _) => Row::Finding(index, n),
+                // A check with problems has no line of its own.
+                (None, false) => Row::Finding(index, 0),
+                (None, true) => Row::Check(index),
+            };
+            match state.shown[index].status() {
+                Status::Ok => state.open_ok = true,
+                Status::Skipped => state.open_skipped = true,
+                _ => {}
+            }
+            state.cursor = Some(row);
+            state.detail = state.cursor;
+        }
+        self.refresh();
+        if let Some(app) = self.app.upgrade() {
+            app.global::<Results>().set_reveal(true);
+        }
+    }
+
     /// Back from a saved report to the last scan, if there is one.
     pub fn open_latest(&self, area: Option<&'static Area>) {
         if let Some(scan) = &*self.latest.borrow() {
@@ -583,14 +616,14 @@ fn ticket(
     out.join("\r\n")
 }
 
-fn severity_status(severity: Severity) -> UiStatus {
+pub fn severity_status(severity: Severity) -> UiStatus {
     match severity {
         Severity::Fail => UiStatus::Fail,
         Severity::Warning => UiStatus::Warning,
     }
 }
 
-fn check_status(status: Status) -> UiStatus {
+pub fn check_status(status: Status) -> UiStatus {
     match status {
         Status::Ok => UiStatus::Ok,
         Status::Warning => UiStatus::Warning,

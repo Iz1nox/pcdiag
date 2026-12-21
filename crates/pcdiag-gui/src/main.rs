@@ -24,6 +24,7 @@ mod reports;
 mod results;
 mod scan;
 mod screenshot;
+mod search;
 mod settings;
 mod start;
 mod text;

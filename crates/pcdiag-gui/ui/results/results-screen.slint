@@ -69,6 +69,8 @@ export global Results {
     in property <length> rows-height;
     // The row the keyboard is on.
     in property <int> cursor;
+    // Asks the list to scroll to the cursor once.
+    in-out property <bool> reveal;
     in property <Details> details;
     // Grows by one whenever `details` turns to another entry.
     in property <int> details-turn;
@@ -147,6 +149,16 @@ component ResultList {
             if Results.rows[Results.cursor].y + Results.rows[Results.cursor].height + scroll.content-y > scroll.visible-height {
                 scroll.content-y = scroll.visible-height - Results.rows[Results.cursor].y - Results.rows[Results.cursor].height;
             }
+        }
+    }
+
+    // Not `changed`: the list may not exist yet when it is asked.
+    Timer {
+        interval: 1ms;
+        running: Results.reveal;
+        triggered => {
+            Results.reveal = false;
+            root.reveal();
         }
     }
 
