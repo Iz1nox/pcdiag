@@ -1,4 +1,4 @@
-//! `pcdiag.exe --screenshot <file.png> [--page gallery] [--size 1280x800]
+//! `pcdiag.exe --screenshot <file.png> [--page start] [--size 1280x800]
 //! [--hover X,Y] [--tab N]`:
 //! renders one page without a window, on Slint's software renderer, and
 //! saves it as PNG. For comparing the UI with the mockups in
@@ -10,6 +10,7 @@ use std::path::Path;
 
 use slint::{ComponentHandle, Rgb8Pixel};
 
+use crate::Screen;
 use crate::headless::Headless;
 
 /// Options of the hidden `--screenshot` command.
@@ -38,7 +39,7 @@ impl Options {
         };
         let mut options = Self {
             output: output.clone(),
-            page: "gallery".into(),
+            page: "start".into(),
             width: 1280,
             height: 800,
             hover: None,
@@ -83,11 +84,19 @@ impl Options {
 /// call: it installs its own platform.
 pub fn capture(options: &Options) -> Result<(), String> {
     let headless = Headless::install(options.width, options.height).map_err(|e| e.to_string())?;
-    let page = match options.page.as_str() {
-        "gallery" => crate::Gallery::new().map_err(|e| e.to_string())?,
-        other => return Err(format!("unknown page {other}")),
+    // Kept until the picture is taken: dropping it empties the window.
+    let _page: Box<dyn std::any::Any> = if options.page == "gallery" {
+        let page = crate::Gallery::new().map_err(|e| e.to_string())?;
+        page.show().map_err(|e| e.to_string())?;
+        Box::new(page)
+    } else {
+        let screen = screen(&options.page)?;
+        let app = crate::AppWindow::new().map_err(|e| e.to_string())?;
+        crate::window::connect(&app);
+        app.set_screen(screen);
+        app.show().map_err(|e| e.to_string())?;
+        Box::new(app)
     };
-    page.show().map_err(|e| e.to_string())?;
     headless.settle();
     if let Some((x, y)) = options.hover {
         headless.hover(x, y);
@@ -97,13 +106,24 @@ pub fn capture(options: &Options) -> Result<(), String> {
     }
     headless.settle();
     let pixels = headless.render();
-    page.hide().map_err(|e| e.to_string())?;
     write_png(
         Path::new(&options.output),
         options.width,
         options.height,
         &pixels,
     )
+}
+
+fn screen(page: &str) -> Result<Screen, String> {
+    Ok(match page {
+        "start" => Screen::Start,
+        "results" => Screen::Results,
+        "reports" => Screen::Reports,
+        "fixes" => Screen::Fixes,
+        "settings" => Screen::Settings,
+        "about" => Screen::About,
+        other => return Err(format!("unknown page {other}")),
+    })
 }
 
 fn write_png(path: &Path, width: u32, height: u32, pixels: &[Rgb8Pixel]) -> Result<(), String> {
@@ -133,7 +153,7 @@ mod tests {
             parsed,
             Some(Ok(Options {
                 output: "a.png".into(),
-                page: "gallery".into(),
+                page: "start".into(),
                 width: 1280,
                 height: 800,
                 hover: None,

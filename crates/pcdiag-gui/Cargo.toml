@@ -17,7 +17,12 @@ pcdiag-core.workspace = true
 pcdiag-probes.workspace = true
 pcdiag-scan.workspace = true
 png = "0.18.1"
-slint = { version = "1.19.1", features = ["software-renderer-systemfonts"] }
+raw-window-handle = "0.6"
+slint = { version = "1.19.1", features = ["raw-window-handle-06", "software-renderer-systemfonts"] }
+
+[target.'cfg(windows)'.dependencies.windows]
+workspace = true
+features = ["Win32_Foundation", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"]
 
 [build-dependencies]
 slint-build = "1.19.1"

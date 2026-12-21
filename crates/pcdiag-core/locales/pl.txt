@@ -831,3 +831,17 @@ net.wifi.step.router = Jeśli sygnał jest słaby w wielu miejscach, rozważ wzm
 net.wifi.tech.adapter = Karta sieciowa
 net.wifi.tech.rssi = RSSI (dBm)
 net.wifi.tech.channel = Kanał
+
+# --- Window (pcdiag.exe) -----------------------------------------------------------------
+gui.app_name = pcdiag
+gui.search.placeholder = Szukaj testu lub problemu…
+gui.window.minimize = Minimalizuj
+gui.window.maximize = Maksymalizuj
+gui.window.restore = Przywróć w dół
+gui.window.close = Zamknij
+gui.nav.start = Start
+gui.nav.results = Wyniki
+gui.nav.reports = Raporty
+gui.nav.fixes = Naprawy
+gui.nav.settings = Ustawienia
+gui.nav.about = O programie

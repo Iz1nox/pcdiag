@@ -1,0 +1,115 @@
+// The window's own title bar: logo, search field, window buttons.
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Tr } from "../tr.slint";
+
+component Logo inherits Rectangle {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: Theme.accent;
+    Image {
+        source: Icons.activity;
+        width: 14px;
+        height: 14px;
+        colorize: Theme.on-accent;
+    }
+}
+
+// Minimize, maximize, close. Like in every Windows program they are not
+// stops of the Tab key: Alt+Space and Alt+F4 do the same.
+component CaptionButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    // Close turns red.
+    in property <bool> danger: false;
+    callback clicked;
+
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { clicked(); }
+    width: 46px;
+    background: !touch.has-hover ? transparent : danger ? Theme.fail-bg : Theme.raised;
+    animate background { duration: Theme.press; easing: Theme.ease; }
+
+    Image {
+        source: root.icon;
+        width: 14px;
+        height: 14px;
+        colorize: touch.has-hover ? (root.danger ? Theme.fail-text : Theme.text) : Theme.muted;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TitleBar inherits Rectangle {
+    in property <bool> maximized;
+    callback minimize;
+    callback toggle-maximize;
+    callback close;
+
+    height: Theme.title-bar-height;
+
+    // Windows does the moving, so snapping to the edges works as usual.
+    WindowMoveArea {
+        TouchArea {
+            double-clicked => { root.toggle-maximize(); }
+        }
+    }
+
+    Logo {
+        x: 18px;
+    }
+    Text {
+        x: 50px;
+        text: Tr.t("gui.app_name");
+        color: Theme.text;
+        font-weight: Theme.weight-semibold;
+    }
+
+    // Not active yet: search arrives after the main screens (PLAN.md
+    // section 10, M5, step h).
+    Rectangle {
+        width: 446px;
+        height: 32px;
+        border-radius: Theme.radius-tiny;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.border;
+        Image {
+            x: 13px;
+            source: Icons.search;
+            width: 14px;
+            height: 14px;
+            colorize: Theme.subtle;
+        }
+        Text {
+            x: 37px;
+            text: Tr.t("gui.search.placeholder");
+            color: Theme.subtle;
+        }
+    }
+
+    HorizontalLayout {
+        x: parent.width - self.width;
+        width: self.preferred-width;
+        CaptionButton {
+            icon: Icons.minus;
+            label: Tr.t("gui.window.minimize");
+            clicked => { root.minimize(); }
+        }
+        CaptionButton {
+            icon: root.maximized ? Icons.copy : Icons.square;
+            label: root.maximized ? Tr.t("gui.window.restore") : Tr.t("gui.window.maximize");
+            clicked => { root.toggle-maximize(); }
+        }
+        CaptionButton {
+            icon: Icons.x;
+            label: Tr.t("gui.window.close");
+            danger: true;
+            clicked => { root.close(); }
+        }
+    }
+}

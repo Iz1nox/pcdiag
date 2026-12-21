@@ -3370,8 +3370,10 @@ dependencies = [
  "pcdiag-probes",
  "pcdiag-scan",
  "png",
+ "raw-window-handle",
  "slint",
  "slint-build",
+ "windows",
 ]
 
 [[package]]
@@ -4136,6 +4138,7 @@ dependencies = [
  "i-slint-renderer-software",
  "once_cell",
  "pin-weak",
+ "raw-window-handle",
  "slint-macros",
  "vtable",
 ]

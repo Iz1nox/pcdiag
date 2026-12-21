@@ -1,0 +1,58 @@
+// The program's window: title bar, side menu and the current screen.
+
+import { Theme } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { TitleBar } from "title-bar.slint";
+import { Sidebar, Screen } from "sidebar.slint";
+
+export component AppWindow inherits Window {
+    in-out property <Screen> screen: Screen.start;
+    // Done by the Rust side: Slint 1.19 drops `minimized = true` while
+    // anything is animated, and the button's own hover is.
+    callback minimize-window;
+
+    title: Tr.t("gui.app_name");
+    no-frame: true;
+    resize-border-width: self.maximized ? 0px : 6px;
+    min-width: 960px;
+    min-height: 640px;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: Theme.bg;
+    default-font-family: Theme.font;
+    default-font-size: Theme.size-body;
+
+    VerticalLayout {
+        TitleBar {
+            maximized: root.maximized;
+            minimize => { root.minimize-window(); }
+            toggle-maximize => { root.maximized = !root.maximized; }
+            close => { root.close(); }
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: Theme.space-32;
+            padding-bottom: 12px;
+            spacing: Theme.space-32;
+            Sidebar {
+                screen <=> root.screen;
+            }
+            // The screens themselves come in steps (c), (d) and (g).
+            VerticalLayout {
+                padding-top: 8px;
+                alignment: start;
+                Text {
+                    text: root.screen == Screen.start ? Tr.t("gui.nav.start")
+                        : root.screen == Screen.results ? Tr.t("gui.nav.results")
+                        : root.screen == Screen.reports ? Tr.t("gui.nav.reports")
+                        : root.screen == Screen.fixes ? Tr.t("gui.nav.fixes")
+                        : root.screen == Screen.settings ? Tr.t("gui.nav.settings")
+                        : Tr.t("gui.nav.about");
+                    color: Theme.text;
+                    font-size: Theme.size-results-title;
+                    font-weight: Theme.weight-bold;
+                }
+            }
+        }
+    }
+}

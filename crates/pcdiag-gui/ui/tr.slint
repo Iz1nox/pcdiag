@@ -1,0 +1,7 @@
+// Every text of the program comes from the catalog in pcdiag-core
+// (locales/pl.txt), never from a .slint file (PLAN.md section 2, rule 8).
+
+export global Tr {
+    // The Polish text of a key; set by the Rust side.
+    pure callback t(key: string) -> string;
+}

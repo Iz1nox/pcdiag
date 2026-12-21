@@ -1,5 +1,4 @@
 //! `pcdiag.exe`: graphical interface in Slint (PLAN.md sections 7 and 8).
-//! The window arrives in M5.
 
 // Release builds use the Windows GUI subsystem, so double-clicking the
 // exe never flashes a console window. Debug builds keep the console for
@@ -12,6 +11,7 @@ use std::process::ExitCode;
 mod component_tests;
 mod headless;
 mod screenshot;
+mod window;
 
 slint::include_modules!();
 
@@ -35,8 +35,13 @@ fn main() -> ExitCode {
             }
         };
     }
-    // M5 step (b) opens the window here.
-    ExitCode::SUCCESS
+    match window::run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("pcdiag: {err}");
+            ExitCode::from(70)
+        }
+    }
 }
 
 fn serve(worker: &pcdiag_scan::WorkerArgs) -> u8 {
