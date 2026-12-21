@@ -190,3 +190,29 @@ async fn missing_log() {
         .unwrap_err();
     assert!(matches!(err, ProbeError::Unavailable(_)), "{err:?}");
 }
+
+/// The Group Policy Operational log is readable only by SYSTEM,
+/// administrators and service accounts (its channelAccess). A plain
+/// user must get AccessDenied, not an empty list: the GPO checks tell
+/// the two apart (found in the lab, run as a.nowak).
+#[tokio::test]
+async fn group_policy_operational_needs_admin() {
+    let out = Command::new("whoami").arg("/groups").output().unwrap();
+    let groups = String::from_utf8_lossy(&out.stdout);
+    let elevated = groups.contains("S-1-16-12288") || groups.contains("S-1-16-16384");
+    let filter = EventFilter {
+        ids: vec![],
+        providers: vec![],
+        since: 0,
+        max_events: 1,
+        max_level: None,
+    };
+    let read = WindowsEventLog
+        .read("Microsoft-Windows-GroupPolicy/Operational", &filter)
+        .await;
+    if elevated {
+        assert!(read.is_ok(), "{read:?}");
+    } else {
+        assert!(matches!(read, Err(ProbeError::AccessDenied)), "{read:?}");
+    }
+}
