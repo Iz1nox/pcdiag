@@ -8,6 +8,8 @@ export component ListRow {
     in property <string> meta;
     in property <UiStatus> status: UiStatus.fail;
     in property <bool> selected: false;
+    // The keyboard is on this row.
+    in property <bool> focused: false;
     callback clicked;
 
     private property <bool> hovered: touch.has-hover;
@@ -17,6 +19,7 @@ export component ListRow {
     accessible-description: meta;
     accessible-item-selected: selected;
     accessible-item-selectable: true;
+    accessible-action-default => { clicked(); }
     // Fixed: a taller row would leave the dot above the title line.
     min-height: 72px;
     max-height: 72px;
@@ -29,8 +32,8 @@ export component ListRow {
         height: root.height;
         border-radius: Theme.radius-row;
         background: root.selected ? Theme.surface-2.mix(Theme.accent, 0.94) : Theme.surface;
-        border-width: 1px;
-        border-color: root.selected ? Theme.accent.with-alpha(0.45) : root.hovered ? Theme.border-hover : Theme.border;
+        border-width: root.focused ? 2px : 1px;
+        border-color: root.focused ? Theme.accent : root.selected ? Theme.accent.with-alpha(0.45) : root.hovered ? Theme.border-hover : Theme.border;
         animate x, background, border-color { duration: Theme.hover; easing: Theme.ease; }
 
         HorizontalLayout {
@@ -67,6 +70,7 @@ export component ListRow {
     }
 
     touch := TouchArea {
+        mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
 }

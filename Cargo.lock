@@ -3365,6 +3365,7 @@ dependencies = [
 name = "pcdiag-gui"
 version = "0.1.0"
 dependencies = [
+ "arboard",
  "pcdiag-checks",
  "pcdiag-core",
  "pcdiag-probes",

@@ -4,6 +4,7 @@ import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
 import { Card } from "../components/card.slint";
+import { Results } from "../results/results-screen.slint";
 import { ComputerCard, ComputerFooter } from "computer.slint";
 
 export enum Screen {
@@ -92,7 +93,14 @@ export component Sidebar {
                     text: item.text;
                     icon: item.icon;
                     active: root.screen == item.screen;
-                    clicked => { root.screen = item.screen; }
+                    clicked => {
+                        // From the menu always everything, not the area
+                        // opened last.
+                        if item.screen == Screen.results {
+                            Results.show-all();
+                        }
+                        root.screen = item.screen;
+                    }
                 }
             }
             if root.screen != Screen.start: ComputerFooter {

@@ -42,10 +42,13 @@ pub fn run(checks: Vec<Arc<dyn Check>>, cancel: CancelToken) -> UnboundedReceive
 }
 
 /// One scan, running or finished.
+#[derive(Clone)]
 pub struct Scan {
     pub mode: Mode,
     pub cancel: CancelToken,
     pub finished: bool,
+    /// Local date and time, once finished.
+    pub finished_at: String,
     checks: Vec<CheckId>,
     /// Started and not finished, in starting order.
     running: Vec<CheckId>,
@@ -74,6 +77,7 @@ impl Scan {
             mode,
             cancel: CancelToken::new(),
             finished: false,
+            finished_at: String::new(),
             checks: registry.for_mode(mode).map(|c| c.id()).collect(),
             running: Vec::new(),
             results: BTreeMap::new(),
@@ -102,6 +106,7 @@ impl Scan {
 
     pub fn finish(&mut self) {
         self.finished = true;
+        self.finished_at = local_time();
         self.running.clear();
     }
 
@@ -109,6 +114,14 @@ impl Scan {
     /// so the name does not flicker.
     pub fn current(&self) -> Option<&CheckId> {
         self.running.first()
+    }
+
+    /// Results of one area, or all, in the order of the registry.
+    pub fn results(&self, area: Option<&Area>) -> impl Iterator<Item = &CheckResult> {
+        self.checks
+            .iter()
+            .filter(move |id| area.is_none_or(|area| area.contains(id)))
+            .filter_map(|id| self.results.get(id))
     }
 
     /// Counts for one area, or for the whole scan.
@@ -141,4 +154,15 @@ impl Scan {
         }
         tally
     }
+}
+
+/// "21.12.2026, 21:07" by the clock of the user.
+#[cfg(windows)]
+fn local_time() -> String {
+    // SAFETY: no arguments; returns a plain structure.
+    let now = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
+    format!(
+        "{:02}.{:02}.{}, {:02}:{:02}",
+        now.wDay, now.wMonth, now.wYear, now.wHour, now.wMinute
+    )
 }

@@ -11,11 +11,14 @@ mod areas;
 #[cfg(test)]
 mod component_tests;
 mod computer;
+mod demo;
 mod elevate;
 mod headless;
+mod results;
 mod scan;
 mod screenshot;
 mod start;
+mod text;
 mod window;
 
 slint::include_modules!();

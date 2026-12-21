@@ -326,7 +326,7 @@ mod tests {
         let count = asked.clone();
         app.global::<ComputerPanel>()
             .on_elevate(move || count.set(count.get() + 1));
-        let mut computer = crate::screenshot::mockup_computer();
+        let mut computer = crate::demo::computer();
         show_computer(&app, &computer);
         app.show().unwrap();
         headless.settle();

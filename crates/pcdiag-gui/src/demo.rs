@@ -1,0 +1,110 @@
+//! The computer and the scan of the mockups (docs/design), for the
+//! screenshots and the tests. All names are invented: the pictures may
+//! be shown to others.
+
+use pcdiag_core::{Category, CheckId, CheckResult, Finding, Text};
+use pcdiag_scan::Message;
+
+use crate::computer::{Computer, Rights};
+use crate::start::StartScreen;
+
+pub fn computer() -> Computer {
+    Computer {
+        name: Some("PC-KSIEGOWA-07".into()),
+        system: Some("Windows 11 Pro 24H2".into()),
+        user: Some("FIRMA\\a.nowak".into()),
+        network: Some("firma.local".into()),
+        in_domain: true,
+        admin: Some(Rights::Standard),
+        other_account: None,
+    }
+}
+
+/// Plays a scan in the current mode: the first `finished` checks have
+/// results and the next three run. With all of them the scan ends.
+pub fn play(screen: &StartScreen, finished: usize) {
+    let Some((checks, _)) = screen.begin() else {
+        return;
+    };
+    for check in checks.iter().take(finished.saturating_add(3)) {
+        screen.receive(Message::Started(check.id()));
+    }
+    for check in checks.iter().take(finished) {
+        screen.receive(Message::Finished(result(
+            check.id().as_str(),
+            check.category(),
+        )));
+    }
+    if finished >= checks.len() {
+        screen.finish();
+    }
+}
+
+/// Plain texts: the catalog shows an unknown key as it is.
+fn t(text: &str) -> Text {
+    Text::new(text)
+}
+
+pub fn result(id: &str, category: Category) -> CheckResult {
+    let evaluated = |findings| {
+        CheckResult::evaluated(
+            CheckId::new(id),
+            category,
+            t("Wszystko działa prawidłowo"),
+            findings,
+        )
+    };
+    match id {
+        "gpo.cse_failures" => evaluated(vec![
+            Finding::fail(
+                t("Dysk H: nie podłącza się"),
+                t(
+                    "Przy logowaniu zasada próbuje podłączyć dysk H:, ale serwer nie odpowiada. Użytkownik nie widzi swojego folderu domowego.",
+                ),
+            )
+            .meta(t("Mapowanie dysków · 3× dziś, ostatnio 20:59"))
+            .cause(t(
+                "Ścieżka \\\\fs01\\home$ jest nieosiągalna z tego komputera: serwer nie działa, nazwa fs01 nie rozwiązuje się w DNS albo port 445 jest zablokowany.",
+            ))
+            .step(t("Sprawdź, czy fs01 odpowiada: ping fs01 i nslookup fs01."))
+            .step(t("Otwórz \\\\fs01\\home$ w Eksploratorze plików."))
+            .step(t("Jeśli działa, odśwież zasady i wyloguj użytkownika."))
+            .tech(t("Zdarzenie"), "4098 · Group Policy Drive Maps")
+            .tech(t("Kod"), "0x80070035 · nie znaleziono ścieżki sieciowej")
+            .tech(t("GPO"), "Dyski sieciowe – Księgowość")
+            .tech(t("Element"), "H: → \\\\fs01\\home$\\%USERNAME%"),
+            Finding::warning(
+                t("Zasada z drukarkami pominięta"),
+                t("Zasada „Drukarki – Księgowość” nie dotyczy tego użytkownika, więc drukarki się nie pojawiły."),
+            )
+            .meta(t("Drukarki – Księgowość · filtr zabezpieczeń"))
+            .cause(t("Użytkownik nie należy do grupy, dla której zasada jest przeznaczona."))
+            .step(t("Sprawdź w AD, czy użytkownik jest w grupie z filtra zabezpieczeń."))
+            .fix_note(t("Tego nie da się naprawić na tym komputerze: potrzebna jest zmiana w AD.")),
+        ]),
+        "gpo.duration" => evaluated(vec![
+            Finding::warning(
+                t("Logowanie trwa 48 sekund"),
+                t("Zasady użytkownika przetwarzały się 48 sekund."),
+            )
+            .meta(t("Zasady użytkownika · zwykle 6–9 s")),
+        ]),
+        "domain.dns_srv" => evaluated(vec![Finding::fail(
+            t("Nie znaleziono rekordów DNS domeny"),
+            t("Serwer DNS 192.0.2.53 nie zna kontrolerów domeny firma.local."),
+        )]),
+        "sys.uptime" => evaluated(vec![Finding::warning(
+            t("Komputer działa bez przerwy od 21 dni"),
+            t("Od ostatniego uruchomienia minęło 21 dni."),
+        )]),
+        "power.battery" => {
+            CheckResult::skipped(CheckId::new(id), category, t("Ten komputer nie ma baterii"))
+        }
+        "domain.kerberos" => CheckResult::error(
+            CheckId::new(id),
+            category,
+            Text::new("error.timeout").arg("seconds", 10),
+        ),
+        _ => evaluated(Vec::new()),
+    }
+}

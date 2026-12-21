@@ -1,0 +1,493 @@
+// Results: what the last scan found, in one area or in all of them. The
+// list is on the left and the details on the right; in a narrow window
+// the details go under the list (PLAN.md section 7).
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, UiStatus } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Tr } from "../tr.slint";
+import { Card, SectionLabel, TechBlock, TechLine } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { ListRow } from "../components/list-row.slint";
+import { Notice } from "../components/notice.slint";
+import { StatusDot, StatusPill } from "../components/status.slint";
+import { Computer } from "../shell/computer.slint";
+
+// A finding or a check, or a group that folds ("Bez problemów (9)").
+export struct ResultRow {
+    // Position in the list, computed by the Rust side so that the
+    // keyboard can scroll to a row.
+    y: length,
+    height: length,
+    group: bool,
+    expanded: bool,
+    title: string,
+    meta: string,
+    status: UiStatus,
+    // Its details are shown.
+    selected: bool,
+}
+
+export struct Pill {
+    status: UiStatus,
+    text: string,
+}
+
+export struct Details {
+    status: UiStatus,
+    status-text: string,
+    title: string,
+    what-label: string,
+    what: string,
+    cause: string,
+    steps: [string],
+    tech: [TechLine],
+    // Why nothing can be repaired from here.
+    note: string,
+    // What the check read, one fact per line.
+    data: [string],
+}
+
+// Filled by the Rust side.
+export global Results {
+    // A finished scan to show. Otherwise `empty-text` says why not.
+    in property <bool> ready;
+    in property <string> empty-text;
+    in property <string> mode-text;
+    // One area; empty for all of them.
+    in property <string> area;
+    in property <[Pill]> pills;
+    in property <string> scanned-at;
+    // The scan was interrupted, or empty.
+    in property <string> incomplete;
+    // Checks skipped for want of administrator rights, or empty.
+    in property <string> admin-notice;
+    in property <[ResultRow]> rows;
+    in property <length> rows-height;
+    // The row the keyboard is on.
+    in property <int> cursor;
+    in property <Details> details;
+    // Text of the copy button after a copy, or empty.
+    in-out property <string> copied;
+    callback show-all;
+    callback click(row: int);
+    callback move(by: int);
+    callback copy;
+}
+
+component GroupRow {
+    in property <ResultRow> entry;
+    in property <bool> focused;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: entry.title;
+    accessible-expandable: true;
+    accessible-expanded: entry.expanded;
+    accessible-action-default => { clicked(); }
+    Rectangle {
+        border-radius: Theme.radius-row;
+        background: Theme.surface;
+        border-width: root.focused ? 2px : 1px;
+        border-color: root.focused ? Theme.accent : touch.has-hover ? Theme.border-hover : Theme.border;
+        animate border-color { duration: Theme.hover; easing: Theme.ease; }
+        HorizontalLayout {
+            padding-left: 15px;
+            padding-right: Theme.space-14;
+            spacing: 11px;
+            StatusDot {
+                y: (parent.height - self.height) / 2;
+                status: root.entry.status;
+                size: 9px;
+            }
+            Text {
+                text: root.entry.title;
+                color: Theme.text-2;
+                font-size: Theme.size-body;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Image {
+                y: (parent.height - self.height) / 2;
+                source: root.entry.expanded ? Icons.chevron-up : Icons.chevron-down;
+                width: 16px;
+                height: 16px;
+                colorize: Theme.muted;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The whole list is one Tab stop; the arrows move inside it.
+component ResultList {
+    // Only after a key: a click leaves no ring.
+    private property <bool> ring;
+    private property <string> area: Results.area;
+    changed area => { scroll.content-y = 0px; }
+    accessible-role: list;
+    accessible-label: Tr.t("gui.nav.results");
+    forward-focus: focus;
+
+    function reveal() {
+        if Results.cursor >= 0 && Results.cursor < Results.rows.length {
+            if Results.rows[Results.cursor].y + scroll.content-y < 0px {
+                scroll.content-y = -Results.rows[Results.cursor].y;
+            }
+            if Results.rows[Results.cursor].y + Results.rows[Results.cursor].height + scroll.content-y > scroll.visible-height {
+                scroll.content-y = scroll.visible-height - Results.rows[Results.cursor].y - Results.rows[Results.cursor].height;
+            }
+        }
+    }
+
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.ring = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.ring = false; }
+        key-pressed(event) => {
+            if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                root.ring = true;
+                Results.move(event.text == Key.DownArrow ? 1 : -1);
+                root.reveal();
+                return accept;
+            }
+            if event.text == Key.Return || event.text == Key.Space {
+                root.ring = true;
+                Results.click(Results.cursor);
+                root.reveal();
+                return accept;
+            }
+            reject
+        }
+    }
+    scroll := ScrollView {
+        mouse-drag-pan-enabled: false;
+        content-width: self.visible-width;
+        content-height: Results.rows-height;
+        for row[n] in Results.rows: Rectangle {
+            x: 0px;
+            y: row.y;
+            // The rest is a margin with the scroll bar.
+            width: scroll.visible-width - 15px;
+            height: row.height;
+            if row.group: GroupRow {
+                width: 100%;
+                height: 100%;
+                entry: row;
+                focused: root.ring && Results.cursor == n;
+                clicked => {
+                    focus.focus();
+                    Results.click(n);
+                }
+            }
+            if !row.group: ListRow {
+                width: 100%;
+                title: row.title;
+                meta: row.meta;
+                status: row.status;
+                selected: row.selected;
+                focused: root.ring && Results.cursor == n;
+                clicked => {
+                    focus.focus();
+                    Results.click(n);
+                }
+            }
+        }
+    }
+}
+
+component Section inherits VerticalLayout {
+    in property <string> label;
+    in property <string> text;
+    spacing: 8px;
+    alignment: start;
+    SectionLabel { text: root.label; }
+    Text {
+        text: root.text;
+        color: Theme.text-2;
+        font-size: Theme.size-body;
+        line-height-factor: 1.1;
+        wrap: word-wrap;
+    }
+}
+
+component DetailPanel inherits Card {
+    out property <length> wanted-height: content.preferred-height + 2px;
+    private property <bool> wide: root.width > 520px;
+    private property <Details> d: Results.details;
+    // Another entry is read from its beginning.
+    private property <string> shown: d.title;
+    changed shown => { scroll.content-y = 0px; }
+    scroll := ScrollView {
+        x: 1px;
+        y: 1px;
+        width: root.width - 2px;
+        height: root.height - 2px;
+        mouse-drag-pan-enabled: false;
+        content-width: self.visible-width;
+        content := VerticalLayout {
+            width: root.width - 2px;
+            padding: Theme.space-24;
+            alignment: start;
+            HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: start;
+                    StatusPill {
+                        status: root.d.status;
+                        text: root.d.status-text;
+                        show-dot: false;
+                    }
+                }
+                Text {
+                    text: root.d.title;
+                    color: Theme.text;
+                    font-size: Theme.size-panel-title;
+                    font-weight: Theme.weight-semibold;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            Rectangle { height: 18px; }
+            HorizontalLayout {
+                spacing: 20px;
+                Section {
+                    // Two equal columns, or one over the whole width.
+                    width: root.wide && root.d.cause != "" ? (root.width - 70px) / 2 : root.width - 50px;
+                    label: root.d.what-label;
+                    text: root.d.what;
+                }
+                if root.wide && root.d.cause != "": Section {
+                    width: (root.width - 70px) / 2;
+                    label: Tr.t("gui.details.cause");
+                    text: root.d.cause;
+                }
+            }
+            if !root.wide && root.d.cause != "": Section {
+                padding-top: 20px;
+                label: Tr.t("gui.details.cause");
+                text: root.d.cause;
+            }
+            if root.d.steps.length > 0: VerticalLayout {
+                padding-top: 20px;
+                spacing: 6px;
+                SectionLabel { text: Tr.t("gui.details.steps"); }
+                Rectangle { height: 2px; }
+                for step[n] in root.d.steps: HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: (n + 1) + ".";
+                        width: 18px;
+                        horizontal-alignment: right;
+                        color: Theme.subtle;
+                        font-size: Theme.size-body;
+                    }
+                    Text {
+                        text: step;
+                        color: Theme.text-2;
+                        font-size: Theme.size-body;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+            if root.d.tech.length > 0: VerticalLayout {
+                padding-top: 20px;
+                TechBlock { lines: root.d.tech; }
+            }
+            if root.d.note != "": VerticalLayout {
+                padding-top: 16px;
+                Text {
+                    text: root.d.note;
+                    color: Theme.muted;
+                    font-size: Theme.size-description;
+                    wrap: word-wrap;
+                }
+            }
+            if root.d.data.length > 0: VerticalLayout {
+                padding-top: 20px;
+                spacing: 6px;
+                SectionLabel { text: Tr.t("gui.details.data"); }
+                Rectangle { height: 2px; }
+                for line in root.d.data: Text {
+                    text: line;
+                    color: Theme.muted;
+                    font-size: Theme.size-description;
+                    wrap: word-wrap;
+                }
+            }
+            Rectangle { height: 20px; }
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: Results.copied == "" ? Tr.t("gui.details.copy") : Results.copied;
+                    kind: ButtonKind.secondary;
+                    clicked => { Results.copy(); }
+                }
+            }
+        }
+    }
+    Timer {
+        interval: 2s;
+        running: Results.copied != "";
+        triggered => { Results.copied = ""; }
+    }
+}
+
+component Counts inherits HorizontalLayout {
+    alignment: end;
+    spacing: 8px;
+    for pill in Results.pills: StatusPill {
+        status: pill.status;
+        text: pill.text;
+    }
+    Text {
+        text: " " + Results.scanned-at;
+        color: Theme.subtle;
+        font-size: Theme.size-description;
+        vertical-alignment: center;
+    }
+}
+
+component Breadcrumb inherits HorizontalLayout {
+    alignment: start;
+    if Results.area == "": Text {
+        text: Tr.t("gui.nav.results") + " › " + Results.mode-text;
+        color: Theme.subtle;
+        font-size: Theme.size-description;
+    }
+    // From one area back to all of them.
+    if Results.area != "": link := Rectangle {
+        accessible-role: button;
+        accessible-label: Tr.t("gui.results.all");
+        accessible-action-default => { Results.show-all(); }
+        forward-focus: link-focus;
+        border-radius: 4px;
+        border-width: link-focus.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        HorizontalLayout {
+            Text {
+                text: Tr.t("gui.results.all");
+                color: link-touch.has-hover ? Theme.text : Theme.accent;
+                font-size: Theme.size-description;
+            }
+        }
+        link-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { Results.show-all(); }
+        }
+        link-focus := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if event.text == Key.Return || event.text == Key.Space {
+                    Results.show-all();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+    if Results.area != "": Text {
+        text: " › " + Results.mode-text;
+        color: Theme.subtle;
+        font-size: Theme.size-description;
+    }
+}
+
+export component ResultsScreen {
+    callback open-start;
+    private property <bool> narrow: root.width < 820px;
+
+    if !Results.ready: VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        padding-top: 8px;
+        alignment: start;
+        spacing: Theme.space-12;
+        Text {
+            text: Tr.t("gui.nav.results");
+            color: Theme.text;
+            font-size: Theme.size-results-title;
+            font-weight: Theme.weight-bold;
+        }
+        Text {
+            text: Results.empty-text;
+            color: Theme.muted;
+            font-size: Theme.size-lead;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: Tr.t("gui.results.go_to_start");
+                clicked => { root.open-start(); }
+            }
+        }
+    }
+    if Results.ready: VerticalLayout {
+        // Placed by hand: the layout must not size this element, whose
+        // width decides about the layout.
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        padding-top: 7px;
+        Breadcrumb { }
+        HorizontalLayout {
+            Text {
+                text: Results.area == "" ? Tr.t("gui.results.all") : Results.area;
+                color: Theme.text;
+                font-size: Theme.size-results-title;
+                font-weight: Theme.weight-bold;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            if !root.narrow: VerticalLayout {
+                alignment: end;
+                Counts { }
+            }
+        }
+        if root.narrow: HorizontalLayout {
+            padding-top: 8px;
+            alignment: start;
+            Counts { }
+        }
+        if Results.incomplete != "": VerticalLayout {
+            padding-top: 12px;
+            Notice { text: Results.incomplete; }
+        }
+        if Computer.account-notice != "": VerticalLayout {
+            padding-top: 12px;
+            Notice { text: Computer.account-notice; }
+        }
+        if Results.admin-notice != "": VerticalLayout {
+            padding-top: 12px;
+            Notice {
+                text: Results.admin-notice;
+                action: Tr.t("gui.results.elevate");
+                action-enabled: !Computer.elevating;
+                action-clicked => { Computer.elevate(); }
+            }
+        }
+        Rectangle { height: 16px; }
+        body := Rectangle {
+            vertical-stretch: 1;
+            list := ResultList {
+                x: 0px;
+                y: 0px;
+                width: root.narrow ? body.width + 15px : 365px;
+                height: root.narrow ? min(Results.rows-height, body.height * 0.42) : body.height;
+            }
+            panel := DetailPanel {
+                x: root.narrow ? 0px : list.width;
+                y: root.narrow ? list.height + 12px : 0px;
+                width: body.width - self.x;
+                height: min(self.wanted-height, body.height - self.y);
+            }
+        }
+    }
+}

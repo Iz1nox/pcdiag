@@ -6,6 +6,7 @@ import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
 import { MainCard } from "../components/card.slint";
 import { Button, ButtonKind } from "../components/button.slint";
+import { Notice } from "../components/notice.slint";
 import { Tile } from "../components/tile.slint";
 import { Computer } from "../shell/computer.slint";
 import { ModeSwitch, ScanMode } from "mode-switch.slint";
@@ -38,43 +39,15 @@ export global Start {
     callback suggest-mode(mode: ScanMode);
     callback start-scan;
     callback cancel-scan;
+    // The results of one tile, or of the whole scan.
+    callback open-area(index: int);
+    callback open-results;
 }
 
 component SectionTitle inherits Text {
     color: Theme.text;
     font-size: Theme.size-section;
     font-weight: Theme.weight-semibold;
-}
-
-// A warning over the whole width, above the main card.
-component Notice inherits Rectangle {
-    in property <string> text;
-    accessible-role: AccessibleRole.text;
-    accessible-label: text;
-    border-radius: Theme.radius-row;
-    background: Theme.warn-bg;
-    HorizontalLayout {
-        padding: 14px;
-        padding-left: Theme.space-18;
-        padding-right: Theme.space-18;
-        spacing: Theme.space-14;
-        VerticalLayout {
-            alignment: center;
-            Image {
-                source: Icons.triangle-alert;
-                width: 18px;
-                height: 18px;
-                colorize: Theme.warn;
-            }
-        }
-        Text {
-            text: root.text;
-            color: Theme.warn-text;
-            font-size: Theme.size-description;
-            wrap: word-wrap;
-            horizontal-stretch: 1;
-        }
-    }
 }
 
 component Hero inherits MainCard {
@@ -123,9 +96,18 @@ component Hero inherits MainCard {
             Rectangle { height: 20px; }
             HorizontalLayout {
                 alignment: start;
-                if Start.phase != ScanPhase.scanning: Button {
-                    text: Start.phase == ScanPhase.done ? Tr.t("gui.start.again")
-                        : root.desk ? Tr.t("gui.start.desk.scan") : Tr.t("gui.start.home.scan");
+                spacing: 10px;
+                if Start.phase == ScanPhase.before: Button {
+                    text: root.desk ? Tr.t("gui.start.desk.scan") : Tr.t("gui.start.home.scan");
+                    clicked => { Start.start-scan(); }
+                }
+                if Start.phase == ScanPhase.done: Button {
+                    text: Tr.t("gui.start.results");
+                    clicked => { Start.open-results(); }
+                }
+                if Start.phase == ScanPhase.done: Button {
+                    text: Tr.t("gui.start.again");
+                    kind: ButtonKind.secondary;
                     clicked => { Start.start-scan(); }
                 }
                 if Start.phase == ScanPhase.scanning: Button {
@@ -187,9 +169,8 @@ export component StartScreen inherits ScrollView {
                 icon: tile.icon;
                 status: tile.status;
                 status-text: tile.status-text;
-                // Opens the results of the area once that screen exists
-                // (step d).
-                enabled: false;
+                enabled: Start.phase == ScanPhase.done;
+                clicked => { Start.open-area(n); }
             }
         }
         Rectangle { height: 22px; }

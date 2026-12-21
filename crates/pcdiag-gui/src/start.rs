@@ -10,9 +10,14 @@ use pcdiag_scan::Message;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use tokio::sync::mpsc::UnboundedReceiver;
 
-use crate::areas::{self, Icon};
+use crate::areas::{self, Area, Icon};
+use crate::results::{self, ResultsScreen};
 use crate::scan::{Scan, Tally};
-use crate::{AppWindow, AreaTile, Icons, ScanMode, ScanPhase, Start, UiStatus};
+use crate::text::{
+    ERRORS, FOUND_PROBLEMS, FOUND_WARNINGS, OK_LONG, PROBLEMS, SKIPPED, TESTS, WARNINGS, counted,
+    plural, text, with_count,
+};
+use crate::{AppWindow, AreaTile, Icons, ScanMode, ScanPhase, Screen, Start, UiStatus};
 
 /// Starts a scan and returns its messages; `scan::run`, or a fake in the
 /// tests.
@@ -20,7 +25,8 @@ pub type RunScan = fn(Vec<Arc<dyn Check>>, CancelToken) -> UnboundedReceiver<Mes
 
 pub struct StartScreen {
     app: slint::Weak<AppWindow>,
-    registry: Registry,
+    registry: Rc<Registry>,
+    results: Rc<ResultsScreen>,
     /// Kept for the life of the window, so a changed tile animates
     /// instead of being made anew.
     tiles: Rc<VecModel<AreaTile>>,
@@ -38,8 +44,10 @@ struct State {
 
 /// Shows the home mode and answers the switch and the scan buttons.
 pub fn connect(app: &AppWindow, registry: Registry, run: RunScan) -> Rc<StartScreen> {
+    let registry = Rc::new(registry);
     let screen = Rc::new(StartScreen {
         app: app.as_weak(),
+        results: results::connect(app, registry.clone()),
         registry,
         tiles: Rc::default(),
         state: RefCell::new(State {
@@ -73,6 +81,13 @@ pub fn connect(app: &AppWindow, registry: Registry, run: RunScan) -> Rc<StartScr
     });
     let this = screen.clone();
     start.on_cancel_scan(move || this.cancel());
+    let this = screen.clone();
+    start.on_open_results(move || this.open_results(None));
+    let this = screen.clone();
+    start.on_open_area(move |index| {
+        let mode = this.state.borrow().mode;
+        this.open_results(results::area(mode, index));
+    });
     screen
 }
 
@@ -106,6 +121,7 @@ impl StartScreen {
             state.scan = Some(scan);
             (self.registry.for_mode(mode).cloned().collect(), cancel)
         };
+        self.results.scanning();
         self.refresh();
         Some(started)
     }
@@ -120,8 +136,16 @@ impl StartScreen {
     pub fn finish(&self) {
         if let Some(scan) = &mut self.state.borrow_mut().scan {
             scan.finish();
+            self.results.load(scan.clone());
         }
         self.refresh();
+    }
+
+    fn open_results(&self, area: Option<&'static Area>) {
+        self.results.open(area);
+        if let Some(app) = self.app.upgrade() {
+            app.set_screen(Screen::Results);
+        }
     }
 
     pub fn cancel(&self) {
@@ -256,7 +280,7 @@ impl Hero {
             parts.push(counted(tally.warnings, WARNINGS));
         }
         if tally.ok > 0 {
-            parts.push(counted(tally.ok, TESTS_OK));
+            parts.push(counted(tally.ok, OK_LONG));
         }
         if tally.skipped > 0 {
             parts.push(counted(tally.skipped, SKIPPED));
@@ -338,62 +362,6 @@ fn tile_status(scan: Option<&Scan>, tally: impl Fn(&Scan) -> Tally) -> (UiStatus
     (status, parts.join(" · "))
 }
 
-fn text(key: &str) -> String {
-    Catalog::polish().render(&Text::new(key))
-}
-
-fn with_count(key: &str, count: usize) -> String {
-    Catalog::polish().render(&Text::new(key).arg("count", count))
-}
-
-fn counted(count: usize, forms: [&'static str; 3]) -> String {
-    with_count(plural(count, forms), count)
-}
-
-/// Keys of the three Polish forms: 1 test, 2-4 testy (also 22, 33...),
-/// 5 testów (also 12-14).
-const TESTS: [&str; 3] = ["gui.tests.one", "gui.tests.few", "gui.tests.many"];
-const PROBLEMS: [&str; 3] = [
-    "gui.count.problems.one",
-    "gui.count.problems.few",
-    "gui.count.problems.many",
-];
-const WARNINGS: [&str; 3] = [
-    "gui.count.warnings.one",
-    "gui.count.warnings.few",
-    "gui.count.warnings.many",
-];
-const TESTS_OK: [&str; 3] = ["gui.count.ok.one", "gui.count.ok.few", "gui.count.ok.many"];
-const SKIPPED: [&str; 3] = [
-    "gui.count.skipped.one",
-    "gui.count.skipped.few",
-    "gui.count.skipped.many",
-];
-const ERRORS: [&str; 3] = [
-    "gui.count.errors.one",
-    "gui.count.errors.few",
-    "gui.count.errors.many",
-];
-const FOUND_PROBLEMS: [&str; 3] = [
-    "gui.done.problems.one",
-    "gui.done.problems.few",
-    "gui.done.problems.many",
-];
-const FOUND_WARNINGS: [&str; 3] = [
-    "gui.done.warnings.one",
-    "gui.done.warnings.few",
-    "gui.done.warnings.many",
-];
-
-fn plural(count: usize, [one, few, many]: [&'static str; 3]) -> &'static str {
-    match (count, count % 10, count % 100) {
-        (1, ..) => one,
-        (_, 2..=4, 12..=14) => many,
-        (_, 2..=4, _) => few,
-        _ => many,
-    }
-}
-
 fn icon(app: &AppWindow, icon: Icon) -> slint::Image {
     let icons = app.global::<Icons>();
     match icon {
@@ -410,43 +378,12 @@ fn icon(app: &AppWindow, icon: Icon) -> slint::Image {
     }
 }
 
-/// An invented scan for the screenshots and tests: the first `finished`
-/// checks of the mode have results, the next three run.
-pub fn play_demo(screen: &StartScreen, finished: usize) {
-    use pcdiag_core::{CheckResult, Finding};
-
-    let Some((checks, _)) = screen.begin() else {
-        return;
-    };
-    for check in checks.iter().take(finished + 3) {
-        screen.receive(Message::Started(check.id()));
-    }
-    for check in checks.iter().take(finished) {
-        let (id, category) = (check.id(), check.category());
-        let title = || Text::new("status.fail");
-        let evaluated = |findings| {
-            CheckResult::evaluated(id.clone(), category, Text::new("status.ok"), findings)
-        };
-        let result = match id.as_str() {
-            "gpo.cse_failures" => evaluated(vec![
-                Finding::fail(title(), title()),
-                Finding::warning(title(), title()),
-            ]),
-            "domain.dns_srv" => evaluated(vec![Finding::fail(title(), title())]),
-            "sys.uptime" => evaluated(vec![Finding::warning(title(), title())]),
-            "power.battery" => CheckResult::skipped(id, category, title()),
-            "domain.kerberos" => CheckResult::error(id, category, title()),
-            _ => evaluated(Vec::new()),
-        };
-        screen.receive(Message::Finished(result));
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use pcdiag_core::CheckResult;
 
     use super::*;
+    use crate::demo;
     use crate::headless::Headless;
 
     /// Nothing answers: the tests send the messages themselves.
@@ -467,24 +404,6 @@ mod tests {
     fn tile(app: &AppWindow, row: usize) -> (UiStatus, String) {
         let tile = app.global::<Start>().get_tiles().row_data(row).unwrap();
         (tile.status, tile.status_text.into())
-    }
-
-    #[test]
-    fn plural_forms() {
-        for (count, form) in [
-            (0, "testów"),
-            (1, "test"),
-            (2, "testy"),
-            (5, "testów"),
-            (12, "testów"),
-            (18, "testów"),
-            (21, "testów"),
-            (22, "testy"),
-            (35, "testów"),
-            (112, "testów"),
-        ] {
-            assert_eq!(text(plural(count, TESTS)), form, "{count}");
-        }
     }
 
     #[test]
@@ -512,7 +431,7 @@ mod tests {
         let (headless, app, screen) = screen();
         let start = app.global::<Start>();
         start.invoke_suggest_mode(ScanMode::Desk);
-        play_demo(&screen, 20);
+        demo::play(&screen, 20);
         headless.settle();
         assert_eq!(start.get_phase(), ScanPhase::Scanning);
         assert_eq!(start.get_ring_number(), "20");
@@ -538,18 +457,17 @@ mod tests {
         let (_headless, app, screen) = screen();
         let start = app.global::<Start>();
         start.invoke_suggest_mode(ScanMode::Desk);
-        play_demo(&screen, 35);
-        screen.finish();
+        demo::play(&screen, usize::MAX);
         assert_eq!(start.get_phase(), ScanPhase::Done);
         assert_eq!(start.get_title(), "Znaleziono 2 problemy");
         assert_eq!(
             start.get_lead(),
-            "2\u{a0}ostrzeżenia · 30\u{a0}testów bez problemów · 1\u{a0}pominięty · 1\u{a0}nieudany"
+            "3\u{a0}ostrzeżenia · 29\u{a0}testów bez problemów · 1\u{a0}pominięty · 1\u{a0}nieudany"
         );
         assert_eq!(tile(&app, 0), (UiStatus::Ok, "Bez problemów".into()));
         assert_eq!(
             tile(&app, 1),
-            (UiStatus::Fail, "1 problem · 1 ostrzeżenie".into())
+            (UiStatus::Fail, "1 problem · 2 ostrzeżenia".into())
         );
         assert_eq!(tile(&app, 2), (UiStatus::Error, "Niepełna diagnoza".into()));
 

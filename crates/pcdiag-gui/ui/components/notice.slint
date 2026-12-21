@@ -1,0 +1,49 @@
+// A warning over the whole width of a screen, with an optional button.
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Button, ButtonKind } from "button.slint";
+
+export component Notice inherits Rectangle {
+    in property <string> text;
+    // Empty: no button.
+    in property <string> action;
+    in property <bool> action-enabled: true;
+    callback action-clicked;
+
+    accessible-role: AccessibleRole.text;
+    accessible-label: text;
+    border-radius: Theme.radius-row;
+    background: Theme.warn-bg;
+
+    HorizontalLayout {
+        padding: root.action == "" ? 14px : 8px;
+        padding-left: Theme.space-18;
+        padding-right: root.action == "" ? Theme.space-18 : 8px;
+        spacing: Theme.space-14;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                source: Icons.triangle-alert;
+                width: 18px;
+                height: 18px;
+                colorize: Theme.warn;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.warn-text;
+            font-size: Theme.size-description;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        if root.action != "": Button {
+            text: root.action;
+            kind: ButtonKind.secondary;
+            compact: true;
+            enabled: root.action-enabled;
+            clicked => { root.action-clicked(); }
+        }
+    }
+}
