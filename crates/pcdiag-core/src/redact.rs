@@ -316,10 +316,10 @@ pub fn find_leaks(text: &str, names: &KnownNames) -> Vec<String> {
             continue;
         }
         let (addr, _) = split_suffix(s);
-        if let Ok(ip) = addr.parse::<IpAddr>() {
-            if classify(ip).is_some() {
-                leaks.push(format!("IP {addr}"));
-            }
+        if let Ok(ip) = addr.parse::<IpAddr>()
+            && classify(ip).is_some()
+        {
+            leaks.push(format!("IP {addr}"));
         }
     }
     leaks

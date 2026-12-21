@@ -63,10 +63,10 @@ impl Check for SysInfo {
         // "26300.9818" when the update revision is known, else "26300".
         let mut build = text(&os, "BuildNumber").unwrap_or_default();
         let reg = &ctx.probes.registry;
-        if let Ok(Some(ubr)) = reg.value(Hive::LocalMachine, CURRENT_VERSION, "UBR").await {
-            if let Some(ubr) = ubr.as_u64() {
-                build = format!("{build}.{ubr}");
-            }
+        if let Ok(Some(ubr)) = reg.value(Hive::LocalMachine, CURRENT_VERSION, "UBR").await
+            && let Some(ubr) = ubr.as_u64()
+        {
+            build = format!("{build}.{ubr}");
         }
         // Feature update name, e.g. "24H2"; older builds only have ReleaseId.
         let release = match reg
@@ -105,20 +105,19 @@ impl Check for SysInfo {
 
         // Model, RAM and CPU are nice to have: a failure there does not
         // make the check an error.
-        if let Ok(rows) = wmi.query(NAMESPACE, COMPUTER_QUERY).await {
-            if let Some(cs) = rows.first() {
-                let model = [text(cs, "Manufacturer"), text(cs, "Model")]
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                if !model.is_empty() {
-                    result = result.detail(Text::new("detail.model").arg("model", &model), model);
-                }
-                if let Some(ram) = cs.get("TotalPhysicalMemory").and_then(|v| v.as_u64()) {
-                    result =
-                        result.detail(Text::new("detail.ram").arg("bytes", ram), ram.to_string());
-                }
+        if let Ok(rows) = wmi.query(NAMESPACE, COMPUTER_QUERY).await
+            && let Some(cs) = rows.first()
+        {
+            let model = [text(cs, "Manufacturer"), text(cs, "Model")]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !model.is_empty() {
+                result = result.detail(Text::new("detail.model").arg("model", &model), model);
+            }
+            if let Some(ram) = cs.get("TotalPhysicalMemory").and_then(|v| v.as_u64()) {
+                result = result.detail(Text::new("detail.ram").arg("bytes", ram), ram.to_string());
             }
         }
         if let Ok(rows) = wmi.query(NAMESPACE, CPU_QUERY).await {

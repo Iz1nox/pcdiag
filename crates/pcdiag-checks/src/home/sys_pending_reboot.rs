@@ -104,13 +104,13 @@ impl Check for SysPendingReboot {
                 _ => None,
             }
         };
-        if let (Some(active), Some(new)) = (name_of(ACTIVE_NAME).await, name_of(NEW_NAME).await) {
-            if !active.eq_ignore_ascii_case(&new) {
-                reasons.push((
-                    key("reason.rename").arg("old", &active).arg("new", &new),
-                    format!("{active} → {new}"),
-                ));
-            }
+        if let (Some(active), Some(new)) = (name_of(ACTIVE_NAME).await, name_of(NEW_NAME).await)
+            && !active.eq_ignore_ascii_case(&new)
+        {
+            reasons.push((
+                key("reason.rename").arg("old", &active).arg("new", &new),
+                format!("{active} → {new}"),
+            ));
         }
 
         let mut findings = Vec::new();

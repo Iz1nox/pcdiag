@@ -223,8 +223,11 @@ fn decode(kind: REG_VALUE_TYPE, data: &[u8]) -> RegValue {
 }
 
 fn utf16_units(data: &[u8]) -> Vec<u16> {
-    data.chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+    // An odd last byte is dropped, as `chunks_exact(2)` did.
+    data.as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect()
 }
 

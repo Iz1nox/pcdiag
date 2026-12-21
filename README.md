@@ -73,7 +73,7 @@ Ta tabela opisuje stan docelowy i będzie aktualizowana razem z kodem: każdy no
 
 ## Budowanie
 
-Wymagania: Rust (stable, toolchain `x86_64-pc-windows-msvc`), Visual Studio Build Tools z komponentem C++ (MSVC) i Windows SDK.
+Wymagania: Rust 1.95 lub nowszy (stable, toolchain `x86_64-pc-windows-msvc`), Visual Studio Build Tools z komponentem C++ (MSVC) i Windows SDK.
 
 ```powershell
 cargo build --release
