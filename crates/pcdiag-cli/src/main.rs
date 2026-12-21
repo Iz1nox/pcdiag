@@ -7,7 +7,6 @@ mod console;
 mod exit;
 mod output;
 mod report;
-mod worker;
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -18,15 +17,11 @@ use clap::Parser;
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::{
     CancelToken, CheckResult, Ctx, Environment, Mode, Probes, Registry, RunOptions, Text,
-    run_checks,
 };
+use pcdiag_scan::SHUTDOWN_GRACE;
 
-use crate::args::{Cli, Command, JsonTarget, ModeArg, RunArgs, WorkerArgs};
+use crate::args::{Cli, Command, JsonTarget, ModeArg, RunArgs};
 use crate::exit::{INTERNAL, USAGE};
-
-/// After a run, tasks still stuck in probes get this long before the
-/// process ends anyway (PLAN.md section 3.2: the program closes at once).
-const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
 
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
@@ -54,7 +49,14 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Command::Run(args) => run(&args, &registry, catalog),
-        Command::Worker(args) => ExitCode::from(serve(&args, &registry, probes())),
+        Command::Worker(args) => {
+            let args = pcdiag_scan::WorkerArgs {
+                checks: args.checks,
+                timeout: args.timeout,
+                offline: args.offline,
+            };
+            ExitCode::from(pcdiag_scan::serve(&args, &registry, probes()))
+        }
     }
 }
 
@@ -187,16 +189,16 @@ async fn scan(
     };
     let results: Vec<CheckResult> = match isolation {
         Isolation::Worker => {
-            let launcher = worker::ProcessLauncher::new(args.timeout, args.offline);
-            worker::supervise(&checks, &launcher, &cancel, options.timeout).await
+            let launcher = pcdiag_scan::ProcessLauncher::new(args.timeout, args.offline);
+            pcdiag_scan::supervise(&checks, &launcher, &cancel, options.timeout).await
         }
         Isolation::InProcess => {
-            let launcher = worker::InProcess {
+            let launcher = pcdiag_scan::InProcess {
                 checks: checks.clone(),
                 ctx: Arc::new(Ctx::new(env.clone(), probes)),
                 options,
             };
-            worker::supervise(&checks, &launcher, &cancel, options.timeout).await
+            pcdiag_scan::supervise(&checks, &launcher, &cancel, options.timeout).await
         }
     };
     on_ctrl_c.abort();
@@ -242,90 +244,6 @@ async fn scan(
         }
     }
     code
-}
-
-/// The hidden `worker` command: runs the checks `run` chose and writes
-/// every event as one JSON line on stdout, flushed at once, so `run`
-/// knows which checks were running if this process dies.
-fn serve(args: &WorkerArgs, registry: &Registry, probes: Probes) -> u8 {
-    let checks: Vec<Arc<dyn pcdiag_core::Check>> = registry
-        .all()
-        .iter()
-        .filter(|c| args.checks.iter().any(|id| id == c.id().as_str()))
-        .cloned()
-        .collect();
-    let runtime = match tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-    {
-        Ok(rt) => rt,
-        Err(_) => return INTERNAL,
-    };
-    runtime.block_on(async {
-        let env = Environment::detect(probes.system.as_ref(), args.offline).await;
-        let ctx = Arc::new(Ctx::new(env, probes));
-        let options = RunOptions {
-            timeout: Duration::from_secs(args.timeout),
-            ..RunOptions::default()
-        };
-        // Ctrl+C reaches every process of the console: `run` kills this
-        // one, nothing to do here but not to die before it does.
-        let cancel = CancelToken::new();
-        let on_ctrl_c = {
-            let cancel = cancel.clone();
-            tokio::spawn(async move {
-                if tokio::signal::ctrl_c().await.is_ok() {
-                    cancel.cancel();
-                }
-            })
-        };
-        let (events, received) = tokio::sync::mpsc::unbounded_channel();
-        let writer = tokio::spawn(write_events(received));
-        run_checks(checks, ctx, options, cancel, events).await;
-        let _ = writer.await;
-        on_ctrl_c.abort();
-    });
-    runtime.shutdown_timeout(SHUTDOWN_GRACE);
-    0
-}
-
-async fn write_events(mut events: tokio::sync::mpsc::UnboundedReceiver<pcdiag_core::RunEvent>) {
-    let crash_on = test_hook("PCDIAG_TEST_CRASH");
-    let hang_on = test_hook("PCDIAG_TEST_HANG");
-    while let Some(event) = events.recv().await {
-        let started = match &event {
-            pcdiag_core::RunEvent::Started(id) => Some(id.as_str().to_owned()),
-            pcdiag_core::RunEvent::Finished(_) => None,
-        };
-        let message = worker::Message::from(event);
-        if let Ok(line) = serde_json::to_string(&message) {
-            let mut out = std::io::stdout().lock();
-            let _ = writeln!(out, "{line}").and_then(|()| out.flush());
-        }
-        if started.is_some() && started == crash_on {
-            std::process::abort();
-        }
-        if started.is_some() && started == hang_on {
-            // Nothing more reaches `run`, as if the whole process hung.
-            loop {
-                std::thread::sleep(Duration::from_secs(3600));
-            }
-        }
-    }
-}
-
-/// Debug builds only, for tests of the worker; release builds ignore
-/// both variables. When the check they name starts:
-/// - `PCDIAG_TEST_CRASH`: the worker ends the way a native fault in a
-///   probe ends it (`abort` is a fail fast, 0xC0000409): no unwinding, no
-///   results;
-/// - `PCDIAG_TEST_HANG`: the worker goes silent for good.
-fn test_hook(variable: &str) -> Option<String> {
-    if cfg!(debug_assertions) {
-        std::env::var(variable).ok()
-    } else {
-        None
-    }
 }
 
 #[cfg(test)]

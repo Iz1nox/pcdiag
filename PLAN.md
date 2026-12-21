@@ -131,7 +131,7 @@ Położenie: **traity w `pcdiag-core`** (bo `Ctx` je przechowuje; w `pcdiag-prob
    - gdy proces roboczy zginie, jedyny trwający check dostaje `Error` „przerwał działanie procesu testów (kod 0xC0000005)”; gdy trwało kilka, każdy idzie jeszcze raz osobno, a winny to ten, który wywraca proces znowu; nierozpoczęte idą do nowego procesu;
    - proces roboczy milczący dłużej niż timeout + 10 s zostaje zabity, a jego trwające checki dostają timeout;
    - proces roboczy jest w Job Object z `KILL_ON_JOB_CLOSE`, więc ginie razem z `run`.
-   Normalnie działa jeden dodatkowy proces. GUI (M5) użyje tego samego mechanizmu: kod nadzorcy przeniesiemy wtedy do wspólnego crate'a.
+   Normalnie działa jeden dodatkowy proces. Nadzorca i strona procesu roboczego są we wspólnym crate'cie `pcdiag-scan`; każde exe jest procesem roboczym samo dla siebie (`pcdiag-cli.exe worker`, `pcdiag.exe worker`), więc GUI działa bez `pcdiag-cli.exe` obok.
 
 Naprawy (sekcja 6) mają osobne limity.
 

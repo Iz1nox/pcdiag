@@ -193,6 +193,7 @@ dependencies = [
  "pcdiag-checks",
  "pcdiag-core",
  "pcdiag-probes",
+ "pcdiag-scan",
  "serde",
  "serde_json",
  "tokio",
@@ -213,7 +214,10 @@ dependencies = [
 name = "pcdiag-gui"
 version = "0.1.0"
 dependencies = [
+ "pcdiag-checks",
  "pcdiag-core",
+ "pcdiag-probes",
+ "pcdiag-scan",
 ]
 
 [[package]]
@@ -222,6 +226,18 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "pcdiag-core",
+ "serde_json",
+ "tokio",
+ "windows",
+]
+
+[[package]]
+name = "pcdiag-scan"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "pcdiag-core",
+ "serde",
  "serde_json",
  "tokio",
  "windows",

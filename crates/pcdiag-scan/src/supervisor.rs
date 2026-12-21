@@ -3,9 +3,10 @@
 //! A Rust panic in a check is caught by the runner, but a native fault
 //! (an access violation in a probe, as in the lab with TC_QUERY; a stack
 //! overflow; a fail fast inside a Windows library) ends the process and
-//! every result with it. So `run` does not run the checks itself: it
-//! starts `pcdiag-cli worker`, a hidden command that runs them and sends
-//! one JSON line per event on stdout, and watches it.
+//! every result with it. So a scan does not run the checks itself: it
+//! starts the same exe again with the hidden command `worker` (see
+//! [`crate::serve`]), which runs them and sends one JSON line per event
+//! on stdout, and watches it.
 //!
 //! When the worker dies:
 //! - the one check that was running gets an `Error` "ended the program"
@@ -17,7 +18,8 @@
 //! A worker that sends nothing for longer than the check timeout plus
 //! [`WATCHDOG_SLACK`] is killed (the runner's own timeouts did not fire,
 //! so the whole process hangs): its running checks get a timeout error.
-//! The worker sits in a Job Object that kills it when `run` ends.
+//! The worker sits in a Job Object that kills it when the scanning
+//! process ends.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
@@ -30,12 +32,12 @@ use pcdiag_core::{
 use serde::{Deserialize, Serialize};
 
 /// How long the worker may stay silent beyond the check timeout.
-pub(crate) const WATCHDOG_SLACK: Duration = Duration::from_secs(10);
+pub const WATCHDOG_SLACK: Duration = Duration::from_secs(10);
 
 /// One line of the worker's stdout.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Message {
+pub enum Message {
     /// The check got a slot and started.
     Started(CheckId),
     /// Final result of one check.
@@ -44,7 +46,7 @@ pub(crate) enum Message {
 
 /// How a worker ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum End {
+pub enum End {
     /// The process exited with this code (0: all done).
     Exited(i32),
     /// Silent for too long; killed.
@@ -57,20 +59,20 @@ pub(crate) enum End {
 
 /// Everything one worker said, and how it ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct WorkerRun {
+pub struct WorkerRun {
     pub messages: Vec<Message>,
     pub end: End,
 }
 
 /// Starts a worker for a batch of checks and waits for it.
 #[async_trait]
-pub(crate) trait Launcher: Send + Sync {
+pub trait Launcher: Send + Sync {
     async fn run(&self, batch: &[CheckId], cancel: &CancelToken) -> WorkerRun;
 }
 
 /// Runs the batch in this process: for tests on mock probes, where a
 /// crash would end the test anyway.
-pub(crate) struct InProcess {
+pub struct InProcess {
     pub checks: Vec<Arc<dyn Check>>,
     pub ctx: Arc<Ctx>,
     pub options: RunOptions,
@@ -115,13 +117,13 @@ impl From<RunEvent> for Message {
 }
 
 /// `0xC0000005` for an access violation: how Windows and WinDbg write it.
-pub(crate) fn code_text(code: i32) -> String {
+pub fn code_text(code: i32) -> String {
     format!("0x{:08X}", u32::from_ne_bytes(code.to_ne_bytes()))
 }
 
 /// Runs `checks` in workers started by `launcher`; results in the same
 /// order as `checks`.
-pub(crate) async fn supervise(
+pub async fn supervise(
     checks: &[Arc<dyn Check>],
     launcher: &dyn Launcher,
     cancel: &CancelToken,
@@ -231,7 +233,7 @@ pub(crate) async fn supervise(
 }
 
 #[cfg(windows)]
-pub(crate) use process::ProcessLauncher;
+pub use process::ProcessLauncher;
 
 #[cfg(windows)]
 mod process {
@@ -250,20 +252,22 @@ mod process {
     use windows::core::PCWSTR;
 
     use super::{End, Launcher, Message, WATCHDOG_SLACK, WorkerRun};
+    use crate::WorkerArgs;
 
     /// After the last result the worker shuts down in about a second
     /// (`SHUTDOWN_GRACE`); this is the most it gets.
     const EXIT_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
-    /// Starts `pcdiag-cli worker` (this same exe).
-    pub(crate) struct ProcessLauncher {
+    /// Starts `<this exe> worker`: `pcdiag-cli.exe` and `pcdiag.exe` both
+    /// understand it.
+    pub struct ProcessLauncher {
         pub timeout_seconds: u64,
         pub offline: bool,
         job: Job,
     }
 
     impl ProcessLauncher {
-        pub(crate) fn new(timeout_seconds: u64, offline: bool) -> Self {
+        pub fn new(timeout_seconds: u64, offline: bool) -> Self {
             Self {
                 timeout_seconds,
                 offline,
@@ -273,7 +277,7 @@ mod process {
     }
 
     /// A Job Object that kills its processes when the last handle closes,
-    /// that is when `run` ends, however it ends.
+    /// that is when the scanning process ends, however it ends.
     struct Job(Option<HANDLE>);
 
     // SAFETY: a job handle is a kernel handle, usable from any thread.
@@ -331,21 +335,18 @@ mod process {
                     };
                 }
             };
-            let ids: Vec<&str> = batch.iter().map(CheckId::as_str).collect();
+            let args = WorkerArgs {
+                checks: batch.iter().map(|id| id.as_str().to_owned()).collect(),
+                timeout: self.timeout_seconds,
+                offline: self.offline,
+            };
             let mut command = Command::new(exe);
             command
-                .arg("worker")
-                .arg("--checks")
-                .arg(ids.join(","))
-                .arg("--timeout")
-                .arg(self.timeout_seconds.to_string())
+                .args(args.to_args())
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::null())
                 .kill_on_drop(true);
-            if self.offline {
-                command.arg("--offline");
-            }
             let mut child = match command.spawn() {
                 Ok(child) => child,
                 Err(err) => {

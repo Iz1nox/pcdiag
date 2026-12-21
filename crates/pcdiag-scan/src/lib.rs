@@ -1,0 +1,19 @@
+//! A scan in a worker process (PLAN.md section 3.2, layer 4), shared by
+//! `pcdiag.exe` and `pcdiag-cli.exe`.
+//!
+//! - [`supervise`] runs the checks through a [`Launcher`]: normally a
+//!   [`ProcessLauncher`], which starts this same exe with the hidden
+//!   command `worker`, and turns a worker that dies or hangs into an
+//!   `Error` for the check it was running.
+//! - [`serve`] is that `worker` command: both exes call it when started
+//!   as `<exe> worker --checks a.b,c.d --timeout 10 [--offline]`.
+
+mod serve;
+mod supervisor;
+
+pub use serve::{SHUTDOWN_GRACE, WorkerArgs, serve};
+#[cfg(windows)]
+pub use supervisor::ProcessLauncher;
+pub use supervisor::{
+    End, InProcess, Launcher, Message, WATCHDOG_SLACK, WorkerRun, code_text, supervise,
+};

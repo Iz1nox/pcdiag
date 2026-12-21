@@ -1,0 +1,19 @@
+[package]
+name = "pcdiag-scan"
+description = "pcdiag scan in a worker process: the worker side and its supervisor, shared by pcdiag.exe and pcdiag-cli.exe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+async-trait.workspace = true
+pcdiag-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["signal", "process", "io-util"] }
+
+[dependencies.windows]
+workspace = true
+features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"]
