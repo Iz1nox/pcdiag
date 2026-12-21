@@ -1,0 +1,93 @@
+// The ring of the main card: how much of the scan is done, and a number
+// in the middle.
+
+import { Theme } from "../theme.slint";
+
+// Part of a circle, clockwise from `start` (0deg = top). Its ends are
+// computed here instead of rotating the element: the software renderer
+// cannot rotate.
+component Arc inherits Path {
+    in property <angle> start;
+    in property <angle> sweep;
+    in property <length> radius;
+    // A full circle would start and end in the same point, which is an
+    // empty arc.
+    private property <angle> shown: min(sweep, 359.9deg);
+    viewbox-width: self.width / 1px;
+    viewbox-height: self.height / 1px;
+    fill: transparent;
+    stroke-line-cap: round;
+    MoveTo {
+        x: (root.width / 2 + root.radius * sin(root.start)) / 1px;
+        y: (root.height / 2 - root.radius * cos(root.start)) / 1px;
+    }
+    ArcTo {
+        radius-x: root.radius / 1px;
+        radius-y: root.radius / 1px;
+        sweep: true;
+        large-arc: root.shown > 180deg;
+        x: (root.width / 2 + root.radius * sin(root.start + root.shown)) / 1px;
+        y: (root.height / 2 - root.radius * cos(root.start + root.shown)) / 1px;
+    }
+}
+
+export component ProgressRing {
+    // 0 to 1.
+    in property <float> progress;
+    in property <string> number;
+    in property <string> caption;
+
+    accessible-role: progress-indicator;
+    accessible-label: number + " " + caption;
+    accessible-value: progress;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+    width: 188px;
+    height: 188px;
+
+    // Track.
+    Rectangle {
+        width: 166px;
+        height: 166px;
+        border-radius: self.width / 2;
+        border-width: 9px;
+        border-color: Theme.ring-track;
+    }
+    // Thin decorative arc outside the ring.
+    Arc {
+        width: 188px;
+        height: 188px;
+        radius: 90px;
+        start: 154deg;
+        sweep: 39deg;
+        stroke: Theme.accent.with-alpha(0.35);
+        stroke-width: 2px;
+    }
+    if root.progress > 0: Arc {
+        width: 188px;
+        height: 188px;
+        radius: 78.5px;
+        start: 0deg;
+        sweep: root.progress * 360deg;
+        stroke: Theme.accent;
+        stroke-width: 9px;
+        animate sweep { duration: Theme.toggle; easing: Theme.ease; }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text {
+            text: root.number;
+            color: Theme.text;
+            font-size: Theme.size-ring-number;
+            font-weight: Theme.weight-bold;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.caption;
+            color: Theme.subtle;
+            font-size: Theme.size-description;
+            horizontal-alignment: center;
+        }
+    }
+}

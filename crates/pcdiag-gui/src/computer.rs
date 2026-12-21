@@ -16,6 +16,8 @@ pub struct Computer {
     pub system: Option<String>,
     pub user: Option<String>,
     pub network: Option<String>,
+    /// Joined to an AD domain, as far as is known.
+    pub in_domain: bool,
     pub admin: Option<Rights>,
 }
 
@@ -40,6 +42,7 @@ pub async fn read(probes: &Probes, texts: impl Fn(&Text) -> String, update: impl
     );
     let name = name.ok();
     let mut computer = Computer {
+        in_domain: matches!(domain, Ok(Some(_))),
         user: Some(account.map_or_else(|_| unknown(), |a| short_account(&a, name.as_deref()))),
         network: Some(match domain {
             Ok(Some(domain)) => domain,
@@ -133,6 +136,7 @@ mod tests {
                 system: Some("Windows 11 Pro 24H2".into()),
                 user: Some("FIRMA\\a.nowak".into()),
                 network: Some("firma.local".into()),
+                in_domain: true,
                 admin: Some(Rights::Standard),
             }
         );
@@ -165,6 +169,7 @@ mod tests {
                 system: unknown.clone(),
                 user: unknown.clone(),
                 network: unknown,
+                in_domain: false,
                 admin: Some(Rights::Unknown),
             }
         );

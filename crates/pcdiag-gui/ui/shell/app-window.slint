@@ -4,6 +4,7 @@ import { Theme } from "../theme.slint";
 import { Tr } from "../tr.slint";
 import { TitleBar } from "title-bar.slint";
 import { Sidebar, Screen } from "sidebar.slint";
+import { StartScreen } from "../start/start-screen.slint";
 
 export component AppWindow inherits Window {
     in-out property <Screen> screen: Screen.start;
@@ -31,19 +32,23 @@ export component AppWindow inherits Window {
         }
         HorizontalLayout {
             padding-left: 12px;
-            padding-right: Theme.space-32;
+            // The start screen keeps its scroll bar in the margin.
+            padding-right: root.screen == Screen.start ? 8px : Theme.space-32;
             padding-bottom: 12px;
             spacing: Theme.space-32;
             Sidebar {
                 screen <=> root.screen;
             }
-            // The screens themselves come in steps (c), (d) and (g).
-            VerticalLayout {
+            if root.screen == Screen.start: StartScreen {
+                horizontal-stretch: 1;
+            }
+            // These screens come in steps (d) and (g).
+            if root.screen != Screen.start: VerticalLayout {
+                horizontal-stretch: 1;
                 padding-top: 8px;
                 alignment: start;
                 Text {
-                    text: root.screen == Screen.start ? Tr.t("gui.nav.start")
-                        : root.screen == Screen.results ? Tr.t("gui.nav.results")
+                    text: root.screen == Screen.results ? Tr.t("gui.nav.results")
                         : root.screen == Screen.reports ? Tr.t("gui.nav.reports")
                         : root.screen == Screen.fixes ? Tr.t("gui.nav.fixes")
                         : root.screen == Screen.settings ? Tr.t("gui.nav.settings")

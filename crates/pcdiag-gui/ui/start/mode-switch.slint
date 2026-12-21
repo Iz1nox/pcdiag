@@ -1,0 +1,89 @@
+// Dom / Service desk: a highlight that slides under the chosen mode.
+
+import { Theme } from "../theme.slint";
+import { Tr } from "../tr.slint";
+
+export enum ScanMode { home, desk }
+
+component Segment {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    accessible-role: radio-button;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: active;
+    accessible-action-default => { clicked(); }
+    Text {
+        text: root.text;
+        color: root.active || touch.has-hover ? Theme.text : Theme.subtle;
+        font-size: Theme.size-description;
+        font-weight: Theme.weight-semibold;
+        animate color { duration: Theme.toggle; easing: Theme.ease; }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ModeSwitch inherits Rectangle {
+    in property <ScanMode> mode;
+    in property <bool> enabled: true;
+    callback chosen(mode: ScanMode);
+
+    accessible-role: radio-group;
+    forward-focus: focus;
+    width: 260px;
+    height: 36px;
+    border-radius: Theme.radius-small;
+    background: Theme.inset;
+    border-width: focus.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    opacity: enabled ? 1 : 0.45;
+
+    function choose(mode: ScanMode) {
+        if root.enabled && mode != root.mode {
+            root.chosen(mode);
+        }
+    }
+
+    Rectangle {
+        x: root.mode == ScanMode.home ? 3px : root.width / 2;
+        y: 3px;
+        width: root.width / 2 - 3px;
+        height: root.height - 6px;
+        border-radius: Theme.radius-tiny;
+        background: Theme.raised;
+        animate x { duration: Theme.toggle; easing: Theme.ease; }
+    }
+    HorizontalLayout {
+        Segment {
+            width: root.width / 2;
+            text: Tr.t("mode.home");
+            active: root.mode == ScanMode.home;
+            clicked => { root.choose(ScanMode.home); }
+        }
+        Segment {
+            width: root.width / 2;
+            text: Tr.t("mode.desk");
+            active: root.mode == ScanMode.desk;
+            clicked => { root.choose(ScanMode.desk); }
+        }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow {
+                root.choose(ScanMode.home);
+                return accept;
+            }
+            if event.text == Key.RightArrow {
+                root.choose(ScanMode.desk);
+                return accept;
+            }
+            reject
+        }
+    }
+}

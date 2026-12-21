@@ -1,0 +1,161 @@
+// Start: main card, area tiles, quick actions (PLAN.md section 7).
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, UiStatus } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Tr } from "../tr.slint";
+import { MainCard } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { Tile } from "../components/tile.slint";
+import { ModeSwitch, ScanMode } from "mode-switch.slint";
+import { ProgressRing } from "progress-ring.slint";
+
+export struct AreaTile {
+    title: string,
+    icon: image,
+    status: UiStatus,
+    status-text: string,
+}
+
+// Filled by the Rust side.
+export global Start {
+    in property <ScanMode> mode: ScanMode.home;
+    in property <[AreaTile]> tiles;
+    in property <string> ring-number;
+    in property <string> ring-caption;
+    callback choose-mode(mode: ScanMode);
+    // What fits this computer; the user's own choice wins.
+    callback suggest-mode(mode: ScanMode);
+    callback start-scan;
+}
+
+component SectionTitle inherits Text {
+    color: Theme.text;
+    font-size: Theme.size-section;
+    font-weight: Theme.weight-semibold;
+}
+
+component Hero inherits MainCard {
+    private property <bool> desk: Start.mode == ScanMode.desk;
+    // Two columns: texts and the ring.
+    HorizontalLayout {
+        padding-left: 37px;
+        padding-top: 33px;
+        padding-bottom: 32px;
+        padding-right: 41px;
+        spacing: Theme.space-24;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: space-between;
+            HorizontalLayout {
+                alignment: start;
+                ModeSwitch {
+                    mode: Start.mode;
+                    chosen(mode) => { Start.choose-mode(mode); }
+                }
+            }
+            Rectangle { height: 18px; }
+            Text {
+                text: root.desk ? Tr.t("gui.start.desk.title") : Tr.t("gui.start.home.title");
+                color: Theme.text;
+                font-size: Theme.size-start-title;
+                font-weight: Theme.weight-bold;
+                wrap: word-wrap;
+            }
+            Rectangle { height: 10px; }
+            HorizontalLayout {
+                alignment: start;
+                Text {
+                    text: root.desk ? Tr.t("gui.start.desk.text") : Tr.t("gui.start.home.text");
+                    color: Theme.muted;
+                    font-size: Theme.size-lead;
+                    line-height-factor: 1.1;
+                    wrap: word-wrap;
+                    width: min(430px, root.width - 290px);
+                }
+            }
+            Rectangle { height: 20px; }
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: root.desk ? Tr.t("gui.start.desk.scan") : Tr.t("gui.start.home.scan");
+                    clicked => { Start.start-scan(); }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            ProgressRing {
+                number: Start.ring-number;
+                caption: Start.ring-caption;
+            }
+        }
+    }
+}
+
+export component StartScreen inherits ScrollView {
+    // Three tiles in a row, two in a narrow window.
+    private property <int> columns: page.width < 760px ? 2 : 3;
+    private property <length> gap: 12px;
+    private property <length> tile-width: (page.width - (columns - 1) * gap) / columns;
+    private property <length> tile-height: 82px;
+
+    content-width: self.visible-width;
+    mouse-drag-pan-enabled: false;
+
+    page := VerticalLayout {
+        // The rest of the 32 px margin, with the scroll bar in it.
+        width: root.visible-width - 24px;
+        // Room for the tiles' lift and the button's glow at the edges.
+        padding-top: 8px;
+        padding-bottom: 14px;
+        alignment: start;
+
+        Hero { }
+        Rectangle { height: 22px; }
+        SectionTitle {
+            text: Start.mode == ScanMode.desk ? Tr.t("gui.start.desk.areas") : Tr.t("gui.start.home.areas");
+        }
+        Rectangle { height: 23px; }
+        Rectangle {
+            private property <int> rows: ceil(Start.tiles.length / root.columns);
+            height: rows * root.tile-height + max(rows - 1, 0) * root.gap;
+            for tile[n] in Start.tiles: Tile {
+                x: mod(n, root.columns) * (root.tile-width + root.gap);
+                y: floor(n / root.columns) * (root.tile-height + root.gap);
+                width: root.tile-width;
+                height: root.tile-height;
+                title: tile.title;
+                icon: tile.icon;
+                status: tile.status;
+                status-text: tile.status-text;
+                // Nothing to open before the scan.
+                enabled: false;
+            }
+        }
+        Rectangle { height: 22px; }
+        SectionTitle { text: Tr.t("gui.start.actions"); }
+        Rectangle { height: 11px; }
+        // Not active yet: they arrive with the fixes and reports (M6),
+        // with the confirmation card that every change needs.
+        FlexboxLayout {
+            spacing: 10px;
+            for action in Start.mode == ScanMode.desk ? [
+                { text: Tr.t("gui.action.gpupdate"), icon: Icons.refresh-cw },
+                { text: Tr.t("gui.action.klist_purge"), icon: Icons.key },
+                { text: Tr.t("gui.action.register_dns"), icon: Icons.globe },
+                { text: Tr.t("gui.action.copy_ticket"), icon: Icons.clipboard },
+            ] : [
+                { text: Tr.t("gui.action.flush_dns"), icon: Icons.globe },
+                { text: Tr.t("gui.action.time_resync"), icon: Icons.refresh-cw },
+                { text: Tr.t("gui.action.disk_cleanup"), icon: Icons.hard-drive },
+                { text: Tr.t("gui.action.copy_summary"), icon: Icons.clipboard },
+            ]: Button {
+                text: action.text;
+                icon: action.icon;
+                kind: ButtonKind.action;
+                enabled: false;
+            }
+        }
+    }
+}

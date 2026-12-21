@@ -7,12 +7,14 @@
 
 use std::process::ExitCode;
 
+mod areas;
 #[cfg(test)]
 mod component_tests;
 mod computer;
 mod elevate;
 mod headless;
 mod screenshot;
+mod start;
 mod window;
 
 slint::include_modules!();
@@ -46,10 +48,16 @@ fn main() -> ExitCode {
     }
 }
 
-fn serve(worker: &pcdiag_scan::WorkerArgs) -> u8 {
+/// Every check of the program.
+fn registry() -> Option<pcdiag_core::Registry> {
     let mut registry = pcdiag_core::Registry::new();
-    if pcdiag_checks::register_all(&mut registry).is_err() {
+    pcdiag_checks::register_all(&mut registry).ok()?;
+    Some(registry)
+}
+
+fn serve(worker: &pcdiag_scan::WorkerArgs) -> u8 {
+    let Some(registry) = registry() else {
         return 70;
-    }
+    };
     pcdiag_scan::serve(worker, &registry, pcdiag_probes::windows_probes())
 }

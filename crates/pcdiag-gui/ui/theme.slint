@@ -61,6 +61,8 @@ export global Theme {
     out property <color> fail-bg: #3A1D1F;
     out property <color> fail-text: #FCA5A5;
     out property <color> idle: #4B5563;
+    // Empty part of the progress ring: white 8%.
+    out property <color> ring-track: #FFFFFF14;
 
     // Status colours. Skipped is grey like idle; an error of the check
     // itself is a warning colour: the diagnosis is incomplete, the
@@ -84,10 +86,13 @@ export global Theme {
     // 8.2 Typography.
     out property <string> font: "Segoe UI Variable";
     out property <string> font-mono: "Cascadia Mono";
+    out property <length> size-ring-number: 40px;
     out property <length> size-start-title: 34px;
     out property <length> size-results-title: 28px;
     out property <length> size-panel-title: 20px;
     out property <length> size-section: 18px;
+    // Lead text of the main card.
+    out property <length> size-lead: 15px;
     out property <length> size-body: 14px;
     out property <length> size-description: 13px;
     out property <length> size-meta: 12px;

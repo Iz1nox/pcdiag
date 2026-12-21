@@ -6,7 +6,8 @@ use slint::{ComponentHandle, PhysicalPosition, PhysicalSize, PlatformError};
 
 use crate::computer::{self, Computer};
 use crate::elevate::{self, Outcome};
-use crate::{AppWindow, Computer as ComputerPanel, Rights, Tr};
+use crate::start;
+use crate::{AppWindow, Computer as ComputerPanel, Rights, ScanMode, Start, Tr};
 
 /// The size of the mockups, and the smallest supported one, in logical
 /// pixels.
@@ -28,6 +29,9 @@ pub fn run() -> Result<(), PlatformError> {
         app.window().set_size(size);
         app.window().set_position(position);
     }
+    let registry =
+        crate::registry().ok_or_else(|| PlatformError::Other("duplicate check id".into()))?;
+    start::connect(&app, registry);
     read_computer(&app);
     connect_elevation(&app);
     app.run()
@@ -69,6 +73,9 @@ pub fn show_computer(app: &AppWindow, computer: &Computer) {
     panel.set_system(text(&computer.system));
     panel.set_user(text(&computer.user));
     panel.set_network(text(&computer.network));
+    if computer.in_domain {
+        app.global::<Start>().invoke_suggest_mode(ScanMode::Desk);
+    }
     let (rights, key) = match computer.admin {
         None => (Rights::Unknown, None),
         Some(computer::Rights::Unknown) => (Rights::Unknown, Some("gui.computer.unknown")),

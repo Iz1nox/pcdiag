@@ -95,7 +95,14 @@ pub fn capture(options: &Options) -> Result<(), String> {
         let app = crate::AppWindow::new().map_err(|e| e.to_string())?;
         crate::window::connect(&app);
         app.set_screen(screen);
+        crate::start::connect(&app, crate::registry().ok_or("duplicate check id")?);
         crate::window::show_computer(&app, &mockup_computer());
+        // The mockup shows the domain computer; the other mode is one
+        // click away.
+        if options.page == "start-home" {
+            app.global::<crate::Start>()
+                .invoke_choose_mode(crate::ScanMode::Home);
+        }
         app.show().map_err(|e| e.to_string())?;
         Box::new(app)
     };
@@ -124,13 +131,14 @@ pub fn mockup_computer() -> Computer {
         system: Some("Windows 11 Pro 24H2".into()),
         user: Some("FIRMA\\a.nowak".into()),
         network: Some("firma.local".into()),
+        in_domain: true,
         admin: Some(Rights::Standard),
     }
 }
 
 fn screen(page: &str) -> Result<Screen, String> {
     Ok(match page {
-        "start" => Screen::Start,
+        "start" | "start-home" => Screen::Start,
         "results" => Screen::Results,
         "reports" => Screen::Reports,
         "fixes" => Screen::Fixes,
