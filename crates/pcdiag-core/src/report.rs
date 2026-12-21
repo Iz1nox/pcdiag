@@ -1,13 +1,15 @@
 //! JSON report (PLAN.md section 9): full data with a stable schema.
 //!
 //! Each result keeps its text keys and arguments (for programs) and adds
-//! the Polish text (for people reading a ticket).
+//! the Polish text (for people reading a ticket). Written by both
+//! programs, read back by the window ([`Saved`]).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use pcdiag_core::locale::Catalog;
-use pcdiag_core::{CheckResult, Environment, Mode, Registry, Status, Text};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+
+use crate::locale::Catalog;
+use crate::{CheckResult, Environment, Mode, Registry, Status, Text};
 
 /// Bumped on any incompatible change of the layout below.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -24,6 +26,9 @@ pub struct Report<'a> {
     pub environment: EnvironmentInfo<'a>,
     pub exit_code: u8,
     pub counts: Counts,
+    /// How many checks the scan had; more than `results` when it was
+    /// interrupted.
+    pub planned: usize,
     pub results: Vec<ReportResult<'a>>,
 }
 
@@ -32,6 +37,12 @@ pub struct EnvironmentInfo<'a> {
     pub domain: Option<&'a str>,
     pub is_admin: bool,
     pub offline: bool,
+    /// The account of the program and the Windows version; only the
+    /// window knows them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub system: Option<&'a str>,
 }
 
 #[derive(Debug, Default, Serialize, PartialEq, Eq)]
@@ -72,6 +83,7 @@ pub struct RenderedFinding {
 }
 
 impl<'a> Report<'a> {
+    #[must_use]
     pub fn new(
         results: &'a [CheckResult],
         registry: &Registry,
@@ -92,7 +104,7 @@ impl<'a> Report<'a> {
             } += 1;
         }
         let render = |t: &Text| catalog.render(t);
-        let results = results
+        let results: Vec<_> = results
             .iter()
             .map(|r| ReportResult {
                 result: r,
@@ -116,7 +128,7 @@ impl<'a> Report<'a> {
         Self {
             schema_version: SCHEMA_VERSION,
             tool: "pcdiag",
-            version: pcdiag_core::VERSION,
+            version: crate::VERSION,
             generated_at: rfc3339(SystemTime::now()),
             computer,
             mode,
@@ -124,16 +136,54 @@ impl<'a> Report<'a> {
                 domain: env.domain.as_deref(),
                 is_admin: env.is_admin,
                 offline: env.offline,
+                user: None,
+                system: None,
             },
             exit_code,
             counts,
+            planned: results.len(),
             results,
         }
     }
 }
 
+/// A report read back from its file. The Polish texts are left out: the
+/// catalog of this version makes them again from the keys.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Saved {
+    pub schema_version: u32,
+    pub generated_at: String,
+    pub computer: String,
+    pub mode: Mode,
+    pub environment: SavedEnvironment,
+    /// Not in reports of pcdiag before M5.
+    #[serde(default)]
+    pub planned: usize,
+    pub results: Vec<CheckResult>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct SavedEnvironment {
+    pub domain: Option<String>,
+    #[serde(default)]
+    pub user: Option<String>,
+    #[serde(default)]
+    pub system: Option<String>,
+}
+
+impl Saved {
+    /// `None` for anything that is not a report this version understands.
+    #[must_use]
+    pub fn parse(json: &[u8]) -> Option<Self> {
+        serde_json::from_slice(json)
+            .ok()
+            .filter(|saved: &Self| saved.schema_version <= SCHEMA_VERSION)
+    }
+}
+
 /// `2026-12-17T21:42:17Z`.
-fn rfc3339(time: SystemTime) -> String {
+#[must_use]
+pub fn rfc3339(time: SystemTime) -> String {
     let secs = time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let days = i64::try_from(secs / 86_400).unwrap_or(0);
     let rem = secs % 86_400;
@@ -159,9 +209,8 @@ fn rfc3339(time: SystemTime) -> String {
 mod tests {
     use std::time::Duration;
 
-    use pcdiag_core::{Category, CheckId, Finding, Severity};
-
     use super::*;
+    use crate::{Category, CheckId, Finding, Severity};
 
     #[test]
     fn timestamps() {
@@ -173,8 +222,8 @@ mod tests {
 
     #[test]
     fn report_layout() {
-        let mut registry = Registry::new();
-        pcdiag_checks::register_all(&mut registry).unwrap();
+        // Without checks the title is the id.
+        let registry = Registry::new();
         let finding = Finding::new(
             Severity::Fail,
             Text::new("net.basics.no_link.title"),
@@ -218,7 +267,7 @@ mod tests {
             "net.basics.no_link.title"
         );
         // People part: Polish sentences.
-        assert_eq!(net["text"]["title"], "Połączenie z siecią i internetem");
+        assert_eq!(net["text"]["title"], "net.basics");
         assert_eq!(
             net["text"]["findings"][0]["title"],
             "Brak połączenia z siecią"
@@ -228,5 +277,23 @@ mod tests {
             json["results"][1]["text"]["summary"],
             "Komputer nie należy do domeny"
         );
+
+        // And back.
+        let saved = Saved::parse(json.to_string().as_bytes()).unwrap();
+        assert_eq!(saved.results, results);
+        assert_eq!(saved.planned, 2);
+        assert_eq!(saved.computer, "PC-DOM-01");
+
+        let mut newer = json.clone();
+        newer["schema_version"] = 2.into();
+        assert!(Saved::parse(newer.to_string().as_bytes()).is_none());
+        let mut older = json.clone();
+        older.as_object_mut().unwrap().remove("planned");
+        assert!(Saved::parse(older.to_string().as_bytes()).is_some());
+        // Edited by hand: a status that its findings do not support.
+        let mut forged = json;
+        forged["results"][0]["status"] = "ok".into();
+        assert!(Saved::parse(forged.to_string().as_bytes()).is_none());
+        assert!(Saved::parse(b"{}").is_none());
     }
 }

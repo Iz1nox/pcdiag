@@ -4,9 +4,7 @@
 
 mod args;
 mod console;
-mod exit;
 mod output;
-mod report;
 
 use std::io::Write;
 use std::process::ExitCode;
@@ -21,7 +19,7 @@ use pcdiag_core::{
 use pcdiag_scan::SHUTDOWN_GRACE;
 
 use crate::args::{Cli, Command, JsonTarget, ModeArg, RunArgs};
-use crate::exit::{INTERNAL, USAGE};
+use pcdiag_core::exit::{self, INTERNAL, USAGE};
 
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
@@ -208,7 +206,9 @@ async fn scan(
         console::out(&output::results(&results, registry, catalog));
     }
     if let Some(target) = &args.json {
-        let report = report::Report::new(&results, registry, catalog, mode, &env, &computer, code);
+        let report = pcdiag_core::report::Report::new(
+            &results, registry, catalog, mode, &env, &computer, code,
+        );
         let json = match serde_json::to_string_pretty(&report) {
             Ok(json) => json,
             Err(err) => {

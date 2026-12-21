@@ -1,6 +1,7 @@
-//! Exit codes of `run` (PLAN.md section 7): the first matching rule wins.
+//! Exit codes of `pcdiag-cli run` (PLAN.md section 7): the first matching
+//! rule wins. Reports carry them too.
 
-use pcdiag_core::{CheckResult, Status};
+use crate::{CheckResult, Status};
 
 pub const OK: u8 = 0;
 pub const WARNING: u8 = 1;
@@ -27,7 +28,7 @@ pub fn code(results: &[CheckResult]) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use pcdiag_core::{Category, CheckId, Finding, Severity, Text};
+    use crate::{Category, CheckId, Finding, Severity, Text};
 
     use super::*;
 

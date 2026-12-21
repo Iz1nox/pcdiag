@@ -2,6 +2,7 @@
 //! the fix registry and reports (PLAN.md section 3).
 
 pub mod check;
+pub mod exit;
 pub mod id;
 pub mod locale;
 #[cfg(any(test, feature = "test-support"))]
@@ -10,6 +11,7 @@ pub mod model;
 pub mod probe;
 pub mod redact;
 pub mod registry;
+pub mod report;
 pub mod runner;
 pub mod text;
 
