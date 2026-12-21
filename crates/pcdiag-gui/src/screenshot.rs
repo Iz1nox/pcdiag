@@ -1,4 +1,5 @@
-//! `pcdiag.exe --screenshot <file.png> [--page gallery] [--size 1280x800]`:
+//! `pcdiag.exe --screenshot <file.png> [--page gallery] [--size 1280x800]
+//! [--hover X,Y] [--tab N]`:
 //! renders one page without a window, on Slint's software renderer, and
 //! saves it as PNG. For comparing the UI with the mockups in
 //! `docs/design/` (PLAN.md section 10, M5); not a user feature.
@@ -6,19 +7,22 @@
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::Path;
-use std::rc::Rc;
 
-use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
-use slint::platform::{Platform, PlatformError, WindowAdapter};
-use slint::{ComponentHandle, PhysicalSize, Rgb8Pixel};
+use slint::{ComponentHandle, Rgb8Pixel};
+
+use crate::headless::Headless;
 
 /// Options of the hidden `--screenshot` command.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Options {
     pub output: String,
     pub page: String,
     pub width: u32,
     pub height: u32,
+    /// Where the mouse rests.
+    pub hover: Option<(f32, f32)>,
+    /// How many times Tab was pressed.
+    pub tabs: u32,
 }
 
 impl Options {
@@ -37,6 +41,8 @@ impl Options {
             page: "gallery".into(),
             width: 1280,
             height: 800,
+            hover: None,
+            tabs: 0,
         };
         while let Some(arg) = rest.next() {
             match (arg.as_str(), rest.next()) {
@@ -53,6 +59,19 @@ impl Options {
                         _ => return Some(Err(format!("bad size {size}"))),
                     }
                 }
+                ("--hover", Some(at)) => {
+                    let point = at
+                        .split_once(',')
+                        .and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)));
+                    if point.is_none() {
+                        return Some(Err(format!("bad position {at}")));
+                    }
+                    options.hover = point;
+                }
+                ("--tab", Some(count)) => match count.parse() {
+                    Ok(count) => options.tabs = count,
+                    Err(_) => return Some(Err(format!("bad count {count}"))),
+                },
                 (other, _) => return Some(Err(format!("unknown argument {other}"))),
             }
         }
@@ -60,39 +79,24 @@ impl Options {
     }
 }
 
-/// A platform whose only window is an off-screen buffer.
-struct Headless {
-    window: Rc<MinimalSoftwareWindow>,
-}
-
-impl Platform for Headless {
-    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
-        Ok(self.window.clone())
-    }
-}
-
 /// Renders the page and writes the PNG. Must run before any other Slint
 /// call: it installs its own platform.
 pub fn capture(options: &Options) -> Result<(), String> {
-    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    slint::platform::set_platform(Box::new(Headless {
-        window: window.clone(),
-    }))
-    .map_err(|e| e.to_string())?;
-    window.set_size(PhysicalSize::new(options.width, options.height));
-
+    let headless = Headless::install(options.width, options.height).map_err(|e| e.to_string())?;
     let page = match options.page.as_str() {
         "gallery" => crate::Gallery::new().map_err(|e| e.to_string())?,
         other => return Err(format!("unknown page {other}")),
     };
     page.show().map_err(|e| e.to_string())?;
-    slint::platform::update_timers_and_animations();
-
-    let (width, height) = (options.width as usize, options.height as usize);
-    let mut pixels = vec![Rgb8Pixel::default(); width * height];
-    window.draw_if_needed(|renderer| {
-        renderer.render(&mut pixels, width);
-    });
+    headless.settle();
+    if let Some((x, y)) = options.hover {
+        headless.hover(x, y);
+    }
+    for _ in 0..options.tabs {
+        headless.tab();
+    }
+    headless.settle();
+    let pixels = headless.render();
     page.hide().map_err(|e| e.to_string())?;
     write_png(
         Path::new(&options.output),
@@ -131,7 +135,9 @@ mod tests {
                 output: "a.png".into(),
                 page: "gallery".into(),
                 width: 1280,
-                height: 800
+                height: 800,
+                hover: None,
+                tabs: 0,
             }))
         );
         let parsed = Options::parse(&strings(&["--screenshot", "b.png", "--size", "960x640"]));
@@ -160,6 +166,8 @@ mod tests {
             &["--screenshot"][..],
             &["--screenshot", "a.png", "--size", "big"],
             &["--screenshot", "a.png", "--size", "0x10"],
+            &["--screenshot", "a.png", "--hover", "10"],
+            &["--screenshot", "a.png", "--tab", "x"],
             &["--screenshot", "a.png", "--nope", "x"],
         ] {
             assert!(

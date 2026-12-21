@@ -8,6 +8,7 @@
 
 use std::process::ExitCode;
 
+mod headless;
 mod screenshot;
 
 slint::include_modules!();
