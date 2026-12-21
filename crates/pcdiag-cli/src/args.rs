@@ -33,6 +33,23 @@ pub enum Command {
     Run(RunArgs),
     /// Wypisuje listę testów
     List,
+    /// Internal: runs the given checks for `run` and reports them as JSON
+    /// lines (layer 4 of PLAN.md section 3.2).
+    #[command(hide = true)]
+    Worker(WorkerArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct WorkerArgs {
+    /// Check ids, as `run` selected them
+    #[arg(long, value_delimiter = ',', required = true)]
+    pub checks: Vec<String>,
+
+    #[arg(long, default_value_t = 10)]
+    pub timeout: u64,
+
+    #[arg(long)]
+    pub offline: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -99,7 +116,7 @@ mod tests {
         full.extend_from_slice(argv);
         Cli::try_parse_from(full).map(|cli| match cli.command {
             Command::Run(args) => args,
-            Command::List => unreachable!(),
+            Command::List | Command::Worker(_) => unreachable!(),
         })
     }
 

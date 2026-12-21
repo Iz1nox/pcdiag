@@ -9,6 +9,8 @@
 error.timeout = Test nie zakończył się w ciągu {seconds} s i został przerwany
 error.cancelled = Skan przerwany przed zakończeniem tego testu
 error.panic = Błąd wewnętrzny programu podczas tego testu
+error.crashed = Test przerwał działanie procesu testów (kod {code}): to błąd programu lub systemu, nie wynik diagnozy. Pozostałe testy działały dalej.
+error.worker_failed = Nie udało się uruchomić procesu testów: {error}
 error.access_denied = Brak uprawnień do odczytu potrzebnych danych
 error.probe_timeout = System nie odpowiedział na czas
 error.blocked_offline = Zablokowane przez tryb offline
