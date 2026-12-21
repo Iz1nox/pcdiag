@@ -25,7 +25,7 @@ Docelowe systemy: Windows 10 22H2+, Windows 11, Windows Server 2016+ (opcjonalni
 2. **Naprawy** („fix actions”) są osobne, zawsze wymagają kliknięcia lub komendy `pcdiag-cli fix <id>` i potwierdzenia (`--yes` pomija pytanie). Każda naprawa opisuje, co zrobi, zanim to zrobi (sekcja 6).
 3. **Zero telemetrii.** Program niczego nie wysyła w sieć poza samymi testami diagnostycznymi (ping, DNS, LDAP do DC itp.). Nie sprawdza aktualizacji i niczego nie pobiera; zmiana tego wymaga nowej decyzji. Pełna lista ruchu sieciowego w README (sekcja „Ruch sieciowy”). Tryb `--offline` / przełącznik w ustawieniach wyłącza wszystko, co wychodzi poza sieć lokalną i domenę.
 4. **Działa bez admina.** Checki, które wymagają uprawnień administratora, zwracają `Skipped (wymaga uprawnień administratora)`, a UI oferuje „Uruchom ponownie jako administrator”. Manifest: `asInvoker`. Naprawy wymagające admina podnoszą uprawnienia tylko dla siebie (sekcja 6), nie dla całego programu.
-5. **Każdy check ma timeout** (domyślnie 10 s, konfigurowalny). Zawieszony check nie może zablokować całego programu (trzy warstwy, sekcja 3.2).
+5. **Każdy check ma timeout** (domyślnie 10 s, konfigurowalny). Zawieszony check nie może zablokować całego programu (trzy warstwy, sekcja 3.2), a awaria jednego checku nie zabiera wyników pozostałych (czwarta warstwa).
 6. **Każdy check w osobnym pliku**, implementuje wspólny trait, ma testy jednostkowe na danych z fixture'ów.
 7. Preferuj natywne API (crate `windows`, WMI, rejestr, Event Log API). Narzędzia systemowe (`nltest`, `gpresult`, `klist`, `w32tm`) wywołuj i parsuj tylko jako fallback, gdy API jest niepraktyczne. Zawsze z timeoutem i bez powłoki pośredniej.
 8. Teksty dla użytkownika po polsku, z architekturą gotową na tłumaczenia (np. `fluent` albo prosty plik z kluczami). Wyniki checków niosą klucze tłumaczeń z parametrami (`Text`), a tłumaczy dopiero UI/raport. Identyfikatory i kod po angielsku.
@@ -127,6 +127,11 @@ Położenie: **traity w `pcdiag-core`** (bo `Ctx` je przechowuje; w `pcdiag-prob
 1. **Timeout w samym API, gdzie się da** (jedyny, który naprawdę przerywa pracę): WMI półsynchronicznie (`IEnumWbemClassObject::Next` z limitem), własne timeouty TCP/DNS/LDAP/HTTP. Procesy zewnętrzne: `CREATE_NO_WINDOW`, bez powłoki, w Job Object z `KILL_ON_JOB_CLOSE`, więc po timeoucie ginie cały proces z dziećmi.
 2. **Dedykowana pula wątków COM** zamiast `spawn_blocking`: 4 wątki z `CoInitializeEx` (MTA). Wątek, który przekroczył timeout, jest „zatruty” i zastępowany nowym (maks. 4 zapasowe). Po wyczerpaniu limitu kolejne checki WMI od razu dostają `Error` („Usługa WMI nie odpowiada”).
 3. **Zewnętrzny bezpiecznik:** `tokio::time::timeout` na każdym checku (timeout = `Error` z czasem trwania), token anulowania („Przerwij skan” w GUI, Ctrl+C w CLI), przy zamknięciu `shutdown_timeout(1 s)` bez dołączania zawieszonych wątków.
+4. **Proces roboczy** (dodane 2026-12-21, po awarii `TC_QUERY` w labie): panikę Rusta runner zamienia w `Error`, ale awaria natywna (naruszenie dostępu, przepełnienie stosu, fail fast w bibliotece Windows) kończy cały proces. Dlatego `run` uruchamia checki w ukrytym procesie `pcdiag-cli worker`, który wysyła po jednym wierszu JSON na zdarzenie („start”, „wynik”), i go pilnuje:
+   - gdy proces roboczy zginie, jedyny trwający check dostaje `Error` „przerwał działanie procesu testów (kod 0xC0000005)”; gdy trwało kilka, każdy idzie jeszcze raz osobno, a winny to ten, który wywraca proces znowu; nierozpoczęte idą do nowego procesu;
+   - proces roboczy milczący dłużej niż timeout + 10 s zostaje zabity, a jego trwające checki dostają timeout;
+   - proces roboczy jest w Job Object z `KILL_ON_JOB_CLOSE`, więc ginie razem z `run`.
+   Normalnie działa jeden dodatkowy proces. GUI (M5) użyje tego samego mechanizmu: kod nadzorcy przeniesiemy wtedy do wspólnego crate'a.
 
 Naprawy (sekcja 6) mają osobne limity.
 

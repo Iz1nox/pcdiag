@@ -254,7 +254,7 @@ C:\pcdiag\pcdiag-cli.exe run --mode desk --json raport.json
 klist > klist.txt
 ```
 
-Raport zapisuj w profilu Anny: zwykły użytkownik nie musi mieć prawa zapisu w `C:\pcdiag`. `klist` uruchamiaj w jej sesji, bo bilety należą do jej logowania, a PowerShell Direct ma własne. Jeśli program kończy się bez podsumowania, uruchom checki po kolei, by znaleźć ten, który wywraca proces (kod `-1073741819` to `0xC0000005`, błąd dostępu do pamięci):
+Raport zapisuj w profilu Anny: zwykły użytkownik nie musi mieć prawa zapisu w `C:\pcdiag`. `klist` uruchamiaj w jej sesji, bo bilety należą do jej logowania, a PowerShell Direct ma własne. Check, który wywraca proces (np. błąd dostępu do pamięci w sondzie), od 21 grudnia 2026 dostaje w raporcie `Error` „przerwał działanie procesu testów” z kodem (`0xC0000005` to błąd dostępu do pamięci), a pozostałe checki dają wyniki: działają w osobnym procesie roboczym (PLAN.md, sekcja 3.2, warstwa 4). Jeśli mimo to program kończy się bez podsumowania (awaria w samym `run`, nie w checku), uruchom checki po kolei:
 
 ```powershell
 Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator {
