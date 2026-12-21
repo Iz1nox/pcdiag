@@ -436,7 +436,7 @@ mod tests {
     use super::*;
     use crate::common::testing::run_with;
     use crate::gpo::testing::{
-        LAB_NO_GPT, LAB_OK, as_plain_user, in_domain, lab_with, last_detail,
+        LAB_NO_DC, LAB_NO_GPT, LAB_OK, as_plain_user, in_domain, lab_with, last_detail,
     };
 
     #[test]
@@ -528,6 +528,28 @@ mod tests {
             .find(|t| t.label.key == "gpo.event.file_read_failed.tech")
             .expect("7017 attached");
         assert_eq!(read.label.get("target"), Some(GPT));
+    }
+
+    #[tokio::test]
+    async fn lab_logon_without_a_domain_controller() {
+        // 2026-12-21 18:25: a.nowak logs on with DC01 off; after 96 s
+        // Windows gives up with System 1053 (ErrorCode 1355), and the
+        // Operational 7017 says it was the lookup of her account.
+        let r = run_with(&GpoErrors, LAB_NO_DC, in_domain()).await;
+        assert_eq!(r.status(), Status::Fail);
+        let f = &r.findings()[0];
+        assert_eq!(f.title.key, "gpo.event.account_lookup_failed.title");
+        assert_eq!(f.what.get("code"), Some("1355"));
+        assert_eq!(
+            f.meta.as_ref().unwrap().get("scopes"),
+            Some("gpo.scope.user")
+        );
+        let lookup = f
+            .tech
+            .iter()
+            .find(|t| t.label.key == "gpo.event.account_query_failed.tech")
+            .expect("7017 attached");
+        assert_eq!(lookup.label.get("ms"), Some("96156"));
     }
 
     /// The lab fixture up to the blocked port: no gpupdate afterwards.

@@ -141,6 +141,10 @@ pub(crate) mod testing {
     /// (`fixtures/gpo/lab_no_gpt.json`): 1058, access denied.
     pub(crate) const LAB_NO_GPT: &str = include_str!("../../../../fixtures/gpo/lab_no_gpt.json");
 
+    /// The lab client logging a.nowak on with DC01 turned off
+    /// (`fixtures/gpo/lab_no_dc.json`): 1053 after 96 s, error 1355.
+    pub(crate) const LAB_NO_DC: &str = include_str!("../../../../fixtures/gpo/lab_no_dc.json");
+
     /// `LAB_OK` with `edit` applied to its JSON.
     pub(crate) fn lab_with(edit: impl FnOnce(&mut serde_json::Value)) -> String {
         let mut json: serde_json::Value = serde_json::from_str(LAB_OK).unwrap();
