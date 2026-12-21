@@ -42,6 +42,9 @@
 //! Events are filtered like the real probe does (log, IDs, providers,
 //! time, newest first). A fixture without an `"events"` section fails
 //! event queries loudly; `"events": []` means an empty log.
+//! `"event_errors": {"<log>": {"kind": "access_denied"}}` makes every
+//! query of that log fail, as the Group Policy Operational log does
+//! for a user who is not an administrator.
 //!
 //! ```text
 //! ```
@@ -210,6 +213,8 @@ struct Fixture {
     #[serde(default)]
     net: NetFixture,
     events: Option<Vec<EventEntry>>,
+    #[serde(default)]
+    event_errors: BTreeMap<String, ProbeError>,
     #[serde(default)]
     fs: FsFixture,
     #[serde(default)]
@@ -544,6 +549,14 @@ impl NetProbe for MockMachine {
 impl EventLogProbe for MockMachine {
     async fn read(&self, log: &str, filter: &EventFilter) -> ProbeResult<Vec<Event>> {
         self.record(format!("events.read {log} {:?}", filter.ids));
+        if let Some((_, error)) = self
+            .fixture
+            .event_errors
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(log))
+        {
+            return Err(error.clone());
+        }
         let Some(entries) = &self.fixture.events else {
             return missing("events");
         };
@@ -914,6 +927,23 @@ mod tests {
                 .await
                 .unwrap()
                 .is_empty()
+        );
+        let denied = MockMachine::from_json(
+            r#"{"events": [], "event_errors": {"Microsoft-Windows-GroupPolicy/Operational": {"kind": "access_denied"}}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            EventLogProbe::read(
+                denied.as_ref(),
+                "microsoft-windows-grouppolicy/operational",
+                &filter
+            )
+            .await,
+            Err(ProbeError::AccessDenied)
+        );
+        assert_eq!(
+            EventLogProbe::read(denied.as_ref(), "System", &filter).await,
+            Ok(vec![])
         );
         let none = MockMachine::from_json("{}").unwrap();
         assert!(
