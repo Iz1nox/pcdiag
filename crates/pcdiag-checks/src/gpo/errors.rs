@@ -435,7 +435,9 @@ mod tests {
 
     use super::*;
     use crate::common::testing::run_with;
-    use crate::gpo::testing::{LAB_OK, as_plain_user, in_domain, lab_with, last_detail};
+    use crate::gpo::testing::{
+        LAB_NO_GPT, LAB_OK, as_plain_user, in_domain, lab_with, last_detail,
+    };
 
     #[test]
     fn mapping_file_parses_and_has_texts() {
@@ -504,6 +506,28 @@ mod tests {
         assert_eq!(r.status(), Status::Fail);
         assert_eq!(r.findings()[0].title.key, "gpo.event.no_dc_network.title");
         assert_eq!(last_detail(&r), "gpo.operational.denied");
+    }
+
+    #[tokio::test]
+    async fn lab_gpt_ini_access_denied() {
+        // 2026-12-21 18:15: a.nowak may not read gpt.ini of "Ksiegowosc -
+        // dyski" (System 1058, ErrorCode 5), and the Operational 7017
+        // says which read failed.
+        const GPT: &str = r"\\firma.local\SysVol\firma.local\Policies\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\gpt.ini";
+        let r = run_with(&GpoErrors, LAB_NO_GPT, in_domain()).await;
+        assert_eq!(r.status(), Status::Fail);
+        let f = &r.findings()[0];
+        assert_eq!(f.title.key, "gpo.event.gpo_file_unreadable.title");
+        assert_eq!(f.what.get("path"), Some(GPT));
+        assert_eq!(f.what.get("code"), Some("5"));
+        let meta = f.meta.as_ref().unwrap();
+        assert_eq!(meta.get("scopes"), Some("gpo.scope.user"));
+        let read = f
+            .tech
+            .iter()
+            .find(|t| t.label.key == "gpo.event.file_read_failed.tech")
+            .expect("7017 attached");
+        assert_eq!(read.label.get("target"), Some(GPT));
     }
 
     /// The lab fixture up to the blocked port: no gpupdate afterwards.

@@ -364,6 +364,15 @@ gpo.event.ldap_bind_failed.tech = Połączenie LDAP z {target} nie powiodło si�
 gpo.event.dc_discovery_failed.title = Zasady grupy nie znalazły kontrolera domeny
 gpo.event.dc_discovery_failed.what = Przetwarzanie zasad grupy nie znalazło działającego kontrolera domeny[ w ciągu {ms} ms][ (kod {code})].
 gpo.event.dc_discovery_failed.cause = Komputer jest poza siecią firmy, serwery DNS nie znają domeny albo kontrolery nie odpowiadają.
+gpo.event.gpo_file_unreadable.title = Zasady grupy nie mogą odczytać pliku GPO
+gpo.event.gpo_file_unreadable.what = Windows nie odczytał z kontrolera domeny pliku {path}[ (kod {code})]. Ustawienia z tego GPO nie zostały zastosowane, a zasady grupy uznały przetwarzanie za nieudane.
+gpo.event.gpo_file_unreadable.cause = Najczęściej uprawnienia folderu GPO w SYSVOL nie pozwalają kontu go czytać (kod 5, odmowa dostępu), folder nie dotarł jeszcze na ten kontroler (replikacja SYSVOL) albo kontroler nie udostępnia SYSVOL.
+gpo.event.gpo_file_unreadable.step = Sprawdź wynik testu „Dostęp do plików GPO w SYSVOL” i przekaż administratorowi domeny ścieżkę pliku: w konsoli Zarządzanie zasadami grupy sprawdzi stan GPO (karta Stan) i uprawnienia folderu.
+gpo.event.gpo_file_unreadable.after = Gdy administrator poprawi uprawnienia lub replikację, uruchom gpupdate /force i sprawdź, czy kończy się bez błędów.
+gpo.event.file_read_failed.title = Zasady grupy nie mogą odczytać pliku z SYSVOL
+gpo.event.file_read_failed.what = Odczyt pliku[ {target}] nie powiódł się[ po {ms} ms][ (kod {code})].
+gpo.event.file_read_failed.cause = Uprawnienia folderu GPO w SYSVOL nie pozwalają go czytać albo kontroler domeny nie udostępnia SYSVOL.
+gpo.event.file_read_failed.tech = Odczyt pliku {target} nie powiódł się po {ms} ms, kod {code}
 gpo.event.dc_discovery_failed.tech = Wyszukiwanie kontrolera domeny nie powiodło się po {ms} ms, kod {code}
 
 # --- gpo.cse_failures ---------------------------------------------------------------

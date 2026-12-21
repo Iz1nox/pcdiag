@@ -136,6 +136,11 @@ pub(crate) mod testing {
     /// Z: to \\fs01\dane.
     pub(crate) const LAB_NO_FS01: &str = include_str!("../../../../fixtures/gpo/lab_no_fs01.json");
 
+    /// The lab client with "Authenticated Users" taken off the SYSVOL
+    /// folder of "Ksiegowosc - dyski", after a.nowak's gpupdate
+    /// (`fixtures/gpo/lab_no_gpt.json`): 1058, access denied.
+    pub(crate) const LAB_NO_GPT: &str = include_str!("../../../../fixtures/gpo/lab_no_gpt.json");
+
     /// `LAB_OK` with `edit` applied to its JSON.
     pub(crate) fn lab_with(edit: impl FnOnce(&mut serde_json::Value)) -> String {
         let mut json: serde_json::Value = serde_json::from_str(LAB_OK).unwrap();

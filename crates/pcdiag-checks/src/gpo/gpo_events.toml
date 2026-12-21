@@ -36,6 +36,14 @@ args = { code = "ErrorCode" }
 seen = "manifest; lab 2026-12-19, LDAP port 389 blocked on DC01: computer and user, ErrorCode 1222"
 
 [[event]]
+log = "System"
+id = 1058
+text = "gpo.event.gpo_file_unreadable"
+steps = ["gpo.event.gpo_file_unreadable.step", "gpo.event.gpo_file_unreadable.after"]
+args = { path = "FilePath", code = "ErrorCode" }
+seen = "manifest (1058: Windows could not read file %9 from a domain controller); lab 2026-12-21, Authenticated Users taken off the SYSVOL folder of 'Ksiegowosc - dyski': user, ErrorCode 5 'Access is denied.', FilePath its gpt.ini"
+
+[[event]]
 log = "Operational"
 id = 7017
 when = { OperationDescription = "%%4120" }
@@ -51,3 +59,12 @@ text = "gpo.event.dc_discovery_failed"
 steps = ["domain.step.network", "domain.step.vpn", "gpo.errors.step.dc_tests"]
 args = { ms = "DCDiscoveryTimeInMilliSeconds", code = "ErrorCode" }
 seen = "manifest; lab 2026-12-19, port 389 blocked: 42219 ms, ErrorCode 58"
+
+[[event]]
+log = "Operational"
+id = 7017
+when = { OperationDescription = "%%4132" }
+text = "gpo.event.file_read_failed"
+steps = ["gpo.event.gpo_file_unreadable.step", "gpo.event.gpo_file_unreadable.after"]
+args = { target = "Parameter", ms = "OperationElaspedTimeInMilliSeconds", code = "ErrorCode" }
+seen = "manifest (7017: a call failed); lab 2026-12-21, same scenario as 1058: %%4132 ends the read that 4017 %%4131 starts, Parameter the gpt.ini path, ErrorCode 5"
