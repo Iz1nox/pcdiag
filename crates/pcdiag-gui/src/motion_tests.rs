@@ -31,6 +31,23 @@ fn a_screen_enters_and_then_rests() {
 }
 
 #[test]
+fn a_running_scan_moves_and_a_finished_one_rests() {
+    let (headless, _app, start) = window(false);
+    headless.settle();
+    // 18 checks in the home mode.
+    demo::play(&start, 5);
+    headless.settle();
+    assert!(headless.moving());
+    let before = headless.render();
+    headless.advance(300);
+    assert!(headless.render() != before, "nothing moves during a scan");
+
+    start.finish();
+    headless.settle();
+    assert!(!headless.moving(), "the loops go on after the scan");
+}
+
+#[test]
 fn reduced_motion_shows_the_end_at_once_and_has_no_loops() {
     let (headless, _app, start) = window(true);
     headless.advance(16);

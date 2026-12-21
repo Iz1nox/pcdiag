@@ -1,6 +1,6 @@
 // Area tile of the start screen ("Domena i DC" + status line).
 
-import { Theme, UiStatus } from "../theme.slint";
+import { Loops, Theme, UiStatus } from "../theme.slint";
 import { StatusDot } from "status.slint";
 
 export component Tile {
@@ -13,6 +13,10 @@ export component Tile {
     callback clicked;
 
     private property <bool> hovered: touch.has-hover && enabled;
+    // How visible the movement of a running check is. It fades with the
+    // change of the status colour instead of stopping in mid-air.
+    private property <float> activity: status == UiStatus.running && !Theme.reduce-motion ? 1 : 0;
+    animate activity { duration: Theme.status-change; easing: Theme.ease; }
 
     accessible-role: button;
     accessible-label: title;
@@ -39,6 +43,23 @@ export component Tile {
         border-width: focus.has-focus ? 2px : 1px;
         border-color: focus.has-focus ? Theme.accent : root.hovered ? Theme.border-hover : Theme.border;
         animate y, border-color { duration: Theme.hover; easing: Theme.ease; }
+
+        // The sheen that passes over a tile while its checks run.
+        if root.activity > 0: Rectangle {
+            x: 1px;
+            y: 1px;
+            width: body.width - 2px;
+            height: body.height - 2px;
+            border-radius: Theme.radius-panel - 1px;
+            clip: true;
+            Rectangle {
+                private property <float> way: mod(Loops.clock, Theme.shimmer-loop) / Theme.shimmer-loop;
+                width: parent.width * 0.5;
+                height: 100%;
+                x: -self.width + (parent.width + self.width) * way;
+                background: @linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF.with-alpha(0.05 * root.activity) 50%, #FFFFFF00 100%);
+            }
+        }
 
         HorizontalLayout {
             padding-left: Theme.space-18;
@@ -74,6 +95,7 @@ export component Tile {
                         y: (parent.height - self.height) / 2;
                         status: root.status;
                         size: 7px;
+                        pulse: root.activity;
                     }
                     Text {
                         text: root.status-text;

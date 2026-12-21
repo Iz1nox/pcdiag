@@ -2,7 +2,7 @@
 // never shown by colour alone (PLAN.md section 8.1): every dot sits next
 // to a word.
 
-import { Theme, UiStatus } from "../theme.slint";
+import { Loops, Theme, UiStatus } from "../theme.slint";
 
 export component StatusDot inherits Rectangle {
     in property <UiStatus> status: UiStatus.idle;
@@ -11,6 +11,8 @@ export component StatusDot inherits Rectangle {
     // A soft ring of the status background around the dot, as in the
     // list of findings.
     in property <bool> halo: false;
+    // Pulses: 0 for a still dot, up to 1.
+    in property <float> pulse: 0;
 
     width: halo ? size * 2 : size;
     height: self.width;
@@ -23,6 +25,9 @@ export component StatusDot inherits Rectangle {
         height: root.size;
         border-radius: root.size / 2;
         background: Theme.status-colors(root.status).dot;
+        opacity: root.pulse > 0
+            ? 1 - root.pulse * 0.325 * (1 - cos(360deg * mod(Loops.clock, Theme.pulse-loop) / Theme.pulse-loop))
+            : 1;
         animate background { duration: Theme.status-change; easing: Theme.ease; }
     }
 }

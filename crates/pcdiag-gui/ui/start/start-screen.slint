@@ -1,7 +1,7 @@
 // Start: main card, area tiles, quick actions (PLAN.md section 7).
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme, UiStatus } from "../theme.slint";
+import { Loops, Theme, UiStatus } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
 import { MainCard } from "../components/card.slint";
@@ -139,6 +139,12 @@ export component StartScreen inherits ScrollView {
 
     content-width: self.visible-width;
     mouse-drag-pan-enabled: false;
+
+    Timer {
+        interval: Loops.step;
+        running: Start.phase == ScanPhase.scanning && !Theme.reduce-motion;
+        triggered => { Loops.clock += Loops.step; }
+    }
 
     page := VerticalLayout {
         // The rest of the 32 px margin, with the scroll bar in it.

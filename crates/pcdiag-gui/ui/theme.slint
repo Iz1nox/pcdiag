@@ -134,4 +134,18 @@ export global Theme {
     out property <duration> enter: reduce-motion ? 0ms : 650ms;
     // Delay between the parts of a screen that enter one by one.
     out property <duration> enter-step: reduce-motion ? 0ms : 60ms;
+    // Loops, one turn; see `Loops`.
+    out property <duration> shimmer-loop: 1.1s;
+    out property <duration> pulse-loop: 1.2s;
+    out property <duration> orbit-loop: 7s;
+}
+
+// The clock of everything that moves in a loop. It goes only during a
+// scan, in steps of a 60 Hz screen, and counts them itself: every use of
+// `animation-tick()` asks for a frame at the monitor's own rate, which
+// on a 360 Hz one cost most of a CPU core. When it stops, everything
+// stays where it was until the next scan.
+export global Loops {
+    out property <duration> step: 16ms;
+    in-out property <duration> clock;
 }

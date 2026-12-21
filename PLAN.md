@@ -358,7 +358,7 @@ Krzywa domyślna: `cubic-bezier(0.2, 0.8, 0.2, 1)` (szybki start, miękkie hamow
 
 **Ograniczenie ruchu:** odczytaj ustawienie Windows (Ustawienia › Ułatwienia dostępu › Efekty animacji, przez `SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION)`) i wystaw je jako `Theme.reduce-motion`. Gdy jest włączone, wszystkie czasy = 0, a animacje w pętli wyłączone (statyczna kropka, brak połysku). Ta sama opcja ma być w ustawieniach programu.
 
-Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle tylko w trakcie skanu albo w widocznym elemencie). Cel: płynne 60 kl./s także na renderze programowym przy oknie 1280×800.
+Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle tylko w trakcie skanu albo w widocznym elemencie). Cel: płynne 60 kl./s także na renderze programowym przy oknie 1280×800. Pętle mają wspólny zegar co 16 ms (`Loops`), a nie `animation-tick()`: ten rysuje w tempie monitora i przy 360 Hz zajmował 68% rdzenia zamiast 12%.
 
 ## 9. Raporty
 

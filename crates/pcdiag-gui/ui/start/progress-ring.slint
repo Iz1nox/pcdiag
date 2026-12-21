@@ -1,7 +1,7 @@
 // The ring of the main card: how much of the scan is done, and a number
 // in the middle.
 
-import { Theme } from "../theme.slint";
+import { Loops, Theme } from "../theme.slint";
 
 // Part of a circle, clockwise from `start` (0deg = top). Its ends are
 // computed here instead of rotating the element: the software renderer
@@ -53,12 +53,12 @@ export component ProgressRing {
         border-width: 9px;
         border-color: Theme.ring-track;
     }
-    // Thin decorative arc outside the ring.
+    // Thin decorative arc outside the ring; it goes round during a scan.
     Arc {
         width: 188px;
         height: 188px;
         radius: 90px;
-        start: 154deg;
+        start: 154deg + 360deg * mod(Loops.clock, Theme.orbit-loop) / Theme.orbit-loop;
         sweep: 39deg;
         stroke: Theme.accent.with-alpha(0.35);
         stroke-width: 2px;
