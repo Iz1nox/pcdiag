@@ -6,6 +6,9 @@
 //! `gpresult` shows as "Last time Group Policy was applied" (lab).
 //!
 //! - A result other than 0 is a failure; `gpo.errors` says why.
+//! - So is a System error of the same scope written while it ran: in the
+//!   lab Windows kept 0 here after 1058 (a GPO file it could not read)
+//!   and after 1053 (no domain controller at logon).
 //! - Windows refreshes policy in the background every 90 minutes plus up
 //!   to 30 at random, so a last run older than [`STALE_SECONDS`] on a
 //!   computer running at least as long means the refresh stopped. A
@@ -13,12 +16,14 @@
 //!   that too.
 
 use async_trait::async_trait;
+use pcdiag_core::probe::{Event, EventFilter};
 use pcdiag_core::{
     Category, Check, CheckId, CheckResult, Ctx, DESK_ONLY, Finding, Mode, ProbeError, Severity,
     Text,
 };
 
-use super::{Processing, Scope, last_processing, state_key};
+use super::errors::{PROVIDER, scope_of};
+use super::{Processing, Scope, filetime_seconds, last_processing, state_key};
 use crate::common::{Clock, cim_datetime_seconds, probe_failed};
 
 /// Three hours: the longest background refresh interval (2 h) plus an
@@ -26,6 +31,10 @@ use crate::common::{Clock, cim_datetime_seconds, probe_failed};
 pub(crate) const STALE_SECONDS: i64 = 3 * 3600;
 
 pub(crate) const BOOT_QUERY: &str = "SELECT LastBootUpTime FROM Win32_OperatingSystem";
+
+/// The System error is written right after the end recorded in the
+/// registry (lab: the same second); a little slack for rounding.
+const ERROR_SLACK_SECONDS: i64 = 5;
 
 pub struct LastApply;
 
@@ -93,6 +102,33 @@ impl Check for LastApply {
             outcomes.push((scope, outcome));
         }
 
+        // The System log is readable without admin rights; without it the
+        // registry alone still says most of it.
+        let since = outcomes
+            .iter()
+            .filter_map(|(_, o)| match o {
+                Outcome::Done(p) => Some(filetime_seconds(p.start)),
+                _ => None,
+            })
+            .min()
+            .unwrap_or(clock.now);
+        let errors = ctx
+            .probes
+            .events
+            .read(
+                "System",
+                &EventFilter {
+                    ids: vec![],
+                    providers: vec![PROVIDER.into()],
+                    since: since - 1,
+                    max_events: 100,
+                    max_level: Some(2),
+                },
+            )
+            .await
+            .unwrap_or_default();
+        let user_sid = ctx.probes.system.user_sid().await.ok();
+
         let mut findings = Vec::new();
         let mut result_details = Vec::new();
         let mut times = Vec::new();
@@ -103,6 +139,39 @@ impl Check for LastApply {
                     let when = clock.local_text(p.end_seconds());
                     times.push((scope_key, when.clone()));
                     let age = clock.now - p.end_seconds();
+                    let error = (p.status == 0)
+                        .then(|| error_during(&errors, *scope, p, user_sid.as_deref()))
+                        .flatten();
+                    if let Some(event) = error {
+                        let code = event.data.get("ErrorCode").map(String::as_str);
+                        let mut what = key("failed_event.what")
+                            .arg("scope", scope_key)
+                            .arg("when", &when)
+                            .arg("id", event.id);
+                        if let Some(code) = code {
+                            what = what.arg("code", code);
+                        }
+                        findings.push(
+                            Finding::new(
+                                Severity::Fail,
+                                key("failed.title").arg("scope", scope_key),
+                                what,
+                            )
+                            .cause(key("failed.cause"))
+                            .step(key("step.errors"))
+                            .step(key("step.gpupdate"))
+                            .tech(key("tech.status"), p.status.to_string())
+                            .tech(key("tech.event"), format!("System {}", event.id)),
+                        );
+                        result_details.push((
+                            key("detail.failed_event")
+                                .arg("scope", scope_key)
+                                .arg("when", &when)
+                                .arg("id", event.id),
+                            when,
+                        ));
+                        continue;
+                    }
                     if p.status != 0 {
                         findings.push(
                             Finding::new(
@@ -194,6 +263,23 @@ impl Check for LastApply {
     }
 }
 
+/// The newest Group Policy error of `scope` written between the start
+/// of `p` and a few seconds after its end.
+fn error_during<'a>(
+    errors: &'a [Event],
+    scope: Scope,
+    p: &Processing,
+    user_sid: Option<&str>,
+) -> Option<&'a Event> {
+    let from = filetime_seconds(p.start) - 1;
+    let to = p.end_seconds() + ERROR_SLACK_SECONDS;
+    errors
+        .iter()
+        .filter(|e| e.level <= 2 && (from..=to).contains(&e.time))
+        .filter(|e| scope_of(e, user_sid) == Some(Some(scope)))
+        .max_by_key(|e| e.time)
+}
+
 #[cfg(test)]
 mod tests {
     use pcdiag_core::Status;
@@ -201,7 +287,7 @@ mod tests {
     use super::*;
     use crate::common::testing::run_with;
     use crate::gpo::STATE;
-    use crate::gpo::testing::{LAB_OK, in_domain, key as reg_key, lab_with};
+    use crate::gpo::testing::{LAB_NO_DC, LAB_NO_GPT, LAB_OK, in_domain, key as reg_key, lab_with};
 
     const MACHINE_CORE: &str = r"\Machine\Extension-List\{00000000-0000-0000-0000-000000000000}";
 
@@ -232,6 +318,38 @@ mod tests {
         let f = &r.findings()[0];
         assert_eq!(f.title.get("scope"), Some("gpo.scope.computer"));
         assert_eq!(f.what.get("code"), Some("1355"));
+    }
+
+    /// The registry says 0 for a processing that wrote an error to the
+    /// System log (lab: 1058 and 1053): the error wins.
+    async fn failed_despite_status_0(fixture: &str, id: &str, code: &str) {
+        let r = run_with(&LastApply, fixture, in_domain()).await;
+        assert_eq!(r.status(), Status::Fail, "{:?}", r.details());
+        assert_eq!(r.summary().key, "gpo.last_apply.summary_failed");
+        assert_eq!(r.findings().len(), 1);
+        let f = &r.findings()[0];
+        assert_eq!(f.title.get("scope"), Some("gpo.scope.user"));
+        assert_eq!(f.what.key, "gpo.last_apply.failed_event.what");
+        assert_eq!(f.what.get("id"), Some(id));
+        assert_eq!(f.what.get("code"), Some(code));
+        let keys: Vec<&str> = r.details().iter().map(|d| d.label.key.as_str()).collect();
+        assert_eq!(
+            keys,
+            [
+                "gpo.last_apply.detail.done",
+                "gpo.last_apply.detail.failed_event"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn lab_gpt_ini_denied_is_a_failure() {
+        failed_despite_status_0(LAB_NO_GPT, "1058", "5").await;
+    }
+
+    #[tokio::test]
+    async fn lab_logon_without_a_dc_is_a_failure() {
+        failed_despite_status_0(LAB_NO_DC, "1053", "1355").await;
     }
 
     /// Same data four hours later: the refresh should have run twice.
