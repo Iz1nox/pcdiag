@@ -3,6 +3,7 @@
 //! `--html` arrive in M6.
 
 mod args;
+mod console;
 mod exit;
 mod output;
 mod report;
@@ -48,7 +49,7 @@ fn main() -> ExitCode {
     }
     match cli.command {
         Command::List => {
-            print!("{}", output::list(&registry, catalog));
+            console::out(&output::list(&registry, catalog));
             ExitCode::SUCCESS
         }
         Command::Run(args) => run(&args, &registry, catalog),
@@ -56,7 +57,7 @@ fn main() -> ExitCode {
 }
 
 fn say(catalog: &Catalog, text: &Text) {
-    eprintln!("{}", catalog.render(text));
+    console::err_line(&catalog.render(text));
 }
 
 fn run(args: &RunArgs, registry: &Registry, catalog: &Catalog) -> ExitCode {
@@ -125,15 +126,13 @@ async fn scan(args: &RunArgs, registry: &Registry, catalog: &Catalog, probes: Pr
     let computer = probes.system.computer_name().await.unwrap_or_default();
     let json_to_stdout = matches!(args.json, Some(JsonTarget::Stdout));
     if !json_to_stdout {
-        println!(
-            "{}",
-            catalog.render(
-                &Text::new("cli.header")
-                    .arg("version", pcdiag_core::VERSION)
-                    .arg("mode", catalog.render(&mode_text))
-                    .arg("computer", &computer),
-            )
+        let header = catalog.render(
+            &Text::new("cli.header")
+                .arg("version", pcdiag_core::VERSION)
+                .arg("mode", catalog.render(&mode_text))
+                .arg("computer", &computer),
         );
+        console::out(&format!("{header}\n"));
     }
     let options = RunOptions {
         timeout: Duration::from_secs(args.timeout),
@@ -163,7 +162,7 @@ async fn scan(args: &RunArgs, registry: &Registry, catalog: &Catalog, probes: Pr
 
     let code = exit::code(&results);
     if !json_to_stdout {
-        print!("{}", output::results(&results, registry, catalog));
+        console::out(&output::results(&results, registry, catalog));
     }
     if let Some(target) = &args.json {
         let report = report::Report::new(&results, registry, catalog, mode, &env, &computer, code);

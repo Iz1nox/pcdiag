@@ -36,6 +36,8 @@ pcdiag-cli fix <fix-id> [--yes]
 - `--json`: raport JSON (`schema_version`, wyniki z kluczami tekstów i gotowymi zdaniami po polsku). Bez ścieżki albo z `-` trafia na standardowe wyjście zamiast tekstu dla ludzi.
 - `--html` i `fix` pojawią się w M6.
 
+Kodowanie: w oknie konsoli tekst pokazuje się zawsze poprawnie. Przekierowany (`>`, potok, `$x = ...`) jest kodowany w stronie kodowej konsoli, tak jak w `ipconfig`: na polskim Windows to 852, a Windows PowerShell 5.1 czyta go wtedy bez krzaków. Znaki, których ta strona nie ma, zastępują proste odpowiedniki („” → `"`, `·` → `|`, `…` → `...`, `→` → `->`). Po `chcp 65001` i w PowerShell 7 z UTF-8 tekst idzie w UTF-8. Raport JSON jest zawsze w UTF-8. W Windows PowerShell 5.1 zapisuj go więc do pliku (`--json raport.json`), bo przez potok PowerShell odczyta go w stronie kodowej konsoli i zepsuje polskie litery.
+
 Kody wyjścia `run` (wygrywa pierwszy pasujący warunek):
 
 | Kod | Znaczenie |
