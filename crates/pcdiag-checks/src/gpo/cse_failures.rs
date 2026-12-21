@@ -222,19 +222,34 @@ impl Check for CseFailures {
             }
         }
 
+        // Newest Application event of a preference type, by its source;
+        // the source is the extension's name (lab: "Group Policy Drive
+        // Maps" in both).
+        let mut preference_newest: BTreeMap<String, i64> = BTreeMap::new();
+        for e in &preferences {
+            let newest = preference_newest
+                .entry(e.provider.to_lowercase())
+                .or_insert(e.time);
+            *newest = (*newest).max(e.time);
+        }
+
         let mut findings = Vec::new();
         let mut result_details = Vec::new();
         for ext in &extensions {
             let name = name_of(&ext.guid);
+            let reported = preference_newest.get(&name.to_lowercase());
+            let label = match (ext.status, reported) {
+                // The registry says 0 while the Application log has a
+                // problem: say both instead of "no errors".
+                (0, Some(&when)) => key("detail.preference").arg("when", clock.local_text(when)),
+                (0, None) => key("detail.ok"),
+                _ => key("detail.failed"),
+            };
             result_details.push((
-                key(if ext.status == 0 {
-                    "detail.ok"
-                } else {
-                    "detail.failed"
-                })
-                .arg("name", &name)
-                .arg("scope", ext.scope.text_key())
-                .arg("code", code_text(ext.status)),
+                label
+                    .arg("name", &name)
+                    .arg("scope", ext.scope.text_key())
+                    .arg("code", code_text(ext.status)),
                 ext.guid.clone(),
             ));
             if ext.status == 0 {
@@ -411,6 +426,17 @@ mod tests {
         assert!(
             tech.iter().any(|t| t.starts_with("0x80070040")),
             "{tech:#?}"
+        );
+        // The registry's 0 must not read as "no errors" next to it.
+        let drive_maps = r
+            .details()
+            .iter()
+            .find(|d| d.label.get("name") == Some("Group Policy Drive Maps"))
+            .unwrap();
+        assert_eq!(drive_maps.label.key, "gpo.cse_failures.detail.preference");
+        assert_eq!(
+            drive_maps.label.get("when"),
+            Some(f.what.get("when").unwrap())
         );
     }
 

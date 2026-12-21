@@ -390,6 +390,7 @@ gpo.cse_failures.title = Rozszerzenia zasad grupy (CSE)
 gpo.cse_failures.summary = Rozszerzenia zasad grupy działają ({count})
 gpo.cse_failures.summary_failed = Rozszerzenia zasad grupy z błędami: {count}
 gpo.cse_failures.detail.ok = {name} ({scope:key}): bez błędów
+gpo.cse_failures.detail.preference = {name} ({scope:key}): Windows zapisał wynik bez błędu, ale dziennik Aplikacja zgłasza problem (ostatnio {when})
 gpo.cse_failures.detail.failed = {name} ({scope:key}): błąd {code}
 gpo.cse_failures.detail.over = {name}: błędy {count}× w 7 dni, ostatnio {when}, teraz działa
 gpo.cse_failures.meta = {count}× w 7 dni, ostatnio {when}
