@@ -29,6 +29,13 @@ pub fn restart_as_admin() -> Outcome {
         return Outcome::Failed(2);
     };
     let exe = HSTRING::from(exe);
+    // The elevated copy draws the same way.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = HSTRING::from(if crate::renderer::software_requested(&args) {
+        crate::renderer::SOFTWARE
+    } else {
+        ""
+    });
     // SAFETY: initializes COM for this thread, as ShellExecuteExW wants;
     // undone below when it succeeded.
     let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
@@ -38,6 +45,7 @@ pub fn restart_as_admin() -> Outcome {
         fMask: SEE_MASK_NOASYNC,
         lpVerb: w!("runas"),
         lpFile: PCWSTR(exe.as_ptr()),
+        lpParameters: PCWSTR(args.as_ptr()),
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()
     };

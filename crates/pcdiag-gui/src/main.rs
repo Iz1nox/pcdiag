@@ -16,6 +16,7 @@ mod elevate;
 mod headless;
 #[cfg(test)]
 mod motion_tests;
+mod renderer;
 mod results;
 mod scan;
 mod screenshot;
@@ -45,13 +46,20 @@ fn main() -> ExitCode {
             }
         };
     }
-    match window::run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(err) => {
-            eprintln!("pcdiag: {err}");
-            ExitCode::from(70)
-        }
+    let software = renderer::software_requested(&args);
+    let shown = if software {
+        renderer::use_software().and_then(|()| window::run())
+    } else {
+        renderer::test_failure().and_then(|()| window::run())
+    };
+    let Err(err) = shown else {
+        return ExitCode::SUCCESS;
+    };
+    eprintln!("pcdiag: {err}");
+    if !software && renderer::restart_in_software().is_ok() {
+        return ExitCode::SUCCESS;
     }
+    ExitCode::from(70)
 }
 
 /// Every check of the program.

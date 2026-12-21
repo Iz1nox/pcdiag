@@ -23,6 +23,8 @@ Przenośne narzędzie diagnostyczne dla Windows. Sprawdza komputer i mówi po lu
 
 Oba działają samodzielnie. Docelowo: Windows 10 22H2+, Windows 11, opcjonalnie Windows Server 2016+.
 
+Gdy okno `pcdiag.exe` jest puste, miga albo program znika zaraz po starcie, zwykle winny jest sterownik karty graficznej. Uruchom wtedy `pcdiag.exe --software-renderer`: okno rysuje procesor, bez udziału karty. Gdy karta nie obsługuje OpenGL 2 albo okna nie da się otworzyć, program przełącza się na to sam.
+
 ## Wiersz poleceń (od M1)
 
 ```
