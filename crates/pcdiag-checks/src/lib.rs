@@ -278,7 +278,12 @@ mod tests {
                 }
             }
             for arg in catalog.key_args(&text.key) {
-                for inner in text.get(&arg).unwrap_or_default().split(',') {
+                // Required arguments were checked above; one left out
+                // inside `[...]` is not shown at all.
+                let Some(value) = text.get(&arg) else {
+                    continue;
+                };
+                for inner in value.split(',') {
                     let inner = inner.trim();
                     if !catalog.contains(inner) {
                         problems.push(format!(
