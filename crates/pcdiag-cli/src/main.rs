@@ -190,7 +190,7 @@ async fn scan(
     let results: Vec<CheckResult> = match isolation {
         Isolation::Worker => {
             let launcher = pcdiag_scan::ProcessLauncher::new(args.timeout, args.offline);
-            pcdiag_scan::supervise(&checks, &launcher, &cancel, options.timeout).await
+            pcdiag_scan::supervise(&checks, &launcher, &cancel, options.timeout, &|_| {}).await
         }
         Isolation::InProcess => {
             let launcher = pcdiag_scan::InProcess {
@@ -198,7 +198,7 @@ async fn scan(
                 ctx: Arc::new(Ctx::new(env.clone(), probes)),
                 options,
             };
-            pcdiag_scan::supervise(&checks, &launcher, &cancel, options.timeout).await
+            pcdiag_scan::supervise(&checks, &launcher, &cancel, options.timeout, &|_| {}).await
         }
     };
     on_ctrl_c.abort();

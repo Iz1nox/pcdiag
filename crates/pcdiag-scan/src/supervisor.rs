@@ -30,6 +30,7 @@ use pcdiag_core::{
     CancelToken, Category, Check, CheckId, CheckResult, Ctx, RunEvent, RunOptions, Text, run_checks,
 };
 use serde::{Deserialize, Serialize};
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 /// How long the worker may stay silent beyond the check timeout.
 pub const WATCHDOG_SLACK: Duration = Duration::from_secs(10);
@@ -57,17 +58,16 @@ pub enum End {
     SpawnFailed(String),
 }
 
-/// Everything one worker said, and how it ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WorkerRun {
-    pub messages: Vec<Message>,
-    pub end: End,
-}
-
-/// Starts a worker for a batch of checks and waits for it.
+/// Starts a worker for a batch of checks and waits for it. What the
+/// worker says goes to `messages` at once, not when it ends.
 #[async_trait]
 pub trait Launcher: Send + Sync {
-    async fn run(&self, batch: &[CheckId], cancel: &CancelToken) -> WorkerRun;
+    async fn run(
+        &self,
+        batch: &[CheckId],
+        cancel: &CancelToken,
+        messages: UnboundedSender<Message>,
+    ) -> End;
 }
 
 /// Runs the batch in this process: for tests on mock probes, where a
@@ -80,30 +80,39 @@ pub struct InProcess {
 
 #[async_trait]
 impl Launcher for InProcess {
-    async fn run(&self, batch: &[CheckId], cancel: &CancelToken) -> WorkerRun {
+    async fn run(
+        &self,
+        batch: &[CheckId],
+        cancel: &CancelToken,
+        messages: UnboundedSender<Message>,
+    ) -> End {
         let checks: Vec<Arc<dyn Check>> = self
             .checks
             .iter()
             .filter(|c| batch.contains(&c.id()))
             .cloned()
             .collect();
-        let (events, mut received) = tokio::sync::mpsc::unbounded_channel();
-        run_checks(
+        let (events, mut received) = unbounded_channel();
+        let mut run = std::pin::pin!(run_checks(
             checks,
             self.ctx.clone(),
             self.options,
             cancel.clone(),
             events,
-        )
-        .await;
-        let mut messages = Vec::new();
+        ));
+        loop {
+            tokio::select! {
+                biased;
+                Some(event) = received.recv() => {
+                    let _ = messages.send(event.into());
+                }
+                _ = &mut run => break,
+            }
+        }
         while let Ok(event) = received.try_recv() {
-            messages.push(Message::from(event));
+            let _ = messages.send(event.into());
         }
-        WorkerRun {
-            messages,
-            end: End::Exited(0),
-        }
+        End::Exited(0)
     }
 }
 
@@ -121,73 +130,113 @@ pub fn code_text(code: i32) -> String {
     format!("0x{:08X}", u32::from_ne_bytes(code.to_ne_bytes()))
 }
 
+/// Results so far. Every result goes through [`Board::finish`], so each
+/// check is reported as finished exactly once.
+struct Board<'a> {
+    categories: BTreeMap<CheckId, Category>,
+    results: BTreeMap<CheckId, CheckResult>,
+    progress: &'a (dyn Fn(&Message) + Sync),
+}
+
+impl Board<'_> {
+    fn finish(&mut self, result: CheckResult) {
+        if !self.has(result.id()) {
+            let id = result.id().clone();
+            let message = Message::Finished(result);
+            (self.progress)(&message);
+            if let Message::Finished(result) = message {
+                self.results.insert(id, result);
+            }
+        }
+    }
+
+    fn fail(&mut self, id: &CheckId, text: Text) {
+        self.finish(CheckResult::error(id.clone(), self.categories[id], text));
+    }
+
+    fn has(&self, id: &CheckId) -> bool {
+        self.results.contains_key(id)
+    }
+
+    /// Takes one message about `batch`. A worker answering for checks it
+    /// was not given is ignored: those get their own result anyway.
+    fn receive(&mut self, message: Message, batch: &[CheckId], started: &mut Vec<CheckId>) {
+        match message {
+            Message::Started(id) if batch.contains(&id) => {
+                (self.progress)(&Message::Started(id.clone()));
+                started.push(id);
+            }
+            Message::Finished(result) if batch.contains(result.id()) => self.finish(result),
+            Message::Started(_) | Message::Finished(_) => {}
+        }
+    }
+}
+
 /// Runs `checks` in workers started by `launcher`; results in the same
 /// order as `checks`.
+///
+/// `progress` hears about every start and result as it happens. Each
+/// check finishes exactly once; it can start twice, when it is run again
+/// after a crash.
 pub async fn supervise(
     checks: &[Arc<dyn Check>],
     launcher: &dyn Launcher,
     cancel: &CancelToken,
     timeout: Duration,
+    progress: &(dyn Fn(&Message) + Sync),
 ) -> Vec<CheckResult> {
-    let categories: BTreeMap<CheckId, Category> =
-        checks.iter().map(|c| (c.id(), c.category())).collect();
-    let error = |id: &CheckId, text: Text| CheckResult::error(id.clone(), categories[id], text);
-    let mut results: BTreeMap<CheckId, CheckResult> = BTreeMap::new();
+    let mut board = Board {
+        categories: checks.iter().map(|c| (c.id(), c.category())).collect(),
+        results: BTreeMap::new(),
+        progress,
+    };
     let mut queue: VecDeque<Vec<CheckId>> =
         VecDeque::from([checks.iter().map(|c| c.id()).collect()]);
 
     while let Some(batch) = queue.pop_front() {
         if cancel.is_cancelled() {
             for id in &batch {
-                results.insert(id.clone(), error(id, Text::new("error.cancelled")));
+                board.fail(id, Text::new("error.cancelled"));
             }
             continue;
         }
-        let run = launcher.run(&batch, cancel).await;
         let mut started: Vec<CheckId> = Vec::new();
-        for message in run.messages {
-            match message {
-                Message::Started(id) if batch.contains(&id) => started.push(id),
-                Message::Finished(result) if batch.contains(result.id()) => {
-                    results.insert(result.id().clone(), result);
-                }
-                // A worker answering for checks it was not given is
-                // ignored: those get their own result anyway.
-                Message::Started(_) | Message::Finished(_) => {}
+        let (messages, mut inbox) = unbounded_channel();
+        let mut run = launcher.run(&batch, cancel, messages);
+        let end = loop {
+            tokio::select! {
+                biased;
+                Some(message) = inbox.recv() => board.receive(message, &batch, &mut started),
+                end = &mut run => break end,
             }
+        };
+        drop(run);
+        while let Ok(message) = inbox.try_recv() {
+            board.receive(message, &batch, &mut started);
         }
-        let running: Vec<CheckId> = started
-            .into_iter()
-            .filter(|id| !results.contains_key(id))
-            .collect();
+        let running: Vec<CheckId> = started.into_iter().filter(|id| !board.has(id)).collect();
         let waiting: Vec<CheckId> = batch
             .iter()
-            .filter(|id| !results.contains_key(*id) && !running.contains(id))
+            .filter(|id| !board.has(id) && !running.contains(id))
             .cloned()
             .collect();
-        match run.end {
+        match end {
             End::Exited(0) if running.is_empty() && waiting.is_empty() => {}
             End::Cancelled => {
                 for id in running.iter().chain(&waiting) {
-                    results.insert(id.clone(), error(id, Text::new("error.cancelled")));
+                    board.fail(id, Text::new("error.cancelled"));
                 }
             }
             End::SpawnFailed(why) => {
                 for id in running.iter().chain(&waiting) {
-                    results.insert(
-                        id.clone(),
-                        error(id, Text::new("error.worker_failed").arg("error", &why)),
-                    );
+                    board.fail(id, Text::new("error.worker_failed").arg("error", &why));
                 }
             }
             End::Hung => {
                 for id in &running {
-                    results.insert(
-                        id.clone(),
-                        error(
-                            id,
-                            Text::new("error.timeout").arg("seconds", timeout.as_secs_f64()),
-                        ),
+                    board.fail(
+                        id,
+                        Text::new("error.timeout").arg("seconds", timeout.as_secs_f64()),
                     );
                 }
                 if !waiting.is_empty() {
@@ -195,17 +244,15 @@ pub async fn supervise(
                 }
             }
             End::Exited(code) => {
-                let crashed = |id: &CheckId| {
-                    error(id, Text::new("error.crashed").arg("code", code_text(code)))
-                };
+                let crashed = Text::new("error.crashed").arg("code", code_text(code));
                 if running.is_empty() {
                     // Died outside any check (start-up, shutdown): give
                     // up on what is left rather than loop.
                     for id in &waiting {
-                        results.insert(id.clone(), crashed(id));
+                        board.fail(id, crashed.clone());
                     }
                 } else if running.len() == 1 {
-                    results.insert(running[0].clone(), crashed(&running[0]));
+                    board.fail(&running[0], crashed);
                     if !waiting.is_empty() {
                         queue.push_back(waiting);
                     }
@@ -222,13 +269,13 @@ pub async fn supervise(
         }
     }
 
+    for check in checks {
+        // Does nothing for a check that has its result.
+        board.fail(&check.id(), Text::new("error.cancelled"));
+    }
     checks
         .iter()
-        .map(|c| {
-            results
-                .remove(&c.id())
-                .unwrap_or_else(|| error(&c.id(), Text::new("error.cancelled")))
-        })
+        .filter_map(|c| board.results.remove(&c.id()))
         .collect()
 }
 
@@ -243,6 +290,7 @@ mod process {
     use pcdiag_core::{CancelToken, CheckId};
     use tokio::io::{AsyncBufReadExt, BufReader};
     use tokio::process::Command;
+    use tokio::sync::mpsc::UnboundedSender;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -251,7 +299,7 @@ mod process {
     };
     use windows::core::PCWSTR;
 
-    use super::{End, Launcher, Message, WATCHDOG_SLACK, WorkerRun};
+    use super::{End, Launcher, Message, WATCHDOG_SLACK};
     use crate::WorkerArgs;
 
     /// After the last result the worker shuts down in about a second
@@ -325,14 +373,16 @@ mod process {
 
     #[async_trait]
     impl Launcher for ProcessLauncher {
-        async fn run(&self, batch: &[CheckId], cancel: &CancelToken) -> WorkerRun {
+        async fn run(
+            &self,
+            batch: &[CheckId],
+            cancel: &CancelToken,
+            messages: UnboundedSender<Message>,
+        ) -> End {
             let exe = match std::env::current_exe() {
                 Ok(exe) => exe,
                 Err(err) => {
-                    return WorkerRun {
-                        messages: Vec::new(),
-                        end: End::SpawnFailed(err.to_string()),
-                    };
+                    return End::SpawnFailed(err.to_string());
                 }
             };
             let args = WorkerArgs {
@@ -350,47 +400,40 @@ mod process {
             let mut child = match command.spawn() {
                 Ok(child) => child,
                 Err(err) => {
-                    return WorkerRun {
-                        messages: Vec::new(),
-                        end: End::SpawnFailed(err.to_string()),
-                    };
+                    return End::SpawnFailed(err.to_string());
                 }
             };
             self.job.assign(&child);
             let Some(stdout) = child.stdout.take() else {
                 let _ = child.kill().await;
-                return WorkerRun {
-                    messages: Vec::new(),
-                    end: End::SpawnFailed("no stdout".into()),
-                };
+                return End::SpawnFailed("no stdout".into());
             };
             let mut lines = BufReader::new(stdout).lines();
             let silence = std::time::Duration::from_secs(self.timeout_seconds) + WATCHDOG_SLACK;
-            let mut messages = Vec::new();
             loop {
                 tokio::select! {
                     biased;
                     () = cancel.cancelled() => {
                         let _ = child.kill().await;
-                        return WorkerRun { messages, end: End::Cancelled };
+                        return End::Cancelled;
                     }
                     line = tokio::time::timeout(silence, lines.next_line()) => match line {
                         Ok(Ok(Some(line))) => {
                             // A line that is not a message (it cannot be
                             // one of ours) is skipped, not fatal.
                             if let Ok(message) = serde_json::from_str::<Message>(&line) {
-                                messages.push(message);
+                                let _ = messages.send(message);
                             }
                         }
                         Ok(Ok(None) | Err(_)) => break,
                         Err(_) => {
                             let _ = child.kill().await;
-                            return WorkerRun { messages, end: End::Hung };
+                            return End::Hung;
                         }
                     },
                 }
             }
-            let end = match tokio::time::timeout(EXIT_WAIT, child.wait()).await {
+            match tokio::time::timeout(EXIT_WAIT, child.wait()).await {
                 Ok(Ok(status)) => End::Exited(status.code().unwrap_or(-1)),
                 Ok(Err(_)) => End::Exited(-1),
                 Err(_) => {
@@ -398,8 +441,7 @@ mod process {
                     // Every result arrived; only the shutdown hung.
                     End::Exited(0)
                 }
-            };
-            WorkerRun { messages, end }
+            }
         }
     }
 }
@@ -452,6 +494,12 @@ mod tests {
         Message::Started(CheckId::new(id))
     }
 
+    /// Everything one worker says, and how it ends.
+    struct WorkerRun {
+        messages: Vec<Message>,
+        end: End,
+    }
+
     /// Plays a script: for each batch, the messages and the end. Records
     /// the batches it was given.
     type Play = Box<dyn Fn(&[&str]) -> WorkerRun + Send + Sync>;
@@ -476,13 +524,22 @@ mod tests {
 
     #[async_trait]
     impl Launcher for Script {
-        async fn run(&self, batch: &[CheckId], _: &CancelToken) -> WorkerRun {
+        async fn run(
+            &self,
+            batch: &[CheckId],
+            _: &CancelToken,
+            messages: UnboundedSender<Message>,
+        ) -> End {
             let ids: Vec<&str> = batch.iter().map(CheckId::as_str).collect();
             self.batches
                 .lock()
                 .unwrap()
                 .push(ids.iter().map(|s| (*s).to_owned()).collect());
-            (self.play)(&ids)
+            let run = (self.play)(&ids);
+            for message in run.messages {
+                messages.send(message).unwrap();
+            }
+            run.end
         }
     }
 
@@ -521,14 +578,69 @@ mod tests {
             .collect()
     }
 
+    /// Runs the script; also checks that the progress reported exactly
+    /// the results that came back, each once.
     async fn run(ids: &[&'static str], launcher: &Script) -> Vec<CheckResult> {
-        supervise(
+        let finished = Mutex::new(Vec::new());
+        let results = supervise(
             &checks(ids),
             launcher,
             &CancelToken::new(),
             Duration::from_secs(10),
+            &|message| {
+                if let Message::Finished(result) = message {
+                    finished.lock().unwrap().push(result.clone());
+                }
+            },
         )
-        .await
+        .await;
+        let mut finished = finished.into_inner().unwrap();
+        finished.sort_by_key(|r| ids.iter().position(|id| *id == r.id().as_str()));
+        assert_eq!(finished, results);
+        results
+    }
+
+    /// The window shows progress, so a result must arrive while the
+    /// worker still runs, not when it ends.
+    #[tokio::test]
+    async fn progress_is_reported_while_the_worker_runs() {
+        struct Waiting(tokio::sync::Notify);
+
+        #[async_trait]
+        impl Launcher for Waiting {
+            async fn run(
+                &self,
+                _: &[CheckId],
+                _: &CancelToken,
+                messages: UnboundedSender<Message>,
+            ) -> End {
+                messages.send(started("a.one")).unwrap();
+                messages.send(ok("a.one")).unwrap();
+                self.0.notified().await;
+                End::Exited(0)
+            }
+        }
+
+        let launcher = Waiting(tokio::sync::Notify::new());
+        let scan = async {
+            supervise(
+                &checks(&["a.one"]),
+                &launcher,
+                &CancelToken::new(),
+                Duration::from_secs(10),
+                // The worker ends only after its result was reported.
+                &|message| {
+                    if matches!(message, Message::Finished(_)) {
+                        launcher.0.notify_one();
+                    }
+                },
+            )
+            .await
+        };
+        let results = tokio::time::timeout(Duration::from_secs(5), scan)
+            .await
+            .expect("the result came only after the end of the worker");
+        assert_eq!(keys(&results), [("a.one", "ok")]);
     }
 
     #[tokio::test]
@@ -635,6 +747,7 @@ mod tests {
             &script,
             &cancel,
             Duration::from_secs(10),
+            &|_| {},
         )
         .await;
         assert_eq!(

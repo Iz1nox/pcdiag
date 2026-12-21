@@ -14,6 +14,4 @@ mod supervisor;
 pub use serve::{SHUTDOWN_GRACE, WorkerArgs, serve};
 #[cfg(windows)]
 pub use supervisor::ProcessLauncher;
-pub use supervisor::{
-    End, InProcess, Launcher, Message, WATCHDOG_SLACK, WorkerRun, code_text, supervise,
-};
+pub use supervisor::{End, InProcess, Launcher, Message, WATCHDOG_SLACK, code_text, supervise};
