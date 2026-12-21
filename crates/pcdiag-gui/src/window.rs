@@ -7,7 +7,7 @@ use slint::{ComponentHandle, PhysicalPosition, PhysicalSize, PlatformError};
 use crate::computer::{self, Computer};
 use crate::elevate::{self, Outcome};
 use crate::start;
-use crate::{AppWindow, Computer as ComputerPanel, Rights, ScanMode, Start, Tr};
+use crate::{AppWindow, Computer as ComputerPanel, Prefs, Rights, ScanMode, Start, Tr};
 
 /// The size of the mockups, and the smallest supported one, in logical
 /// pixels.
@@ -32,6 +32,7 @@ pub fn run() -> Result<(), PlatformError> {
     let registry =
         crate::registry().ok_or_else(|| PlatformError::Other("duplicate check id".into()))?;
     start::connect(&app, registry, crate::scan::run);
+    follow_windows_motion(&app);
     read_computer(&app);
     connect_elevation(&app);
     app.run()
@@ -41,6 +42,41 @@ pub fn run() -> Result<(), PlatformError> {
 pub fn connect(app: &AppWindow) {
     app.global::<Tr>()
         .on_t(|key| Catalog::polish().render(&Text::new(key.as_str())).into());
+}
+
+/// Turns the animations off when they are off in Windows (Settings ›
+/// Accessibility › Visual effects). Read at the start and before each
+/// scan, the only time when anything moves in a loop.
+pub fn follow_windows_motion(app: &AppWindow) {
+    app.global::<Prefs>()
+        .set_reduce_motion(!windows_animations());
+}
+
+#[cfg(windows)]
+fn windows_animations() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+    };
+    use windows::core::BOOL;
+
+    let mut enabled = BOOL::from(true);
+    // SAFETY: SPI_GETCLIENTAREAANIMATION writes one BOOL to the given
+    // address.
+    let read = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&raw mut enabled).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    // Unknown: what Windows does by default.
+    read.is_err() || enabled.as_bool()
+}
+
+#[cfg(not(windows))]
+fn windows_animations() -> bool {
+    true
 }
 
 /// Fills the panel "Ten komputer" from a thread of its own.

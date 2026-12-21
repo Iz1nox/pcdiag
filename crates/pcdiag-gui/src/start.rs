@@ -66,6 +66,9 @@ pub fn connect(app: &AppWindow, registry: Registry, run: RunScan) -> Rc<StartScr
     start.on_suggest_mode(move |mode| this.choose(mode, false));
     let this = screen.clone();
     start.on_start_scan(move || {
+        if let Some(app) = this.app.upgrade() {
+            crate::window::follow_windows_motion(&app);
+        }
         let Some((checks, cancel)) = this.begin() else {
             return;
         };
