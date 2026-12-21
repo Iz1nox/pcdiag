@@ -17,7 +17,9 @@ export component ListRow {
     accessible-description: meta;
     accessible-item-selected: selected;
     accessible-item-selectable: true;
+    // Fixed: a taller row would leave the dot above the title line.
     min-height: 72px;
+    max-height: 72px;
     preferred-width: 350px;
 
     // Shifts 2 px to the right on hover; the layout box stays.
