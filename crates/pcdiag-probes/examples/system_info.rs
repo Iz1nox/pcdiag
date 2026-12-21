@@ -12,6 +12,7 @@ async fn main() {
     println!("domain_dns_name    = {:?}", s.domain_dns_name().await);
     println!("computer_object_dn = {:?}", s.computer_object_dn().await);
     println!("user_sid           = {:?}", s.user_sid().await);
+    println!("account_name       = {:?}", s.account_name().await);
 }
 
 #[cfg(not(windows))]

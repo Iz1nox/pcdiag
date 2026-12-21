@@ -36,4 +36,8 @@ pub trait SystemProbe: Send + Sync {
     /// SID of the account this process runs as (`S-1-5-21-...`), from
     /// its token. Group Policy keeps the user's state under this name.
     async fn user_sid(&self) -> ProbeResult<String>;
+
+    /// Name of the same account, `DOMAIN\user`; for a local account the
+    /// domain part is the computer name.
+    async fn account_name(&self) -> ProbeResult<String>;
 }

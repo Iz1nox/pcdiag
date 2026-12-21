@@ -84,3 +84,15 @@ async fn membership_agrees_with_wmi() {
         assert_eq!(dn, Ok(None));
     }
 }
+
+#[tokio::test]
+async fn account_name_agrees_with_whoami() {
+    let output = std::process::Command::new("whoami").output().unwrap();
+    // whoami writes lower case; the messages avoid printing the names.
+    let whoami = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let name = WindowsSystem.account_name().await.unwrap();
+    assert!(name.contains('\\'), "no domain part");
+    if whoami.is_ascii() {
+        assert!(name.eq_ignore_ascii_case(&whoami), "names differ");
+    }
+}

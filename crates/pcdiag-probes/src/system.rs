@@ -20,7 +20,7 @@ use windows::Win32::Networking::ActiveDirectory::{
     DsRolePrimaryDomainInfoBasic,
 };
 use windows::Win32::Security::Authentication::Identity::{
-    GetComputerObjectNameW, NameFullyQualifiedDN,
+    GetComputerObjectNameW, GetUserNameExW, NameFullyQualifiedDN, NameSamCompatible,
 };
 use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::Security::{
@@ -73,6 +73,10 @@ impl SystemProbe for WindowsSystem {
 
     async fn user_sid(&self) -> ProbeResult<String> {
         blocking(LOCAL_TIMEOUT, user_sid).await
+    }
+
+    async fn account_name(&self) -> ProbeResult<String> {
+        blocking(LOCAL_TIMEOUT, account_name).await
     }
 }
 
@@ -181,6 +185,28 @@ fn user_sid() -> ProbeResult<String> {
         let _ = LocalFree(Some(HLOCAL(text.0.cast())));
     }
     Ok(sid_text)
+}
+
+/// The name comes from the logon session kept by the LSA, so it does not
+/// need a domain controller.
+fn account_name() -> ProbeResult<String> {
+    // DOMAIN (15) + backslash + user (at most 256).
+    let mut buffer = [0u16; 512];
+    let mut len = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    // SAFETY: buffer and its length match.
+    let ok = unsafe {
+        GetUserNameExW(
+            NameSamCompatible,
+            Some(PWSTR(buffer.as_mut_ptr())),
+            &mut len,
+        )
+    };
+    if !ok {
+        // SAFETY: reads this thread's last error.
+        return Err(win32_error(unsafe { GetLastError() }, "GetUserNameExW"));
+    }
+    let end = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
+    Ok(String::from_utf16_lossy(&buffer[..end]))
 }
 
 fn join_status() -> ProbeResult<JoinStatus> {

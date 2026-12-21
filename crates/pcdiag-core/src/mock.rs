@@ -13,7 +13,8 @@
 //!               "computer_object_dn": {"error": {"kind": "timeout"}},
 //!               "join": {"status": "workgroup", "name": "WORKGROUP"},
 //!               "domain_dns_name": null,
-//!               "user_sid": "S-1-5-21-1000-1000-1000-1101" },
+//!               "user_sid": "S-1-5-21-1000-1000-1000-1101",
+//!               "account_name": "FIRMA\\a.nowak" },
 //!   "wmi": [ { "namespace": "root\\cimv2",
 //!              "query": "SELECT * FROM Win32_LogicalDisk",
 //!              "rows": [ {"DeviceID": "C:", "Size": "128034676736"} ] } ],
@@ -95,6 +96,7 @@ struct SystemFixture {
     #[serde(default, deserialize_with = "present")]
     computer_object_dn: Option<Answer<Option<String>>>,
     user_sid: Option<Answer<String>>,
+    account_name: Option<Answer<String>>,
 }
 
 /// Keeps a field set to `null` (`Some(Value(None))`) apart from a missing
@@ -467,6 +469,11 @@ impl SystemProbe for MockMachine {
     async fn user_sid(&self) -> ProbeResult<String> {
         self.record("system.user_sid".into());
         fixture_answer(self.fixture.system.user_sid.as_ref(), "user_sid")
+    }
+
+    async fn account_name(&self) -> ProbeResult<String> {
+        self.record("system.account_name".into());
+        fixture_answer(self.fixture.system.account_name.as_ref(), "account_name")
     }
 }
 
