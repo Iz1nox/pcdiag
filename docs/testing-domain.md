@@ -332,11 +332,16 @@ Co pokazał lab (21 grudnia 2026):
 - Przy niedostępnym `fs01` mapowanie dysku z Preferencji zgłasza problem tylko w dzienniku Aplikacja (4098 i 4117). Operational 5016 i `Status` rozszerzenia mówią przy tym 0. Istniejąca sesja SMB trzyma Z: przy życiu po usunięciu aliasu DNS: scenariusz wymaga usunięcia Z: i ponownego logowania.
 - W `gpo.duration` jako admin pojawiają się uruchomienia i logowania z czasu instalacji maszyny (konta `WIN-...$`, `defaultuser0`). Zegar maszyny był wtedy przestawiony, więc te stare zdarzenia mają późniejszą datę niż pierwsze uruchomienia w domenie. To historia labu, nie błąd checku.
 
+Z drugiego przebiegu (21 grudnia 2026, wieczorem; w „Ksiegowosc - komputery” `SyncForegroundPolicy` 1 i odświeżanie co minutę, `GroupPolicyRefreshTime` 1 i `...Offset` 0, w „Ksiegowosc - dyski” to samo dla użytkownika, nowe GPO z jednym ustawieniem użytkownika podpięte pod OU komputerów):
+
+- Logowanie i uruchomienie synchroniczne: 4000/4001 z `ReasonForSyncProcessing` 5 i 5340 z `PolicyApplicationMode` 1. `gpo.duration` pokazał oba jako „synchronicznie”, uruchomienie już pod nazwą `FIRMA\PC-KSIEGOWA-07$`.
+- Odświeżanie okresowe zapisuje 4004/8004 (komputer) i 4005/8005 (użytkownik), tak samo jak `gpupdate`, z `PolicyApplicationMode` 0. Zdarzeń 4006/4007 i 8006/8007 Windows nie zapisał. `gpo.duration` słusznie ich nie liczy.
+- GPO z ustawieniami tylko dla drugiej strony nie ma w `GPO-List` tej strony, jest tylko jego link w `GPLink-List`. `gpresult /scope computer` też go nie pokazuje, ani jako zastosowanego, ani jako odfiltrowanego, więc `gpo.applied` zgadza się z nim.
+- Proces roboczy (`pcdiag-cli worker`) działa w labie: oba przebiegi dały wszystkie wyniki.
+
 Rzeczy wciąż do sprawdzenia w labie:
 
-- synchroniczne logowanie (`PolicyApplicationMode` 1) i próg 30 s w `gpo.duration`;
-- 8006/8007 (okresowe przetwarzanie): znane z manifestu, jeszcze niewidziane;
-- GPO z ustawieniami tylko dla drugiej strony (komputer albo użytkownik) w `gpo.applied`;
+- próg 30 s w `gpo.duration` na prawdziwym długim logowaniu synchronicznym (sprawdzony tylko testem jednostkowym);
 - `gpo.last_apply` „nie są odświeżane”: komputer uśpiony na noc może dać fałszywe ostrzeżenie (odświeżanie w tle nie działa w czasie snu).
 
 Odebranie odczytu folderu GPO w SYSVOL (scenariusz „brak dostępu do `gpt.ini`”; uprawnienia GPO w AD zostają bez zmian):

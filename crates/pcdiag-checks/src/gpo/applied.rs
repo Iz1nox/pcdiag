@@ -13,9 +13,12 @@
 //! had the version of its own side in both words ("komputery"
 //! 0x00010001, gpt.ini 1; "dyski" 0x00020002, gpt.ini 0x00020000), the
 //! denied one 0xFFFF0001 and Local Group Policy 0. Either word of the
-//! own side is then right; a GPO with settings only for the other side
-//! is not in the lab yet. Checked against gpresult in the lab: two
-//! applied and two filtered for the computer, one applied for a.nowak.
+//! own side is then right. A GPO with settings only for the other side
+//! is not in the list at all, only its link is (lab 2026-12-21: a GPO
+//! with one user setting linked to the computers' OU); gpresult does not
+//! show it either, so neither does this check. Checked against gpresult
+//! in the lab: two applied and two filtered for the computer, one
+//! applied for a.nowak.
 //! Disabled links come from `GPLink-List` (`Enabled` 0); the GPO itself
 //! is then not in the list, so only its path is known.
 
