@@ -1,0 +1,126 @@
+// Design tokens from PLAN.md sections 8.1-8.3. Components take every
+// colour, size and duration from here: no values "by hand" elsewhere.
+
+// What a status pill, dot or tile shows. The model's statuses
+// (`pcdiag_core::Status`) plus the two states before a result exists.
+export enum UiStatus {
+    // Not checked yet ("Gotowe do sprawdzenia").
+    idle,
+    // The check is running.
+    running,
+    ok,
+    warning,
+    fail,
+    // Not checked on purpose (no admin rights, not in a domain, offline).
+    skipped,
+    // The check itself failed: the diagnosis is incomplete.
+    error,
+}
+
+// Foreground / background / text colours of one status.
+export struct StatusColors {
+    dot: color,
+    background: color,
+    text: color,
+}
+
+// What the Rust side sets: the program's settings and the Windows
+// "animation effects" switch (PLAN.md sections 7 and 8.3).
+export global Prefs {
+    in-out property <color> accent: #5B8CFF;
+    in-out property <bool> reduce-motion: false;
+}
+
+export global Theme {
+    // 8.1 Colours (dark theme).
+    out property <color> bg: #0B0D10;
+    out property <color> surface: #13161B;
+    out property <color> surface-2: #161A20;
+    out property <color> raised: #1F242C;
+    out property <color> inset: #0F1216;
+    // White 6%.
+    out property <color> border: #FFFFFF0F;
+    // White 10% at rest, 16% on hover.
+    out property <color> border-strong: #FFFFFF1A;
+    out property <color> border-hover: #FFFFFF29;
+    out property <color> text: #F2F4F7;
+    out property <color> text-2: #DDE3EA;
+    out property <color> muted: #AEB6C1;
+    out property <color> subtle: #9AA3AE;
+    // The settings screen picks one of `accents` (through `Prefs`).
+    out property <color> accent: Prefs.accent;
+    out property <[color]> accents: [#5B8CFF, #3DD9B0, #B18CFF, #FF9A62];
+    out property <color> on-accent: #0B0D10;
+    out property <color> ok: #4ADE80;
+    out property <color> ok-bg: #17321F;
+    out property <color> ok-text: #86EFAC;
+    out property <color> warn: #FBBF24;
+    out property <color> warn-bg: #3A3016;
+    out property <color> warn-text: #FCD34D;
+    out property <color> fail: #F87171;
+    out property <color> fail-bg: #3A1D1F;
+    out property <color> fail-text: #FCA5A5;
+    out property <color> idle: #4B5563;
+
+    // Status colours. Skipped is grey like idle; an error of the check
+    // itself is a warning colour: the diagnosis is incomplete, the
+    // computer is not known to be broken.
+    public pure function status-colors(status: UiStatus) -> StatusColors {
+        if status == UiStatus.ok {
+            return { dot: ok, background: ok-bg, text: ok-text };
+        }
+        if status == UiStatus.warning || status == UiStatus.error {
+            return { dot: warn, background: warn-bg, text: warn-text };
+        }
+        if status == UiStatus.fail {
+            return { dot: fail, background: fail-bg, text: fail-text };
+        }
+        if status == UiStatus.running {
+            return { dot: accent, background: raised, text: text-2 };
+        }
+        { dot: idle, background: raised, text: muted }
+    }
+
+    // 8.2 Typography.
+    out property <string> font: "Segoe UI Variable";
+    out property <string> font-mono: "Cascadia Mono";
+    out property <length> size-start-title: 34px;
+    out property <length> size-results-title: 28px;
+    out property <length> size-panel-title: 20px;
+    out property <length> size-section: 18px;
+    out property <length> size-body: 14px;
+    out property <length> size-description: 13px;
+    out property <length> size-meta: 12px;
+    // Section labels: 12 px, upper case, letter spacing 0.05em.
+    out property <length> size-label: 12px;
+    out property <length> label-spacing: 0.6px;
+    out property <int> weight-semibold: 600;
+    out property <int> weight-bold: 700;
+
+    // 8.2 Spacing (2 px grid) and corner radii.
+    out property <length> space-8: 8px;
+    out property <length> space-12: 12px;
+    out property <length> space-14: 14px;
+    out property <length> space-18: 18px;
+    out property <length> space-24: 24px;
+    out property <length> space-32: 32px;
+    out property <length> radius-main-card: 20px;
+    out property <length> radius-panel: 14px;
+    out property <length> radius-row: 12px;
+    out property <length> radius-small: 10px;
+    out property <length> radius-tiny: 8px;
+    // Minimum height of main buttons and menu items.
+    out property <length> target-height: 44px;
+    out property <length> sidebar-width: 232px;
+
+    // 8.3 Motion. `reduce-motion` comes from the Windows setting or the
+    // program's own; with it every duration is zero and loops stop.
+    out property <bool> reduce-motion: Prefs.reduce-motion;
+    out property <easing> ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    out property <duration> press: reduce-motion ? 0ms : 180ms;
+    out property <duration> hover: reduce-motion ? 0ms : 280ms;
+    out property <duration> toggle: reduce-motion ? 0ms : 350ms;
+    out property <duration> status-change: reduce-motion ? 0ms : 400ms;
+    out property <duration> panel-change: reduce-motion ? 0ms : 400ms;
+    out property <duration> enter: reduce-motion ? 0ms : 650ms;
+}

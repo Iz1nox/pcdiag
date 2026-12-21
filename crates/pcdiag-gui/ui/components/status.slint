@@ -1,0 +1,62 @@
+// Status marks: a dot, and a pill with a dot and a word. A status is
+// never shown by colour alone (PLAN.md section 8.1): every dot sits next
+// to a word.
+
+import { Theme, UiStatus } from "../theme.slint";
+
+export component StatusDot inherits Rectangle {
+    in property <UiStatus> status: UiStatus.idle;
+    // Diameter of the dot itself.
+    in property <length> size: 8px;
+    // A soft ring of the status background around the dot, as in the
+    // list of findings.
+    in property <bool> halo: false;
+
+    width: halo ? size * 2 : size;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: halo ? Theme.status-colors(status).background : transparent;
+    animate background { duration: Theme.status-change; easing: Theme.ease; }
+
+    Rectangle {
+        width: root.size;
+        height: root.size;
+        border-radius: root.size / 2;
+        background: Theme.status-colors(root.status).dot;
+        animate background { duration: Theme.status-change; easing: Theme.ease; }
+    }
+}
+
+// "1 problem", "2 ostrzeżenia", "9 OK"; without the dot it is the badge
+// in front of a panel title ("Problem").
+export component StatusPill inherits Rectangle {
+    in property <UiStatus> status: UiStatus.idle;
+    in property <string> text;
+    in property <bool> show-dot: true;
+
+    accessible-role: AccessibleRole.text;
+    accessible-label: text;
+    height: 28px;
+    border-radius: self.height / 2;
+    background: Theme.status-colors(status).background;
+
+    HorizontalLayout {
+        padding-left: root.show-dot ? 10px : 12px;
+        padding-right: 12px;
+        spacing: 7px;
+        alignment: center;
+
+        if root.show-dot: StatusDot {
+            y: (parent.height - self.height) / 2;
+            status: root.status;
+            size: 7px;
+        }
+        Text {
+            text: root.text;
+            color: Theme.status-colors(root.status).text;
+            font-size: Theme.size-description;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}

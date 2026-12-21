@@ -1,0 +1,174 @@
+// Development page: every token and base component on one screen, for
+// the screenshots compared with the mockups (`pcdiag.exe --screenshot`).
+// The sample texts come from the mockups; this page is not part of the
+// program's interface, so they are not translation keys.
+
+import { Theme, UiStatus } from "theme.slint";
+import { Button, ButtonKind } from "components/button.slint";
+import { StatusPill } from "components/status.slint";
+import { Card, MainCard, SectionLabel, TechBlock } from "components/card.slint";
+import { Tile } from "components/tile.slint";
+import { ListRow } from "components/list-row.slint";
+
+component Swatch {
+    in property <color> color;
+    in property <string> name;
+    VerticalLayout {
+        spacing: 4px;
+        Rectangle {
+            height: 30px;
+            border-radius: Theme.radius-tiny;
+            background: root.color;
+            border-width: 1px;
+            border-color: Theme.border;
+        }
+        Text { text: root.name; color: Theme.subtle; font-size: 11px; }
+    }
+}
+
+export component Gallery inherits Window {
+    width: 1280px;
+    height: 800px;
+    background: Theme.bg;
+    default-font-family: Theme.font;
+    default-font-size: Theme.size-body;
+
+    HorizontalLayout {
+        padding: Theme.space-32;
+        spacing: Theme.space-32;
+
+        // Left column: tokens and type scale.
+        VerticalLayout {
+            width: 420px;
+            spacing: Theme.space-18;
+            alignment: start;
+
+            SectionLabel { text: "KOLORY"; }
+            GridLayout {
+                spacing: 8px;
+                Row {
+                    Swatch { color: Theme.bg; name: "bg"; }
+                    Swatch { color: Theme.surface; name: "surface"; }
+                    Swatch { color: Theme.surface-2; name: "surface-2"; }
+                    Swatch { color: Theme.raised; name: "raised"; }
+                    Swatch { color: Theme.inset; name: "inset"; }
+                }
+                Row {
+                    Swatch { color: Theme.text; name: "text"; }
+                    Swatch { color: Theme.text-2; name: "text-2"; }
+                    Swatch { color: Theme.muted; name: "muted"; }
+                    Swatch { color: Theme.subtle; name: "subtle"; }
+                    Swatch { color: Theme.idle; name: "idle"; }
+                }
+                Row {
+                    Swatch { color: Theme.accents[0]; name: "akcent 1"; }
+                    Swatch { color: Theme.accents[1]; name: "akcent 2"; }
+                    Swatch { color: Theme.accents[2]; name: "akcent 3"; }
+                    Swatch { color: Theme.accents[3]; name: "akcent 4"; }
+                    Swatch { color: Theme.ok; name: "ok"; }
+                }
+            }
+
+            SectionLabel { text: "TYPOGRAFIA"; }
+            Text { text: "Diagnostyka dla service desku"; color: Theme.text; font-size: Theme.size-start-title; font-weight: Theme.weight-bold; }
+            Text { text: "Zasady grupy (GPO)"; color: Theme.text; font-size: Theme.size-results-title; font-weight: Theme.weight-bold; }
+            Text { text: "Dysk H: nie podłącza się"; color: Theme.text; font-size: Theme.size-panel-title; font-weight: Theme.weight-semibold; }
+            Text { text: "Obszary domenowe"; color: Theme.text; font-size: Theme.size-section; font-weight: Theme.weight-semibold; }
+            Text {
+                text: "Przy logowaniu zasada próbuje podłączyć dysk H:, ale serwer nie odpowiada. Użytkownik nie widzi swojego folderu domowego.";
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+            Text { text: "Domena, zasady grupy, Kerberos i profil."; color: Theme.muted; font-size: Theme.size-description; }
+            Text { text: "Ostatni raport: wczoraj, 14:32"; color: Theme.subtle; font-size: Theme.size-meta; }
+
+            SectionLabel { text: "STATUSY"; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                StatusPill { status: UiStatus.fail; text: "1 problem"; }
+                StatusPill { status: UiStatus.warning; text: "2 ostrzeżenia"; }
+                StatusPill { status: UiStatus.ok; text: "9 OK"; }
+                StatusPill { status: UiStatus.fail; text: "Problem"; show-dot: false; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                StatusPill { status: UiStatus.idle; text: "Nie sprawdzono"; }
+                StatusPill { status: UiStatus.running; text: "Trwa"; }
+                StatusPill { status: UiStatus.skipped; text: "Pominięty"; }
+                StatusPill { status: UiStatus.error; text: "Błąd testu"; }
+            }
+        }
+
+        // Right column: components.
+        VerticalLayout {
+            spacing: Theme.space-18;
+            alignment: start;
+
+            MainCard {
+                height: 150px;
+                VerticalLayout {
+                    padding: Theme.space-32;
+                    spacing: Theme.space-18;
+                    alignment: center;
+                    Text { text: "Karta główna"; color: Theme.text; font-size: Theme.size-panel-title; font-weight: Theme.weight-semibold; }
+                    HorizontalLayout {
+                        spacing: Theme.space-12;
+                        alignment: start;
+                        Button { text: "Rozpocznij skan"; }
+                        Button { text: "Kopiuj do zgłoszenia"; kind: ButtonKind.secondary; }
+                        Button { text: "Uruchom jako administrator"; kind: ButtonKind.secondary; compact: true; }
+                        Button { text: "Wyłączony"; enabled: false; }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-12;
+                alignment: start;
+                Button { text: "Wymuś odświeżenie GPO"; kind: ButtonKind.action; }
+                Button { text: "Wyczyść bilety Kerberos"; kind: ButtonKind.action; }
+                Button { text: "Zarejestruj w DNS"; kind: ButtonKind.action; }
+            }
+
+            GridLayout {
+                spacing: Theme.space-12;
+                Row {
+                    Tile { title: "Domena i DC"; status-text: "Gotowe do sprawdzenia"; }
+                    Tile { title: "Zasady grupy (GPO)"; status: UiStatus.running; status-text: "Sprawdzanie…"; }
+                }
+                Row {
+                    Tile { title: "Kerberos i czas"; status: UiStatus.ok; status-text: "Bez problemów"; }
+                    Tile { title: "DNS i SYSVOL"; status: UiStatus.fail; status-text: "1 problem"; }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-18;
+                VerticalLayout {
+                    width: 350px;
+                    spacing: 10px;
+                    ListRow { title: "Dysk H: nie podłącza się"; meta: "Mapowanie dysków · 3× dziś, ostatnio 20:59"; selected: true; }
+                    ListRow { title: "Zasada z drukarkami pominięta"; meta: "Drukarki – Księgowość · filtr zabezpieczeń"; status: UiStatus.warning; }
+                    ListRow { title: "Logowanie trwa 48 sekund"; meta: "Zasady użytkownika · zwykle 6–9 s"; status: UiStatus.warning; }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: Theme.space-18;
+                        spacing: Theme.space-12;
+                        SectionLabel { text: "BLOK TECHNICZNY"; }
+                        TechBlock {
+                            lines: [
+                                { label: "Zdarzenie", value: "4098 · Group Policy Drive Maps" },
+                                { label: "Kod", value: "0x80070035 · nie znaleziono ścieżki sieciowej" },
+                                { label: "GPO", value: "Dyski sieciowe – Księgowość" },
+                                { label: "Element", value: "H: → \\\\fs01\\home$\\%USERNAME%" },
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

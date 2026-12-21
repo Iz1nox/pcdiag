@@ -1,0 +1,70 @@
+// A finding in the list of the results screen.
+
+import { Theme, UiStatus } from "../theme.slint";
+import { StatusDot } from "status.slint";
+
+export component ListRow {
+    in property <string> title;
+    in property <string> meta;
+    in property <UiStatus> status: UiStatus.fail;
+    in property <bool> selected: false;
+    callback clicked;
+
+    private property <bool> hovered: touch.has-hover;
+
+    accessible-role: list-item;
+    accessible-label: title;
+    accessible-description: meta;
+    accessible-item-selected: selected;
+    accessible-item-selectable: true;
+    min-height: 72px;
+    preferred-width: 350px;
+
+    // Shifts 2 px to the right on hover; the layout box stays.
+    body := Rectangle {
+        x: root.hovered && !root.selected ? 2px : 0px;
+        width: root.width;
+        height: root.height;
+        border-radius: Theme.radius-row;
+        background: root.selected ? Theme.surface-2.mix(Theme.accent, 0.94) : Theme.surface;
+        border-width: 1px;
+        border-color: root.selected ? Theme.accent.with-alpha(0.45) : root.hovered ? Theme.border-hover : Theme.border;
+        animate x, background, border-color { duration: Theme.hover; easing: Theme.ease; }
+
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: Theme.space-18;
+            spacing: 6px;
+            VerticalLayout {
+                padding-top: 15px;
+                alignment: start;
+                StatusDot {
+                    status: root.status;
+                    size: 9px;
+                    halo: true;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: root.title;
+                    color: Theme.text;
+                    font-size: 15px;
+                    font-weight: Theme.weight-semibold;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.meta;
+                    color: Theme.subtle;
+                    font-size: Theme.size-description;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}

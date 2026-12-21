@@ -8,6 +8,8 @@
 
 use std::process::ExitCode;
 
+slint::include_modules!();
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // `pcdiag.exe worker ...`: the scan's own worker process (PLAN.md

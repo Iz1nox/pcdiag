@@ -1,0 +1,76 @@
+// Containers: the main card of the start screen and the panels.
+
+import { Theme } from "../theme.slint";
+
+// Panels and the detail card: surface, radius 14.
+export component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: Theme.radius-panel;
+    border-width: 1px;
+    border-color: Theme.border;
+}
+
+// Main card of the start screen: radius 20 and one soft accent glow in a
+// corner, the only gradient of the design (PLAN.md section 8.2).
+export component MainCard inherits Rectangle {
+    background: Theme.surface-2;
+    border-radius: Theme.radius-main-card;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+
+    // The glow: a large radial gradient centred off the top right corner.
+    Rectangle {
+        x: parent.width - self.width * 0.62;
+        y: -self.height * 0.45;
+        width: 640px;
+        height: 640px;
+        background: @radial-gradient(circle, Theme.accent.with-alpha(0.13) 0%, Theme.accent.with-alpha(0.04) 45%, transparent 70%);
+    }
+
+    @children
+}
+
+// Monospace block of facts: event, code, GPO, element.
+export struct TechLine {
+    label: string,
+    value: string,
+}
+
+export component TechBlock inherits Rectangle {
+    in property <[TechLine]> lines;
+    background: Theme.inset;
+    border-radius: Theme.radius-row;
+
+    VerticalLayout {
+        padding: Theme.space-18;
+        spacing: 10px;
+        for line in root.lines: HorizontalLayout {
+            spacing: Theme.space-12;
+            Text {
+                text: line.label;
+                width: 116px;
+                color: Theme.subtle;
+                font-family: Theme.font-mono;
+                font-size: Theme.size-description;
+            }
+            Text {
+                text: line.value;
+                color: Theme.text-2;
+                font-family: Theme.font-mono;
+                font-size: Theme.size-description;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}
+
+// Upper-case section label ("CO SIĘ STAŁO"). Slint has no text-transform,
+// so the caller's text is upper-cased here.
+export component SectionLabel inherits Text {
+    color: Theme.subtle;
+    font-size: Theme.size-label;
+    font-weight: Theme.weight-semibold;
+    letter-spacing: Theme.label-spacing;
+}

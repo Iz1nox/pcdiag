@@ -1,0 +1,123 @@
+// Buttons (PLAN.md sections 7 and 8.2-8.3): main and secondary actions
+// and the quick-action chips of the start screen.
+
+import { Theme } from "../theme.slint";
+
+export enum ButtonKind {
+    // Accent fill and a soft glow under it: one per screen.
+    primary,
+    // Outline only.
+    secondary,
+    // Quick action: a surface chip with an accent icon.
+    action,
+}
+
+export component Button {
+    in property <string> text;
+    in property <ButtonKind> kind: ButtonKind.primary;
+    in property <image> icon;
+    in property <bool> enabled: true;
+    // Smaller secondary button, e.g. "Uruchom jako administrator" in the
+    // side card; main buttons keep the 44 px target.
+    in property <bool> compact: false;
+    callback clicked;
+
+    private property <bool> hovered: touch.has-hover && enabled;
+    private property <bool> pressed: touch.pressed && enabled;
+
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { activate(); }
+    forward-focus: focus;
+
+    min-width: row.min-width;
+    preferred-width: row.preferred-width;
+    min-height: compact ? 36px : Theme.target-height;
+    max-height: self.min-height;
+
+    function activate() {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    // Moves up by 1 px on hover; the layout box stays where it is.
+    body := Rectangle {
+        y: root.hovered && !root.pressed ? -1px : 0px;
+        width: root.width;
+        height: root.height;
+        border-radius: Theme.radius-row;
+        background: root.kind == ButtonKind.primary
+            ? (root.hovered ? root.lighter(Theme.accent) : Theme.accent)
+            : root.kind == ButtonKind.action
+                ? (root.hovered ? Theme.raised : Theme.surface)
+                : (root.hovered ? #FFFFFF0A : transparent);
+        border-width: root.kind == ButtonKind.primary ? 0px : 1px;
+        border-color: root.hovered ? Theme.border-hover : root.kind == ButtonKind.action ? Theme.border : Theme.border-strong;
+        drop-shadow-color: root.kind == ButtonKind.primary ? Theme.accent.with-alpha(root.hovered ? 0.5 : 0.38) : transparent;
+        drop-shadow-blur: 22px;
+        drop-shadow-offset-y: 6px;
+        opacity: root.enabled ? 1 : 0.45;
+
+        animate y, background, border-color, drop-shadow-color {
+            duration: Theme.press;
+            easing: Theme.ease;
+        }
+
+        row := HorizontalLayout {
+            padding-left: root.kind == ButtonKind.primary ? 26px : root.compact ? 12px : 18px;
+            padding-right: self.padding-left;
+            spacing: 10px;
+            alignment: center;
+
+            if root.icon.width > 0: Image {
+                source: root.icon;
+                width: 16px;
+                height: 16px;
+                colorize: root.kind == ButtonKind.primary ? Theme.on-accent : Theme.accent;
+                y: (parent.height - self.height) / 2;
+            }
+            Text {
+                text: root.text;
+                color: root.kind == ButtonKind.primary ? Theme.on-accent : Theme.text;
+                font-size: root.compact ? Theme.size-description + 1px : root.kind == ButtonKind.action ? Theme.size-body : 15px;
+                font-weight: root.kind == ButtonKind.primary ? Theme.weight-semibold : 500;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // Keyboard focus ring, only after Tab (a click does not focus).
+    if focus.has-focus: Rectangle {
+        y: body.y - 3px;
+        x: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: Theme.radius-row + 3px;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.activate(); }
+    }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.activate();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // Hover colour of the accent: a little closer to white.
+    pure function lighter(c: color) -> color {
+        c.mix(#FFFFFF, 0.88)
+    }
+}
