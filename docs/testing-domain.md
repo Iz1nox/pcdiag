@@ -67,6 +67,8 @@ Enter-PSSession -VMName DC01 -Credential FIRMA\Administrator
 Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator { hostname }
 ```
 
+Pisanie z klawiatury w oknie maszyny (`vmconnect`) też potrafi przekręcić polecenie: w labie zamiast `run --only gpo` doszło `run;0;1_`. Polecenia, które Anna ma uruchomić w swojej sesji, zapisz więc w skryptach `.cmd` wgranych przez PowerShell Direct (punkt 5, „Checki GPO (M4)”) i wpisuj tylko ich krótką nazwę.
+
 Konto podajesz tak:
 
 - przed utworzeniem domeny: `DC01\Administrator`;
@@ -218,19 +220,25 @@ Każdy scenariusz z punktu 5 zaczynaj od tego punktu kontrolnego. Przywracaj zaw
 
 ## 4. Program w labie
 
-Lab nie ma dostępu do gospodarza przez sieć. Plik kopiujesz przez Hyper-V (na gospodarzu, jako administrator), po każdym przywróceniu punktu kontrolnego i po każdej przebudowie (`-Force` nadpisuje):
+Lab nie ma dostępu do gospodarza przez sieć. Plik kopiujesz przez Hyper-V (na gospodarzu, jako administrator), po każdym przywróceniu punktu kontrolnego i po każdej przebudowie (`-Force` nadpisuje).
+
+PowerShell uruchomiony jako administrator startuje w `C:\Windows\system32`, a ścieżki względne liczą się od bieżącego folderu: najpierw przejdź do repozytorium (`cd <ścieżka do repozytorium>`), albo podawaj pełne ścieżki. Inaczej `Copy-VMFile` i `Copy-Item` kończą się błędem „nie można odnaleźć ścieżki”.
 
 ```powershell
 cargo build --release -p pcdiag-cli
-Copy-VMFile PC-KSIEGOWA-07 -SourcePath target\release\pcdiag-cli.exe -DestinationPath C:\pcdiag\pcdiag-cli.exe -CreateFullPath -FileSource Host -Force
+Get-Item target\release\pcdiag-cli.exe | Select-Object Length, LastWriteTime
+git log -1 --format=%cd
+Copy-VMFile PC-KSIEGOWA-07 -SourcePath (Resolve-Path target\release\pcdiag-cli.exe) -DestinationPath C:\pcdiag\pcdiag-cli.exe -CreateFullPath -FileSource Host -Force
 ```
+
+Porównaj datę pliku z datą ostatniego commitu: exe zbudowany przed commitem nie ma ostatniej poprawki, a w labie łatwo wtedy wziąć stary błąd za nowy. Po skopiowaniu porównaj też rozmiar pliku na kliencie.
 
 Jeśli `Copy-VMFile` kończy się błędem „Serwer RPC jest niedostępny” (`0x800706BA`), choć wcześniej działał, kopiuj przez PowerShell Direct. Ta droga nie zależy od usługi gościa (`vmicguestinterface`, uruchamianej na żądanie):
 
 ```powershell
 $s = New-PSSession -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin'
 Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\pcdiag | Out-Null }
-Copy-Item target\release\pcdiag-cli.exe -Destination C:\pcdiag\pcdiag-cli.exe -ToSession $s -Force
+Copy-Item (Resolve-Path target\release\pcdiag-cli.exe) -Destination C:\pcdiag\pcdiag-cli.exe -ToSession $s -Force
 Remove-PSSession $s
 ```
 
@@ -289,29 +297,77 @@ Fixture'y (odpowiedzi sond w formacie mocka, nie raport) zbiera tryb nagrywania 
 | przestawiony zegar | na kliencie wyłącz synchronizację gospodarza (`Get-VMIntegrationService PC-KSIEGOWA-07 | Where-Object Id -like '*2497F4DE-E9FA-4204-80E4-4B75C46419C0' | Disable-VMIntegrationService`, po polsku „Synchronizacja czasu”) i przestaw zegar o 3 i o 10 minut | `domain.time_skew` Warning (3 min) i Fail (10 min) |
 | zepsuty kanał zabezpieczeń | na DC zmień hasło konta komputera (losowe, nikt go nie zna), potem na kliencie `Restart-Service Netlogon -Force`; polecenia niżej | jako admin: `domain.secure_channel` Fail, kod 86; bez admina: OK z „hasła komputera nie sprawdzono” |
 | zablokowany port | na DC reguła zapory blokująca TCP 389: `New-NetFirewallRule -DisplayName 'pcdiag-lab blokada LDAP 389' -Direction Inbound -Protocol TCP -LocalPort 389 -Action Block` (UDP 389 zostaje, lokalizator działa) | `domain.ports` i `domain.ldap_bind` Fail dla 389, reszta OK (sprawdzone w labie 2026-12-19) |
-| brak `fs01` | z punktu „sprawny-gpo”: usuń alias DNS `fs01`, w sesji Anny `gpupdate /force` | `gpo.cse_failures`: błąd „Group Policy Drive Maps” (rejestr `Status`, zdarzenia 7016/6016 i zdarzenie GPP w dzienniku Aplikacja); zanotuj ID i dane zdarzeń |
-| brak dostępu do `gpt.ini` | z punktu „sprawny-gpo”: w SYSVOL odbierz „Authenticated Users” prawo odczytu folderu GPO „Ksiegowosc - dyski”, w sesji Anny `gpupdate /force` | `gpo.gpt_access` Fail „Brak dostępu”, `gpo.errors`: zdarzenie 1058 (jeszcze bez opisu w `gpo_events.toml`), `gpo.last_apply` z kodem błędu użytkownika |
-| DC wyłączony przy logowaniu | z punktu „sprawny-gpo”: `Stop-VM DC01`, wyloguj i zaloguj Annę (na zapamiętane dane) | `gpo.errors` Fail (1129 albo 1054/1055), `gpo.last_apply`: zanotuj, jaki `Status` zapisał Windows; `gpo.duration`: czas logowania z `ProcessingMode` 1 albo 2 |
+| brak `fs01` | z punktu „sprawny-gpo”: usuń alias DNS `fs01`, w sesji Anny `C:\pcdiag\odlacz` (usuwa Z:), potem wyloguj i zaloguj Annę | `gpo.cse_failures` Warning „Group Policy Drive Maps” z dziennika Aplikacja (4098 i 4117, raz na logowanie), choć rejestr i Operational 5016 mówią „sukces”; `gpo.duration` jako admin: logowanie ok. 11 s, asynchronicznie (sprawdzone w labie 2026-12-21) |
+| brak dostępu do `gpt.ini` | z punktu „sprawny-gpo”: w SYSVOL wyłącz dziedziczenie folderu GPO „Ksiegowosc - dyski” i usuń z niego „Authenticated Users” (polecenie niżej), w sesji Anny `gpupdate /force` | `gpo.gpt_access` Fail „Brak dostępu”, `gpo.errors` Fail 1058 (kod 5, ścieżka `gpt.ini`), `gpo.last_apply` Fail: rejestr mówi 0, ale w dzienniku System jest 1058 (sprawdzone w labie 2026-12-21) |
+| DC wyłączony przy logowaniu | z punktu „sprawny-gpo”: `Stop-VM DC01`, wyloguj i zaloguj Annę (na zapamiętane dane), odczekaj 2 minuty | po 96 s System 1053 (kod 1355): `gpo.errors` Fail z opisem, `gpo.last_apply` Fail (rejestr znowu mówi 0), `gpo.gpt_access` Fail (3× przekroczony czas), `gpo.duration` jako admin: logowanie 96 s, asynchronicznie (sprawdzone w labie 2026-12-21). Przed upływem tych 96 s Windows nie zapisał jeszcze nic poza startem logowania |
 | profil sieci nie domenowy | przy blokadzie TCP 389 z poprzedniego wiersza odłącz i podłącz kabel klienta (`Disconnect-VMNetworkAdapter`, `Connect-VMNetworkAdapter -SwitchName pcdiag-lab`): NLA rozpoznaje domenę przez TCP 389 i daje „Unidentified network”, profil publiczny | `domain.network_profile` Warning (sprawdzone w labie 2026-12-19). Po zdjęciu blokady profil zostaje publiczny, dopiero ponowne podłączenie kabla przywraca `DomainAuthenticated` i OK, tak jak radzi check |
 
 ### Checki GPO (M4)
 
-Zaczynaj od punktu kontrolnego „sprawny-gpo” (19 grudnia 2026, z trzema GPO z punktu 3). W sesji Anny:
+Zaczynaj od punktu kontrolnego „sprawny-gpo” (19 grudnia 2026, z trzema GPO z punktu 3), potem wgraj program i skrypty dla Anny (okno administratora na gospodarzu, w folderze repozytorium):
 
 ```powershell
-cd $HOME
-C:\pcdiag\pcdiag-cli.exe run --only gpo --json gpo.json
-gpresult /r /scope user
+$s = New-PSSession -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin'
+Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\pcdiag | Out-Null }
+Copy-Item (Resolve-Path target\release\pcdiag-cli.exe) -Destination C:\pcdiag\pcdiag-cli.exe -ToSession $s -Force
+Invoke-Command -Session $s {
+    Set-Content -Encoding ascii C:\pcdiag\odswiez.cmd "gpupdate /force"
+    Set-Content -Encoding ascii C:\pcdiag\odlacz.cmd "net use Z: /delete /y", "net use"
+    Set-Content -Encoding ascii C:\pcdiag\gpo.cmd "C:\pcdiag\pcdiag-cli.exe run --only gpo --json %USERPROFILE%\gpo.json"
+}
+Remove-PSSession $s
 ```
 
-Na stanie „sprawny-gpo” wszystkie 7 checków `gpo.*` ma dać OK, a `gpo.applied` tę samą listę co `gpresult`. Checki czytają `Group Policy\State` i `Group Policy\Status` bez uprawnień administratora (sprawdzone na Windows 11 poza domeną; w labie jeszcze nie). Jako admin `gpresult /r /scope computer` pokazuje część komputera.
+W sesji Anny wpisujesz wtedy tylko `C:\pcdiag\gpo` (albo `odswiez`, `odlacz`), a `gpresult /r /scope user` porównujesz z wynikiem. Na stanie „sprawny-gpo” wszystkie 7 checków `gpo.*` dają OK, a `gpo.applied` tę samą listę co `gpresult` (sprawdzone w labie 2026-12-21). Jako admin `gpresult /r /scope computer` pokazuje część komputera.
 
-Rzeczy do sprawdzenia w labie, których dane z 19 grudnia nie rozstrzygają:
+Uruchamiaj checki dwa razy: jako Anna i jako administrator (np. w PowerShell Direct jako `FIRMA\Administrator`, raport do `C:\pcdiag\dump`). Wyniki różnią się z powodów, które nie są błędami:
 
-- jaki `Status` zapisuje `State\...\Extension-List\{00000000-...}` po nieudanym przetwarzaniu (1129, 1058);
-- zdarzenia GPP z dziennika Aplikacja (ID i dane) przy niedostępnym `fs01`;
-- 8006/8007 (okresowe przetwarzanie) i 7000–7007 (przetwarzanie z błędem): znane z manifestu, jeszcze niewidziane;
+- Dziennik `Microsoft-Windows-GroupPolicy/Operational` czytają tylko SYSTEM, administratorzy i konta usług (sprawdzone w `channelAccess`). Anna widzi w `gpo.errors`, `gpo.cse_failures` i `gpo.slow_link` uwagę, że szczegóły widzi tylko administrator, a `gpo.duration` mówi to samo o czasie uruchamiania i logowania. Rejestr `Group Policy\State` i dziennik System Anna czyta.
+- Administrator domeny nie ma zasad użytkownika na tym kliencie, więc jego przebieg pokazuje głównie część komputera. Błędy zasad Anny (np. 1053) widzi tylko przebieg Anny: `gpo.errors` pokazuje komputer i bieżącego użytkownika.
+
+Co pokazał lab (21 grudnia 2026):
+
+- Rejestr (`State\...\Extension-List\{00000000-...}`) zapisuje `Status` 0 także po 1058 i 1053, a zdarzenia 8001/8005 mają wtedy `ErrorCode` 0. Dlatego `gpo.last_apply` sprawdza też dziennik System.
+- Dziennik System dostaje 1500–1503 tylko z przetwarzania w tle i na żądanie (`ProcessingMode` 0). Logowania (4001/8001) i uruchomienia (4000/8000) są tylko w dzienniku Operational.
+- Przy niedostępnym `fs01` mapowanie dysku z Preferencji zgłasza problem tylko w dzienniku Aplikacja (4098 i 4117). Operational 5016 i `Status` rozszerzenia mówią przy tym 0. Istniejąca sesja SMB trzyma Z: przy życiu po usunięciu aliasu DNS: scenariusz wymaga usunięcia Z: i ponownego logowania.
+- W `gpo.duration` jako admin pojawiają się uruchomienia i logowania z czasu instalacji maszyny (konta `WIN-...$`, `defaultuser0`). Zegar maszyny był wtedy przestawiony, więc te stare zdarzenia mają późniejszą datę niż pierwsze uruchomienia w domenie. To historia labu, nie błąd checku.
+
+Rzeczy wciąż do sprawdzenia w labie:
+
+- synchroniczne logowanie (`PolicyApplicationMode` 1) i próg 30 s w `gpo.duration`;
+- 8006/8007 (okresowe przetwarzanie): znane z manifestu, jeszcze niewidziane;
+- GPO z ustawieniami tylko dla drugiej strony (komputer albo użytkownik) w `gpo.applied`;
 - `gpo.last_apply` „nie są odświeżane”: komputer uśpiony na noc może dać fałszywe ostrzeżenie (odświeżanie w tle nie działa w czasie snu).
+
+Odebranie odczytu folderu GPO w SYSVOL (scenariusz „brak dostępu do `gpt.ini`”; uprawnienia GPO w AD zostają bez zmian):
+
+```powershell
+Invoke-Command -VMName DC01 -Credential FIRMA\Administrator {
+    $p = 'C:\Windows\SYSVOL\domain\Policies\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}'
+    icacls $p /inheritance:d | Out-Null
+    icacls $p /remove:g '*S-1-5-11' /T | Out-Null
+    icacls $p
+}
+```
+
+Zrzut danych na gospodarza (dzienniki, rejestr, raport admina i raport Anny) robisz przez PowerShell Direct. Gdy DC jest wyłączony, loguj się kontem lokalnym `PC-KSIEGOWA-07\admin`, bo konto domenowe może nie przejść:
+
+```powershell
+$s = New-PSSession -VMName PC-KSIEGOWA-07 -Credential 'PC-KSIEGOWA-07\admin'
+Invoke-Command -Session $s {
+    $d = 'C:\pcdiag\dump'; New-Item -ItemType Directory -Force $d | Out-Null
+    wevtutil qe System '/q:*[System[Provider[@Name=''Microsoft-Windows-GroupPolicy'']]]' /f:xml /e:Events | Out-File -Encoding utf8 "$d\gpo-system.xml"
+    wevtutil qe Microsoft-Windows-GroupPolicy/Operational /f:xml /e:Events | Out-File -Encoding utf8 "$d\gpo-operational.xml"
+    wevtutil qe Application /c:2000 /rd:true /f:xml /e:Events | Out-File -Encoding utf8 "$d\application.xml"
+    reg export 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy' "$d\gp-hklm.reg" /y | Out-Null
+    C:\pcdiag\pcdiag-cli.exe run --only gpo --json "$d\gpo-admin.json" 2>$null | Out-Null
+    Copy-Item C:\Users\a.nowak\gpo.json $d -Force
+}
+Copy-Item -FromSession $s 'C:\pcdiag\dump\*' -Destination $out -Force
+Remove-PSSession $s
+```
+
+Sprawdź datę `gpo.json`: jeśli jest starsza niż zdarzenie, które badasz, Anna nie uruchomiła `C:\pcdiag\gpo` po nim.
 
 Każde nowe ID zdarzenia dopisuj do `crates/pcdiag-checks/src/gpo/gpo_events.toml` dopiero po sprawdzeniu w manifeście (`Get-WinEvent -ListProvider Microsoft-Windows-GroupPolicy`) i na zdarzeniu z labu, z opisem w polu `seen`.
 
