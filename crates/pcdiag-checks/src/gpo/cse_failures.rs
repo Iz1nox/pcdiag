@@ -315,7 +315,19 @@ impl Check for CseFailures {
         }
         for (source, events) in by_source {
             let newest = events[0];
-            let severity = if newest.level <= 2 {
+            // One failing item writes several events at once (Drive Maps:
+            // 4098 with the drive and the error, 4117 with the path; lab),
+            // so a failure is a minute with events, and the newest
+            // minute's events together describe it.
+            let minute = |e: &Event| e.time.div_euclid(60);
+            let mut minutes: Vec<i64> = events.iter().map(|e| minute(e)).collect();
+            minutes.dedup();
+            let latest: Vec<&Event> = events
+                .iter()
+                .copied()
+                .filter(|e| minute(e) == minute(newest))
+                .collect();
+            let severity = if latest.iter().any(|e| e.level <= 2) {
                 Severity::Fail
             } else {
                 Severity::Warning
@@ -325,15 +337,30 @@ impl Check for CseFailures {
                 key("preference.title").arg("source", source),
                 key("preference.what")
                     .arg("source", source)
-                    .arg("count", events.len())
+                    .arg("count", minutes.len())
                     .arg("when", clock.local_text(newest.time)),
             )
             .cause(key("preference.cause"))
             .step(key("step.application"))
             .step(key("step.gpupdate"))
-            .tech(key("tech.event"), format!("Application {}", newest.id));
-            for value in newest.data.values().filter(|v| !v.trim().is_empty()) {
-                finding = finding.tech(key("tech.data"), value.trim());
+            .tech(
+                key("tech.event"),
+                format!(
+                    "Application {}",
+                    latest
+                        .iter()
+                        .map(|e| e.id.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            );
+            let mut shown: Vec<&str> = Vec::new();
+            for value in latest.iter().flat_map(|e| e.data.values()) {
+                let value = value.trim();
+                if !value.is_empty() && !shown.contains(&value) {
+                    shown.push(value);
+                    finding = finding.tech(key("tech.data"), value);
+                }
             }
             findings.push(finding);
         }
@@ -360,10 +387,32 @@ mod tests {
     use super::*;
     use crate::common::testing::run_with;
     use crate::gpo::testing::{
-        LAB_OK, as_plain_user, in_domain, key as reg_key, lab_with, last_detail,
+        LAB_NO_FS01, LAB_OK, as_plain_user, in_domain, key as reg_key, lab_with, last_detail,
     };
 
     const DRIVE_MAPS: &str = "{5794DAFD-BE60-433F-88A2-1A31939AC01F}";
+
+    #[tokio::test]
+    async fn lab_drive_map_to_a_missing_server() {
+        // Windows itself calls the run a success (5016 ErrorCode 0, Status
+        // 0); only the Application log has the failure, as two events of
+        // the same moment: 4098 (drive, GPO, error) and 4117 (the path).
+        let r = run_with(&CseFailures, LAB_NO_FS01, in_domain()).await;
+        assert_eq!(r.status(), Status::Warning);
+        assert_eq!(r.findings().len(), 1);
+        let f = &r.findings()[0];
+        assert_eq!(f.title.get("source"), Some("Group Policy Drive Maps"));
+        assert_eq!(f.what.get("count"), Some("1"), "one failed logon, not two");
+        let tech: Vec<&str> = f.tech.iter().map(|t| t.value.as_str()).collect();
+        assert!(
+            tech.iter().any(|t| t.contains(r"'\\fs01\dane'")),
+            "{tech:#?}"
+        );
+        assert!(
+            tech.iter().any(|t| t.starts_with("0x80070040")),
+            "{tech:#?}"
+        );
+    }
 
     #[test]
     fn codes() {

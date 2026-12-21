@@ -131,6 +131,11 @@ pub(crate) mod testing {
     /// The healthy lab client (`fixtures/gpo/lab_ok.json`).
     pub(crate) const LAB_OK: &str = include_str!("../../../../fixtures/gpo/lab_ok.json");
 
+    /// The lab client with `fs01` gone from DNS, after a.nowak logged on
+    /// again (`fixtures/gpo/lab_no_fs01.json`): Drive Maps could not map
+    /// Z: to \\fs01\dane.
+    pub(crate) const LAB_NO_FS01: &str = include_str!("../../../../fixtures/gpo/lab_no_fs01.json");
+
     /// `LAB_OK` with `edit` applied to its JSON.
     pub(crate) fn lab_with(edit: impl FnOnce(&mut serde_json::Value)) -> String {
         let mut json: serde_json::Value = serde_json::from_str(LAB_OK).unwrap();
