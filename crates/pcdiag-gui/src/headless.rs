@@ -76,6 +76,25 @@ impl Headless {
             .dispatch_event(WindowEvent::KeyReleased { text });
     }
 
+    #[cfg(test)]
+    pub fn click(&self, x: f32, y: f32) {
+        let position = LogicalPosition::new(x, y);
+        let button = slint::platform::PointerEventButton::Left;
+        self.hover(x, y);
+        self.window
+            .dispatch_event(WindowEvent::PointerPressed { position, button });
+        self.window
+            .dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+
+    #[cfg(test)]
+    pub fn type_text(&self, text: &str) {
+        self.window
+            .dispatch_event(WindowEvent::KeyPressed { text: text.into() });
+        self.window
+            .dispatch_event(WindowEvent::KeyReleased { text: text.into() });
+    }
+
     /// The whole window as it looks now, row by row.
     pub fn render(&self) -> Vec<Rgb8Pixel> {
         let width = self.size.width as usize;

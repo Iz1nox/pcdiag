@@ -8,6 +8,8 @@
 
 use std::process::ExitCode;
 
+#[cfg(test)]
+mod component_tests;
 mod headless;
 mod screenshot;
 
