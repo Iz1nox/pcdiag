@@ -1,0 +1,3378 @@
+{
+  "system": {
+    "computer_name": "PC-KSIEGOWA-07",
+    "elevated": false,
+    "join": {
+      "status": "domain",
+      "name": "FIRMA"
+    },
+    "domain_dns_name": "firma.local",
+    "user_sid": "S-1-5-21-1000-1000-1000-1101"
+  },
+  "wmi": [
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LocalDateTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "LocalDateTime": "20261221181600.000000+060"
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT Bias, DaylightBias, StandardBias, DaylightMonth, DaylightDay, DaylightDayOfWeek, DaylightHour, StandardMonth, StandardDay, StandardDayOfWeek, StandardHour FROM Win32_TimeZone",
+      "rows": [
+        {
+          "Bias": 60,
+          "DaylightBias": -60,
+          "StandardBias": 0,
+          "DaylightMonth": 3,
+          "DaylightDay": 5,
+          "DaylightDayOfWeek": 0,
+          "DaylightHour": 2,
+          "StandardMonth": 10,
+          "StandardDay": 5,
+          "StandardDayOfWeek": 0,
+          "StandardHour": 3
+        }
+      ]
+    },
+    {
+      "namespace": "root\\cimv2",
+      "query": "SELECT LastBootUpTime FROM Win32_OperatingSystem",
+      "rows": [
+        {
+          "LastBootUpTime": "20261219184000.000000+060"
+        }
+      ]
+    }
+  ],
+  "registry": [
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine",
+      "values": {
+        "ForceForegroundLogging": {
+          "dword": 1
+        },
+        "Site-Name": {
+          "sz": "Default-First-Site-Name"
+        },
+        "Distinguished-Name": {
+          "sz": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+        },
+        "SlowLink": {
+          "dword": 0
+        },
+        "PrevRefreshMode": {
+          "dword": 2
+        },
+        "PrevRefreshReason": {
+          "dword": 0
+        },
+        "NextRefreshMode": {
+          "dword": 2
+        },
+        "NextRefreshReason": {
+          "dword": 0
+        },
+        "LastExtensionMadeSyncRequest": {
+          "sz": "{00000000-0000-0000-0000-000000000000}"
+        }
+      },
+      "subkeys": [
+        "Extension-List",
+        "GPLink-List",
+        "GPO-List"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\Extension-List",
+      "subkeys": [
+        "{00000000-0000-0000-0000-000000000000}"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\Extension-List\\{00000000-0000-0000-0000-000000000000}",
+      "values": {
+        "StartTimeLo": {
+          "dword": 3901126462
+        },
+        "StartTimeHi": {
+          "dword": 31297902
+        },
+        "EndTimeLo": {
+          "dword": 3904080912
+        },
+        "EndTimeHi": {
+          "dword": 31297902
+        },
+        "Status": {
+          "dword": 0
+        },
+        "LoggingStatus": {
+          "dword": 0
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPLink-List",
+      "subkeys": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPLink-List\\0",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "LocalGPO"
+        },
+        "SOM": {
+          "sz": "Local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPLink-List\\1",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=firma,DC=local"
+        },
+        "SOM": {
+          "sz": "DC=firma,DC=local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPLink-List\\2",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "cn={d10b37e3-134a-4ca5-b2eb-565d606955f8},cn=policies,cn=system,DC=firma,DC=local"
+        },
+        "SOM": {
+          "sz": "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPLink-List\\3",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "cn={cbd96347-5046-4d17-9da7-35f3aba6124d},cn=policies,cn=system,DC=firma,DC=local"
+        },
+        "SOM": {
+          "sz": "OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPO-List",
+      "subkeys": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPO-List\\0",
+      "values": {
+        "Version": {
+          "dword": 0
+        },
+        "WQLFilterPass": {
+          "dword": 1
+        },
+        "AccessDenied": {
+          "dword": 0
+        },
+        "GPO-Disabled": {
+          "dword": 0
+        },
+        "Options": {
+          "dword": 0
+        },
+        "GPOID": {
+          "sz": "Local Group Policy"
+        },
+        "SOM": {
+          "sz": "Local"
+        },
+        "DisplayName": {
+          "sz": "Local Group Policy"
+        },
+        "WQL-Id": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPO-List\\1",
+      "values": {
+        "Version": {
+          "dword": 65537
+        },
+        "WQLFilterPass": {
+          "dword": 1
+        },
+        "AccessDenied": {
+          "dword": 0
+        },
+        "GPO-Disabled": {
+          "dword": 0
+        },
+        "Options": {
+          "dword": 0
+        },
+        "GPOID": {
+          "sz": "{CBD96347-5046-4D17-9DA7-35F3ABA6124D}"
+        },
+        "SOM": {
+          "sz": "LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+        },
+        "DisplayName": {
+          "sz": "Ksiegowosc - komputery"
+        },
+        "WQL-Id": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPO-List\\2",
+      "values": {
+        "Version": {
+          "dword": 4294901761
+        },
+        "WQLFilterPass": {
+          "dword": 0
+        },
+        "AccessDenied": {
+          "dword": 1
+        },
+        "GPO-Disabled": {
+          "dword": 0
+        },
+        "Options": {
+          "dword": 0
+        },
+        "GPOID": {
+          "sz": "{D10B37E3-134A-4CA5-B2EB-565D606955F8}"
+        },
+        "SOM": {
+          "sz": "LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+        },
+        "DisplayName": {
+          "sz": "Ksiegowosc - odfiltrowane"
+        },
+        "WQL-Id": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\Machine\\GPO-List\\3",
+      "values": {
+        "Version": {
+          "dword": 262148
+        },
+        "WQLFilterPass": {
+          "dword": 1
+        },
+        "AccessDenied": {
+          "dword": 0
+        },
+        "GPO-Disabled": {
+          "dword": 0
+        },
+        "Options": {
+          "dword": 0
+        },
+        "GPOID": {
+          "sz": "{31B2F340-016D-11D2-945F-00C04FB984F9}"
+        },
+        "SOM": {
+          "sz": "LDAP://DC=firma,DC=local"
+        },
+        "DisplayName": {
+          "sz": "Default Domain Policy"
+        },
+        "WQL-Id": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101",
+      "values": {
+        "ForceForegroundLogging": {
+          "dword": 1
+        },
+        "Site-Name": {
+          "sz": "Default-First-Site-Name"
+        },
+        "Distinguished-Name": {
+          "sz": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local"
+        },
+        "SlowLink": {
+          "dword": 0
+        },
+        "PrevRefreshMode": {
+          "dword": 1
+        },
+        "PrevRefreshReason": {
+          "dword": 1
+        },
+        "NextRefreshMode": {
+          "dword": 2
+        },
+        "NextRefreshReason": {
+          "dword": 0
+        },
+        "LastExtensionMadeSyncRequest": {
+          "sz": "{00000000-0000-0000-0000-000000000000}"
+        }
+      },
+      "subkeys": [
+        "Extension-List",
+        "GPLink-List",
+        "GPO-List",
+        "Loopback-GPLink-List",
+        "Loopback-GPO-List"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\Extension-List",
+      "subkeys": [
+        "{00000000-0000-0000-0000-000000000000}"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\Extension-List\\{00000000-0000-0000-0000-000000000000}",
+      "values": {
+        "StartTimeLo": {
+          "dword": 3904141378
+        },
+        "StartTimeHi": {
+          "dword": 31297902
+        },
+        "EndTimeLo": {
+          "dword": 3904656230
+        },
+        "EndTimeHi": {
+          "dword": 31297902
+        },
+        "Status": {
+          "dword": 0
+        },
+        "LoggingStatus": {
+          "dword": 0
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPLink-List",
+      "subkeys": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPLink-List\\0",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "LocalGPO"
+        },
+        "SOM": {
+          "sz": "Local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPLink-List\\1",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "CN={31B2F340-016D-11D2-945F-00C04FB984F9},CN=Policies,CN=System,DC=firma,DC=local"
+        },
+        "SOM": {
+          "sz": "DC=firma,DC=local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPLink-List\\2",
+      "values": {
+        "Enabled": {
+          "dword": 1
+        },
+        "NoOverride": {
+          "dword": 0
+        },
+        "DsPath": {
+          "sz": "cn={e2d63b14-49c6-4b82-93fd-442ea6bad621},cn=policies,cn=system,DC=firma,DC=local"
+        },
+        "SOM": {
+          "sz": "OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPO-List",
+      "subkeys": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPO-List\\0",
+      "values": {
+        "Version": {
+          "dword": 0
+        },
+        "WQLFilterPass": {
+          "dword": 1
+        },
+        "AccessDenied": {
+          "dword": 0
+        },
+        "GPO-Disabled": {
+          "dword": 0
+        },
+        "Options": {
+          "dword": 0
+        },
+        "GPOID": {
+          "sz": "Local Group Policy"
+        },
+        "SOM": {
+          "sz": "Local"
+        },
+        "DisplayName": {
+          "sz": "Local Group Policy"
+        },
+        "WQL-Id": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\GPO-List\\1",
+      "values": {
+        "Version": {
+          "dword": 131074
+        },
+        "WQLFilterPass": {
+          "dword": 1
+        },
+        "AccessDenied": {
+          "dword": 0
+        },
+        "GPO-Disabled": {
+          "dword": 0
+        },
+        "Options": {
+          "dword": 0
+        },
+        "GPOID": {
+          "sz": "{E2D63B14-49C6-4B82-93FD-442EA6BAD621}"
+        },
+        "SOM": {
+          "sz": "LDAP://OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local"
+        },
+        "DisplayName": {
+          "sz": "Ksiegowosc - dyski"
+        },
+        "WQL-Id": {
+          "sz": ""
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\Loopback-GPLink-List"
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\State\\S-1-5-21-1000-1000-1000-1101\\Loopback-GPO-List"
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\Status\\GPExtensions",
+      "subkeys": [
+        "{35378EAC-683F-11D2-A89A-00C04FBBCFA2}",
+        "{827D319E-6EAC-11D2-A4EA-00C04F79F83A}"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\Status\\GPExtensions\\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}",
+      "values": {
+        "Status": {
+          "dword": 0
+        },
+        "RsopStatus": {
+          "dword": 0
+        },
+        "LastPolicyTime": {
+          "dword": 24705675
+        },
+        "PrevSlowLink": {
+          "dword": 0
+        },
+        "PrevRsopLogging": {
+          "dword": 1
+        },
+        "ForceRefreshFG": {
+          "dword": 0
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\Status\\GPExtensions\\{827D319E-6EAC-11D2-A4EA-00C04F79F83A}",
+      "values": {
+        "Status": {
+          "dword": 0
+        },
+        "RsopStatus": {
+          "dword": 0
+        },
+        "LastPolicyTime": {
+          "dword": 24705675
+        },
+        "PrevSlowLink": {
+          "dword": 0
+        },
+        "PrevRsopLogging": {
+          "dword": 1
+        },
+        "ForceRefreshFG": {
+          "dword": 0
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\Status\\S-1-5-21-1000-1000-1000-1101",
+      "subkeys": [
+        "GPExtensions"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\Status\\S-1-5-21-1000-1000-1000-1101\\GPExtensions",
+      "subkeys": [
+        "{5794DAFD-BE60-433F-88A2-1A31939AC01F}"
+      ]
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Group Policy\\Status\\S-1-5-21-1000-1000-1000-1101\\GPExtensions\\{5794DAFD-BE60-433F-88A2-1A31939AC01F}",
+      "values": {
+        "Status": {
+          "dword": 0
+        },
+        "RsopStatus": {
+          "dword": 0
+        },
+        "LastPolicyTime": {
+          "dword": 24705674
+        },
+        "PrevSlowLink": {
+          "dword": 0
+        },
+        "PrevRsopLogging": {
+          "dword": 1
+        },
+        "ForceRefreshFG": {
+          "dword": 0
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\GPExtensions\\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}"
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\GPExtensions\\{827D319E-6EAC-11D2-A4EA-00C04F79F83A}",
+      "values": {
+        "": {
+          "sz": "Security"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\GPExtensions\\{5794DAFD-BE60-433F-88A2-1A31939AC01F}",
+      "values": {
+        "": {
+          "sz": "Group Policy Drive Maps"
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 1501,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "SupportInfo1": "1",
+        "SupportInfo2": "4528",
+        "ProcessingMode": "0",
+        "ProcessingTimeInMilliseconds": "7766",
+        "DCName": "\\\\DC01.firma.local"
+      }
+    },
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 1500,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "SupportInfo1": "1",
+        "SupportInfo2": "4528",
+        "ProcessingMode": "0",
+        "ProcessingTimeInMilliseconds": "8141",
+        "DCName": "\\\\DC01.firma.local"
+      }
+    },
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 1502,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "SupportInfo1": "1",
+        "SupportInfo2": "4509",
+        "ProcessingMode": "0",
+        "ProcessingTimeInMilliseconds": "312",
+        "DCName": "\\\\DC01.firma.local",
+        "NumberOfGroupPolicyObjects": "2"
+      }
+    },
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 1503,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "SupportInfo1": "1",
+        "SupportInfo2": "4509",
+        "ProcessingMode": "0",
+        "ProcessingTimeInMilliseconds": "172",
+        "DCName": "\\\\DC01.firma.local",
+        "NumberOfGroupPolicyObjects": "1"
+      }
+    },
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 1502,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "SupportInfo1": "1",
+        "SupportInfo2": "4509",
+        "ProcessingMode": "0",
+        "ProcessingTimeInMilliseconds": "297",
+        "DCName": "\\\\DC01.firma.local",
+        "NumberOfGroupPolicyObjects": "2"
+      }
+    },
+    {
+      "log": "System",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 1058,
+      "level": 2,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "SupportInfo1": "4",
+        "SupportInfo2": "918",
+        "ProcessingMode": "0",
+        "ProcessingTimeInMilliseconds": "46",
+        "ErrorCode": "5",
+        "ErrorDescription": "Access is denied. ",
+        "DCName": "DC01.firma.local",
+        "GPOCNName": "cn={e2d63b14-49c6-4b82-93fd-442ea6bad621},cn=policies,cn=system,DC=firma,DC=local",
+        "FilePath": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5321,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "GP Refresh Attribution",
+        "OperationParameter1": "Group Policy refresh. Target=Machine ParentProcess=\"C:\\Windows\\System32\\svchost.exe [Schedule]\" ParentPID=1764 GPUpdatePID=6060 SessionID=0 Account=\"NT AUTHORITY\\NETWORK SERVICE\""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4004,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyActivityId": "{41b92300-0f59-44df-bf4e-deac3a590c17}",
+        "PrincipalSamName": "FIRMA\\PC-KSIEGOWA-07$",
+        "IsMachine": "1",
+        "IsDomainJoined": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "IsServiceRestart": "false",
+        "ReasonForSyncProcessing": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5340,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyApplicationMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4114"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4117",
+        "Parameter": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4118",
+        "Parameter": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4115"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4326,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18"
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4096"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5321,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "GP Refresh Attribution",
+        "OperationParameter1": "Group Policy refresh. Target=User ParentProcess=\"C:\\Windows\\System32\\svchost.exe [Schedule]\" ParentPID=1764 GPUpdatePID=1368 SessionID=0 Account=\"NT AUTHORITY\\NETWORK SERVICE\""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4005,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyActivityId": "{cd3faa45-5f95-4401-b683-3b5c7258fc29}",
+        "PrincipalSamName": "FIRMA\\a.nowak",
+        "IsMachine": "0",
+        "IsDomainJoined": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "IsServiceRestart": "false",
+        "ReasonForSyncProcessing": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5340,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyApplicationMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "InfoDescription": "%%4114"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationDescription": "%%4117",
+        "Parameter": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4118",
+        "Parameter": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:38Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "InfoDescription": "%%4115"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:43Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4119",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:43Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "15",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4120",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5308,
+      "level": 4,
+      "time": "2026-12-21T17:11:43Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCName": "DC01.firma.local",
+        "DCIPAddress": "192.0.2.10"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5326,
+      "level": 4,
+      "time": "2026-12-21T17:11:43Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCDiscoveryTimeInMilliSeconds": "4687",
+        "ErrorCode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5309,
+      "level": 4,
+      "time": "2026-12-21T17:11:43Z",
+      "user": "S-1-5-18",
+      "data": {
+        "MachineRole": "2",
+        "NetworkName": "<none>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5310,
+      "level": 4,
+      "time": "2026-12-21T17:11:43Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PrincipalCNName": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local",
+        "PrincipalDomainName": "firma.local",
+        "DCName": "\\\\DC01.firma.local",
+        "DCDomainName": "firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4326,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18"
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4096"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4119",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4120",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5308,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCName": "DC01.firma.local",
+        "DCIPAddress": "192.0.2.10"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5326,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCDiscoveryTimeInMilliSeconds": "0",
+        "ErrorCode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5309,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "MachineRole": "2",
+        "NetworkName": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5310,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PrincipalCNName": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local",
+        "PrincipalDomainName": "FIRMA.LOCAL",
+        "DCName": "\\\\DC01.firma.local",
+        "DCDomainName": "FIRMA.LOCAL"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5311,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "PolicyProcessingMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4126,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4257,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5327,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "NetworkBandwidthInKbps": "1250000000"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5314,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "BandwidthInkbps": "1410065",
+        "IsSlowLink": "false",
+        "ThresholdInkbps": "500",
+        "PolicyApplicationMode": "0",
+        "ErrorCode": "0",
+        "LinkDescription": "%%4113"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "16",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5257,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "PolicyDownloadTimeElapsedInMilliseconds": "16"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4216,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5216,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "SaveToCacheTimeElapsedInMilliseconds": "47"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5126,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "NumberOfGPOsDownloaded": "1",
+        "NumberOfGPOsApplicable": "0",
+        "GPODownloadTimeElapsedInMilliseconds": "63"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5312,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Ksiegowosc - dyski\n",
+        "GPOInfoList": "<GPO ID=\"{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\"><Name>Ksiegowosc - dyski</Name><Version>131074</Version><SOM>LDAP://OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\User</FSPath><Extensions>[{00000000-0000-0000-0000-000000000000}{2EA1A81B-48E5-45E9-8BB7-A6E3AC170006}][{5794DAFD-BE60-433F-88A2-1A31939AC01F}{2EA1A81B-48E5-45E9-8BB7-A6E3AC170006}]</Extensions></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5313,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Local Group Policy\n\tNot Applied (Empty)\n",
+        "GPOInfoList": "<GPO ID=\"Local Group Policy\"><Name>Local Group Policy</Name><Version>0</Version><SOM>Local</SOM><FSPath>C:\\WINDOWS\\System32\\GroupPolicy\\User</FSPath><Reason>NOTAPPLIED-EMPTY</Reason></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4161"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4163"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4165"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{5794dafd-be60-433f-88a2-1a31939ac01f}",
+        "CSEExtensionName": "Group Policy Drive Maps",
+        "IsExtensionAsyncProcessing": "true",
+        "IsGPOListChanged": "false",
+        "GPOListStatusString": "%%4101",
+        "DescriptionString": "Ksiegowosc - dyski\n",
+        "ApplicableGPOList": "<GPO ID=\"{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\"><Name>Ksiegowosc - dyski</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5311,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyProcessingMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4126,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4257,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5327,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "NetworkBandwidthInKbps": "1250000000"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5314,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "BandwidthInkbps": "1410065",
+        "IsSlowLink": "false",
+        "ThresholdInkbps": "500",
+        "PolicyApplicationMode": "0",
+        "ErrorCode": "0",
+        "LinkDescription": "%%4113"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5257,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "PolicyDownloadTimeElapsedInMilliseconds": "16"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4216,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "78",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Group Policy Drive Maps",
+        "CSEExtensionId": "{5794dafd-be60-433f-88a2-1a31939ac01f}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 8005,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyElaspedTimeInSeconds": "7",
+        "ErrorCode": "0",
+        "PrincipalSamName": "FIRMA\\a.nowak",
+        "IsMachine": "0",
+        "IsConnectivityFailure": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5216,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "SaveToCacheTimeElapsedInMilliseconds": "78"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5126,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "NumberOfGPOsDownloaded": "2",
+        "NumberOfGPOsApplicable": "0",
+        "GPODownloadTimeElapsedInMilliseconds": "94"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5312,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Default Domain Policy\nKsiegowosc - komputery\n",
+        "GPOInfoList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name><Version>262148</Version><SOM>LDAP://DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\Machine</FSPath><Extensions>[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}][{827D319E-6EAC-11D2-A4EA-00C04F79F83A}{803E14A0-B4FB-11D0-A0D0-00A0C90F574B}][{B1BE8D72-6EAC-11D2-A4EA-00C04F79F83A}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}]</Extensions></GPO><GPO ID=\"{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\"><Name>Ksiegowosc - komputery</Name><Version>65537</Version><SOM>LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\Machine</FSPath><Extensions>[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{D02B1F72-3407-48AE-BA88-E8213C6761F1}]</Extensions></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5313,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Local Group Policy\n\tNot Applied (Empty)\nKsiegowosc - odfiltrowane\n\tDenied (Security)\n",
+        "GPOInfoList": "<GPO ID=\"Local Group Policy\"><Name>Local Group Policy</Name><Version>0</Version><SOM>Local</SOM><FSPath>C:\\WINDOWS\\System32\\GroupPolicy\\Machine</FSPath><Reason>NOTAPPLIED-EMPTY</Reason></GPO><GPO ID=\"{D10B37E3-134A-4CA5-B2EB-565D606955F8}\"><Name>Ksiegowosc - odfiltrowane</Name><Version>-65535</Version><SOM>LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{D10B37E3-134A-4CA5-B2EB-565D606955F8}\\Machine</FSPath><Reason>DENIED-SECURITY</Reason></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4161"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4163"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4165"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{827d319e-6eac-11d2-a4ea-00c04f79f83a}",
+        "CSEExtensionName": "Security",
+        "IsExtensionAsyncProcessing": "true",
+        "IsGPOListChanged": "false",
+        "GPOListStatusString": "%%4101",
+        "DescriptionString": "Default Domain Policy\n",
+        "ApplicableGPOList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "250",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Security",
+        "CSEExtensionId": "{827d319e-6eac-11d2-a4ea-00c04f79f83a}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 8004,
+      "level": 4,
+      "time": "2026-12-21T17:11:46Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyElaspedTimeInSeconds": "8",
+        "ErrorCode": "0",
+        "PrincipalSamName": "FIRMA\\PC-KSIEGOWA-07$",
+        "IsMachine": "1",
+        "IsConnectivityFailure": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5321,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "GP Refresh Attribution",
+        "OperationParameter1": "Group Policy refresh. Target=Machine ParentProcess=\"C:\\Windows\\System32\\cmd.exe\" ParentPID=7124 GPUpdatePID=10372 SessionID=1 Account=\"FIRMA\\a.nowak\""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4004,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyActivityId": "{ac80ca45-2e3d-4530-aed8-cde4273185e9}",
+        "PrincipalSamName": "FIRMA\\PC-KSIEGOWA-07$",
+        "IsMachine": "1",
+        "IsDomainJoined": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "IsServiceRestart": "false",
+        "ReasonForSyncProcessing": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5340,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyApplicationMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4114"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4117",
+        "Parameter": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4118",
+        "Parameter": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4115"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4326,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18"
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4096"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4119",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "15",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4120",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5308,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCName": "DC01.firma.local",
+        "DCIPAddress": "192.0.2.10"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5326,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCDiscoveryTimeInMilliSeconds": "15",
+        "ErrorCode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5309,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "MachineRole": "2",
+        "NetworkName": "<none>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5310,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PrincipalCNName": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local",
+        "PrincipalDomainName": "firma.local",
+        "DCName": "\\\\DC01.firma.local",
+        "DCDomainName": "firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5311,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyProcessingMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4126,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4257,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5327,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "NetworkBandwidthInKbps": "1250000000"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5314,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "BandwidthInkbps": "1410065",
+        "IsSlowLink": "false",
+        "ThresholdInkbps": "500",
+        "PolicyApplicationMode": "0",
+        "ErrorCode": "0",
+        "LinkDescription": "%%4113"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "16",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5257,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "PolicyDownloadTimeElapsedInMilliseconds": "16"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4216,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5216,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "SaveToCacheTimeElapsedInMilliseconds": "16"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5126,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "NumberOfGPOsDownloaded": "2",
+        "NumberOfGPOsApplicable": "0",
+        "GPODownloadTimeElapsedInMilliseconds": "32"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5312,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Default Domain Policy\nKsiegowosc - komputery\n",
+        "GPOInfoList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name><Version>262148</Version><SOM>LDAP://DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\Machine</FSPath><Extensions>[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}][{827D319E-6EAC-11D2-A4EA-00C04F79F83A}{803E14A0-B4FB-11D0-A0D0-00A0C90F574B}][{B1BE8D72-6EAC-11D2-A4EA-00C04F79F83A}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}]</Extensions></GPO><GPO ID=\"{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\"><Name>Ksiegowosc - komputery</Name><Version>65537</Version><SOM>LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\Machine</FSPath><Extensions>[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{D02B1F72-3407-48AE-BA88-E8213C6761F1}]</Extensions></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5313,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Local Group Policy\n\tNot Applied (Empty)\nKsiegowosc - odfiltrowane\n\tDenied (Security)\n",
+        "GPOInfoList": "<GPO ID=\"Local Group Policy\"><Name>Local Group Policy</Name><Version>0</Version><SOM>Local</SOM><FSPath>C:\\WINDOWS\\System32\\GroupPolicy\\Machine</FSPath><Reason>NOTAPPLIED-EMPTY</Reason></GPO><GPO ID=\"{D10B37E3-134A-4CA5-B2EB-565D606955F8}\"><Name>Ksiegowosc - odfiltrowane</Name><Version>-65535</Version><SOM>LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{D10B37E3-134A-4CA5-B2EB-565D606955F8}\\Machine</FSPath><Reason>DENIED-SECURITY</Reason></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4161"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4163"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4165"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{35378eac-683f-11d2-a89a-00c04fbbcfa2}",
+        "CSEExtensionName": "Registry",
+        "IsExtensionAsyncProcessing": "false",
+        "IsGPOListChanged": "true",
+        "GPOListStatusString": "%%4102",
+        "DescriptionString": "Default Domain Policy\nKsiegowosc - komputery\n",
+        "ApplicableGPOList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name></GPO><GPO ID=\"{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\"><Name>Ksiegowosc - komputery</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "32",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Registry",
+        "CSEExtensionId": "{35378eac-683f-11d2-a89a-00c04fbbcfa2}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{827d319e-6eac-11d2-a4ea-00c04f79f83a}",
+        "CSEExtensionName": "Security",
+        "IsExtensionAsyncProcessing": "true",
+        "IsGPOListChanged": "true",
+        "GPOListStatusString": "%%4102",
+        "DescriptionString": "Default Domain Policy\n",
+        "ApplicableGPOList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "203",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Security",
+        "CSEExtensionId": "{827d319e-6eac-11d2-a4ea-00c04f79f83a}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 8004,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyElaspedTimeInSeconds": "0",
+        "ErrorCode": "0",
+        "PrincipalSamName": "FIRMA\\PC-KSIEGOWA-07$",
+        "IsMachine": "1",
+        "IsConnectivityFailure": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5321,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "GP Refresh Attribution",
+        "OperationParameter1": "Group Policy refresh. Target=User ParentProcess=\"C:\\Windows\\System32\\cmd.exe\" ParentPID=7124 GPUpdatePID=10372 SessionID=1 Account=\"FIRMA\\a.nowak\""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4005,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyActivityId": "{f51dc0c2-2294-4592-913f-19fcbab39774}",
+        "PrincipalSamName": "FIRMA\\a.nowak",
+        "IsMachine": "0",
+        "IsDomainJoined": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "IsServiceRestart": "false",
+        "ReasonForSyncProcessing": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5340,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyApplicationMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "InfoDescription": "%%4114"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationDescription": "%%4117",
+        "Parameter": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4118",
+        "Parameter": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "InfoDescription": "%%4115"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4326,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18"
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4096"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4119",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4120",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5308,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCName": "DC01.firma.local",
+        "DCIPAddress": "192.0.2.10"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5326,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCDiscoveryTimeInMilliSeconds": "0",
+        "ErrorCode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5309,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "MachineRole": "2",
+        "NetworkName": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5310,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PrincipalCNName": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local",
+        "PrincipalDomainName": "FIRMA.LOCAL",
+        "DCName": "\\\\DC01.firma.local",
+        "DCDomainName": "FIRMA.LOCAL"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5311,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "PolicyProcessingMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4126,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4257,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5327,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "NetworkBandwidthInKbps": "1250000000"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5314,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "BandwidthInkbps": "1410065",
+        "IsSlowLink": "false",
+        "ThresholdInkbps": "500",
+        "PolicyApplicationMode": "0",
+        "ErrorCode": "0",
+        "LinkDescription": "%%4113"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5257,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "PolicyDownloadTimeElapsedInMilliseconds": "15"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4216,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5216,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "SaveToCacheTimeElapsedInMilliseconds": "31"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5126,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "NumberOfGPOsDownloaded": "1",
+        "NumberOfGPOsApplicable": "0",
+        "GPODownloadTimeElapsedInMilliseconds": "46"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5312,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Ksiegowosc - dyski\n",
+        "GPOInfoList": "<GPO ID=\"{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\"><Name>Ksiegowosc - dyski</Name><Version>131074</Version><SOM>LDAP://OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\User</FSPath><Extensions>[{00000000-0000-0000-0000-000000000000}{2EA1A81B-48E5-45E9-8BB7-A6E3AC170006}][{5794DAFD-BE60-433F-88A2-1A31939AC01F}{2EA1A81B-48E5-45E9-8BB7-A6E3AC170006}]</Extensions></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5313,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Local Group Policy\n\tNot Applied (Empty)\n",
+        "GPOInfoList": "<GPO ID=\"Local Group Policy\"><Name>Local Group Policy</Name><Version>0</Version><SOM>Local</SOM><FSPath>C:\\WINDOWS\\System32\\GroupPolicy\\User</FSPath><Reason>NOTAPPLIED-EMPTY</Reason></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4161"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4163"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4165"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{5794dafd-be60-433f-88a2-1a31939ac01f}",
+        "CSEExtensionName": "Group Policy Drive Maps",
+        "IsExtensionAsyncProcessing": "true",
+        "IsGPOListChanged": "true",
+        "GPOListStatusString": "%%4102",
+        "DescriptionString": "Ksiegowosc - dyski\n",
+        "ApplicableGPOList": "<GPO ID=\"{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\"><Name>Ksiegowosc - dyski</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "62",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Group Policy Drive Maps",
+        "CSEExtensionId": "{5794dafd-be60-433f-88a2-1a31939ac01f}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 8005,
+      "level": 4,
+      "time": "2026-12-21T17:14:32Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyElaspedTimeInSeconds": "0",
+        "ErrorCode": "0",
+        "PrincipalSamName": "FIRMA\\a.nowak",
+        "IsMachine": "0",
+        "IsConnectivityFailure": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5321,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "GP Refresh Attribution",
+        "OperationParameter1": "Group Policy refresh. Target=Machine ParentProcess=\"C:\\Windows\\System32\\cmd.exe\" ParentPID=8824 GPUpdatePID=9208 SessionID=1 Account=\"FIRMA\\a.nowak\""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4004,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyActivityId": "{b7720e0a-ffc2-48d8-b44d-c5d99ba40582}",
+        "PrincipalSamName": "FIRMA\\PC-KSIEGOWA-07$",
+        "IsMachine": "1",
+        "IsDomainJoined": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "IsServiceRestart": "false",
+        "ReasonForSyncProcessing": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5340,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyApplicationMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4114"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4117",
+        "Parameter": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4118",
+        "Parameter": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4115"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4326,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18"
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4096"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4119",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4120",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5308,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCName": "DC01.firma.local",
+        "DCIPAddress": "192.0.2.10"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5326,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCDiscoveryTimeInMilliSeconds": "16",
+        "ErrorCode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5309,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "MachineRole": "2",
+        "NetworkName": "<none>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5310,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PrincipalCNName": "CN=PC-KSIEGOWA-07,OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local",
+        "PrincipalDomainName": "firma.local",
+        "DCName": "\\\\DC01.firma.local",
+        "DCDomainName": "firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5311,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyProcessingMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4126,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4257,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5327,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "NetworkBandwidthInKbps": "1250000000"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5314,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "BandwidthInkbps": "1410065",
+        "IsSlowLink": "false",
+        "ThresholdInkbps": "500",
+        "PolicyApplicationMode": "0",
+        "ErrorCode": "0",
+        "LinkDescription": "%%4113"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5257,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "PolicyDownloadTimeElapsedInMilliseconds": "15"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4216,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5216,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "SaveToCacheTimeElapsedInMilliseconds": "16"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5126,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "NumberOfGPOsDownloaded": "2",
+        "NumberOfGPOsApplicable": "0",
+        "GPODownloadTimeElapsedInMilliseconds": "31"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5312,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Default Domain Policy\nKsiegowosc - komputery\n",
+        "GPOInfoList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name><Version>262148</Version><SOM>LDAP://DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\sysvol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\Machine</FSPath><Extensions>[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}][{827D319E-6EAC-11D2-A4EA-00C04F79F83A}{803E14A0-B4FB-11D0-A0D0-00A0C90F574B}][{B1BE8D72-6EAC-11D2-A4EA-00C04F79F83A}{53D6AB1B-2488-11D1-A28C-00C04FB94F17}]</Extensions></GPO><GPO ID=\"{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\"><Name>Ksiegowosc - komputery</Name><Version>65537</Version><SOM>LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\Machine</FSPath><Extensions>[{35378EAC-683F-11D2-A89A-00C04FBBCFA2}{D02B1F72-3407-48AE-BA88-E8213C6761F1}]</Extensions></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5313,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DescriptionString": "Local Group Policy\n\tNot Applied (Empty)\nKsiegowosc - odfiltrowane\n\tDenied (Security)\n",
+        "GPOInfoList": "<GPO ID=\"Local Group Policy\"><Name>Local Group Policy</Name><Version>0</Version><SOM>Local</SOM><FSPath>C:\\WINDOWS\\System32\\GroupPolicy\\Machine</FSPath><Reason>NOTAPPLIED-EMPTY</Reason></GPO><GPO ID=\"{D10B37E3-134A-4CA5-B2EB-565D606955F8}\"><Name>Ksiegowosc - odfiltrowane</Name><Version>-65535</Version><SOM>LDAP://OU=Ksiegowosc,OU=Komputery,DC=firma,DC=local</SOM><FSPath>\\\\firma.local\\SysVol\\firma.local\\Policies\\{D10B37E3-134A-4CA5-B2EB-565D606955F8}\\Machine</FSPath><Reason>DENIED-SECURITY</Reason></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4161"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4163"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4165"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{35378eac-683f-11d2-a89a-00c04fbbcfa2}",
+        "CSEExtensionName": "Registry",
+        "IsExtensionAsyncProcessing": "false",
+        "IsGPOListChanged": "true",
+        "GPOListStatusString": "%%4102",
+        "DescriptionString": "Default Domain Policy\nKsiegowosc - komputery\n",
+        "ApplicableGPOList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name></GPO><GPO ID=\"{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\"><Name>Ksiegowosc - komputery</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "15",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Registry",
+        "CSEExtensionId": "{35378eac-683f-11d2-a89a-00c04fbbcfa2}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4016,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEExtensionId": "{827d319e-6eac-11d2-a4ea-00c04f79f83a}",
+        "CSEExtensionName": "Security",
+        "IsExtensionAsyncProcessing": "true",
+        "IsGPOListChanged": "true",
+        "GPOListStatusString": "%%4102",
+        "DescriptionString": "Default Domain Policy\n",
+        "ApplicableGPOList": "<GPO ID=\"{31B2F340-016D-11D2-945F-00C04FB984F9}\"><Name>Default Domain Policy</Name></GPO>"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5016,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "CSEElaspedTimeInMilliSeconds": "203",
+        "ErrorCode": "0",
+        "CSEExtensionName": "Security",
+        "CSEExtensionId": "{827d319e-6eac-11d2-a4ea-00c04f79f83a}"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 8004,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyElaspedTimeInSeconds": "0",
+        "ErrorCode": "0",
+        "PrincipalSamName": "FIRMA\\PC-KSIEGOWA-07$",
+        "IsMachine": "1",
+        "IsConnectivityFailure": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5321,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "GP Refresh Attribution",
+        "OperationParameter1": "Group Policy refresh. Target=User ParentProcess=\"C:\\Windows\\System32\\cmd.exe\" ParentPID=8824 GPUpdatePID=9208 SessionID=1 Account=\"FIRMA\\a.nowak\""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4005,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyActivityId": "{fcbd0fea-7c1e-4a87-a763-4849523d76d2}",
+        "PrincipalSamName": "FIRMA\\a.nowak",
+        "IsMachine": "0",
+        "IsDomainJoined": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "IsServiceRestart": "false",
+        "ReasonForSyncProcessing": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5340,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyApplicationMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "InfoDescription": "%%4114"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationDescription": "%%4117",
+        "Parameter": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4118",
+        "Parameter": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "InfoDescription": "%%4115"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4326,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18"
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5320,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "InfoDescription": "%%4096"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationDescription": "%%4119",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "0",
+        "ErrorCode": "0",
+        "OperationDescription": "%%4120",
+        "Parameter": "DC01.firma.local"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5308,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCName": "DC01.firma.local",
+        "DCIPAddress": "192.0.2.10"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5326,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "DCDiscoveryTimeInMilliSeconds": "0",
+        "ErrorCode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5309,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "MachineRole": "2",
+        "NetworkName": ""
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5310,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PrincipalCNName": "CN=Anna Nowak,OU=Ksiegowosc,OU=Uzytkownicy,DC=firma,DC=local",
+        "PrincipalDomainName": "FIRMA.LOCAL",
+        "DCName": "\\\\DC01.firma.local",
+        "DCDomainName": "FIRMA.LOCAL"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5311,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "PolicyProcessingMode": "0"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4126,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4257,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "true"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5327,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "NetworkBandwidthInKbps": "1250000000"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5314,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "BandwidthInkbps": "1410065",
+        "IsSlowLink": "false",
+        "ThresholdInkbps": "500",
+        "PolicyApplicationMode": "0",
+        "ErrorCode": "0",
+        "LinkDescription": "%%4113"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 4017,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationDescription": "%%4131",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 7017,
+      "level": 2,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "OperationElaspedTimeInMilliSeconds": "31",
+        "ErrorCode": "5",
+        "OperationDescription": "%%4132",
+        "Parameter": "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 7257,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "false",
+        "ErrorCode": "5",
+        "PolicyDownloadTimeElapsedInMilliseconds": "46"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 5126,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-21-1000-1000-1000-1101",
+      "data": {
+        "IsMachine": "true",
+        "IsBackgroundProcessing": "true",
+        "IsAsyncProcessing": "false",
+        "NumberOfGPOsDownloaded": "0",
+        "NumberOfGPOsApplicable": "0",
+        "GPODownloadTimeElapsedInMilliseconds": "46"
+      }
+    },
+    {
+      "log": "Microsoft-Windows-GroupPolicy/Operational",
+      "provider": "Microsoft-Windows-GroupPolicy",
+      "id": 8005,
+      "level": 4,
+      "time": "2026-12-21T17:15:42Z",
+      "user": "S-1-5-18",
+      "data": {
+        "PolicyElaspedTimeInSeconds": "0",
+        "ErrorCode": "0",
+        "PrincipalSamName": "FIRMA\\a.nowak",
+        "IsMachine": "0",
+        "IsConnectivityFailure": "false"
+      }
+    }
+  ],
+  "fs": {
+    "files": {
+      "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini": {
+        "text": "[General]\r\nVersion=1\r\n"
+      },
+      "\\\\firma.local\\SysVol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini": {
+        "text": "[General]\r\nVersion=4\r\n"
+      },
+      "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini": {
+        "error": {
+          "kind": "access_denied"
+        }
+      }
+    }
+  }
+}
