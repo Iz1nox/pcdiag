@@ -5,6 +5,10 @@
 //!   (PLAN.md section 11). The names of this computer and account are
 //!   taken from the environment; more can be given with the flags.
 //!   Show the result to the owner before committing it.
+//! - `licenses`: lists the dependencies and their licences for the screen
+//!   "O programie"; run it after a change of the dependencies.
+
+mod licenses;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -12,21 +16,24 @@ use std::process::ExitCode;
 use pcdiag_core::redact::{KnownNames, Redactor, find_leaks};
 
 const USAGE: &str =
-    "usage: cargo xtask redact-fixture <file> [--host NAME] [--user NAME] [--domain NAME]";
+    "usage: cargo xtask redact-fixture <file> [--host NAME] [--user NAME] [--domain NAME]
+       cargo xtask licenses";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        Some("redact-fixture") => match redact_fixture(&args[1..]) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(err) => {
-                eprintln!("error: {err}");
-                ExitCode::FAILURE
-            }
-        },
+    let done = match args.first().map(String::as_str) {
+        Some("redact-fixture") => redact_fixture(&args[1..]),
+        Some("licenses") => licenses::write(),
         _ => {
             eprintln!("{USAGE}");
-            ExitCode::from(64)
+            return ExitCode::from(64);
+        }
+    };
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("error: {err}");
+            ExitCode::FAILURE
         }
     }
 }

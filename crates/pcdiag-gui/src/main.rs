@@ -7,6 +7,7 @@
 
 use std::process::ExitCode;
 
+mod about;
 mod areas;
 #[cfg(test)]
 mod component_tests;

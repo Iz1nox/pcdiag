@@ -4,6 +4,7 @@ import { Theme } from "../theme.slint";
 import { Tr } from "../tr.slint";
 import { TitleBar } from "title-bar.slint";
 import { Sidebar, Screen } from "sidebar.slint";
+import { AboutScreen } from "../about/about-screen.slint";
 import { FixesScreen } from "../fixes/fixes-screen.slint";
 import { ReportsScreen } from "../reports/reports-screen.slint";
 import { ResultsScreen } from "../results/results-screen.slint";
@@ -58,6 +59,9 @@ export component AppWindow inherits Window {
                 horizontal-stretch: 1;
             }
             if root.screen == Screen.fixes: FixesScreen {
+                horizontal-stretch: 1;
+            }
+            if root.screen == Screen.about: AboutScreen {
                 horizontal-stretch: 1;
             }
         }

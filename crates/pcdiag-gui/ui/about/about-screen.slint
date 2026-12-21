@@ -1,0 +1,119 @@
+// About (PLAN.md section 7). `AboutSlint` must stay here, one click from
+// the side menu: the licence of Slint asks for it (README.md).
+
+import { AboutSlint, ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { Card, SectionLabel } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { Page } from "../components/page.slint";
+
+export struct Library {
+    name: string,
+    version: string,
+    license: string,
+}
+
+// Filled by the Rust side.
+export global About {
+    in property <string> version;
+    in property <[Library]> libraries;
+    in property <bool> open-failed;
+    callback open-licenses;
+}
+
+component Body inherits Text {
+    color: Theme.text-2;
+    font-size: Theme.size-body;
+    wrap: word-wrap;
+}
+
+export component AboutScreen inherits Page {
+    title: Tr.t("gui.nav.about");
+    HorizontalLayout {
+        spacing: 14px;
+        Card {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                padding: Theme.space-24;
+                spacing: 10px;
+                alignment: start;
+                Text {
+                    text: Tr.t("gui.app_name") + " " + About.version;
+                    color: Theme.text;
+                    font-size: Theme.size-panel-title;
+                    font-weight: Theme.weight-semibold;
+                }
+                Body { text: Tr.t("gui.about.what"); }
+                Body { text: Tr.t("gui.about.privacy"); }
+                Body { text: Tr.t("gui.about.license"); }
+            }
+        }
+        Card {
+            width: 300px;
+            VerticalLayout {
+                padding: 12px;
+                alignment: center;
+                AboutSlint { height: 110px; }
+            }
+        }
+    }
+    Rectangle { height: 14px; }
+    Card {
+        VerticalLayout {
+            padding: Theme.space-24;
+            padding-bottom: 14px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: Theme.space-24;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 8px;
+                    alignment: center;
+                    SectionLabel { text: Tr.t("gui.about.libraries"); }
+                    Text {
+                        text: About.open-failed ? Tr.t("gui.about.open_failed") : Tr.t("gui.about.libraries.text");
+                        color: About.open-failed ? Theme.warn-text : Theme.muted;
+                        font-size: Theme.size-description;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: center;
+                    Button {
+                        text: Tr.t("gui.about.open_licenses");
+                        kind: ButtonKind.secondary;
+                        compact: true;
+                        clicked => { About.open-licenses(); }
+                    }
+                }
+            }
+            // Only the visible lines of some 270 exist.
+            ListView {
+                height: 240px;
+                for library in About.libraries: HorizontalLayout {
+                    height: 24px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    Text {
+                        width: 240px;
+                        text: library.name + " " + library.version;
+                        color: Theme.text-2;
+                        font-size: Theme.size-description;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: library.license;
+                        color: Theme.subtle;
+                        font-size: Theme.size-description;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

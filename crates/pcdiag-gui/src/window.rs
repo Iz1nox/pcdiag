@@ -9,7 +9,7 @@ use crate::data::DataDir;
 use crate::elevate::{self, Outcome};
 use crate::settings::{self, Store};
 use crate::{AppWindow, Computer as ComputerPanel, Prefs, Rights, ScanMode, Start, Tr};
-use crate::{fixes, start};
+use crate::{about, fixes, start};
 
 /// The size of the mockups, and the smallest supported one, in logical
 /// pixels.
@@ -46,6 +46,7 @@ pub fn connect(app: &AppWindow) {
     app.global::<Tr>()
         .on_t(|key| Catalog::polish().render(&Text::new(key.as_str())).into());
     fixes::connect(app);
+    about::connect(app);
     let weak = app.as_weak();
     slint::Timer::single_shot(std::time::Duration::ZERO, move || {
         if let Some(app) = weak.upgrade() {

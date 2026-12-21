@@ -1000,6 +1000,13 @@ gui.fixes.admin = wymaga administratora
 gui.fixes.copy = Kopiuj polecenie
 gui.fixes.log = Wykonane naprawy
 gui.fixes.log.empty = Program nie wykonał jeszcze żadnej naprawy.
+gui.about.what = Przenośne narzędzie diagnostyczne dla Windows. Sprawdza komputer i mówi po ludzku, co jest nie tak i co z tym zrobić.
+gui.about.privacy = Program niczego nie wysyła i nie szuka aktualizacji. Z siecią łączy się tylko w testach diagnostycznych, a wyniki zostają na tym komputerze.
+gui.about.license = Licencja: MIT albo Apache 2.0, do wyboru. Ikony: Lucide (ISC). Interfejs: Slint na licencji Royalty-free 2.0.
+gui.about.libraries = BIBLIOTEKI
+gui.about.libraries.text = Program korzysta z tych bibliotek open source.
+gui.about.open_licenses = Pełne teksty licencji
+gui.about.open_failed = Nie udało się otworzyć pliku z licencjami.
 
 # --- Fixes: title and effect of each entry of the registry ---------------
 fix.net.flush_dns.title = Wyczyść pamięć DNS

@@ -60,6 +60,11 @@ pub fn reveal(file: &Path) -> io::Result<()> {
     explorer(&format!("/select,\"{}\"", file.display()))
 }
 
+/// Opens a file in the program that Windows has for it.
+pub fn open_file(file: &Path) -> io::Result<()> {
+    explorer(&format!("\"{}\"", file.display()))
+}
+
 /// Explorer reads its command line in its own way, so it gets the text
 /// as it is. A path cannot contain a quotation mark.
 #[cfg(windows)]
