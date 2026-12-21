@@ -73,6 +73,12 @@ Tryb offline (`--offline` albo przełącznik w ustawieniach) wyłącza wszystko,
 
 Ta tabela opisuje stan docelowy i będzie aktualizowana razem z kodem: każdy nowy cel połączenia musi się w niej znaleźć.
 
+## Dane programu
+
+Okno zapisuje ustawienia (`settings.toml`) i 20 ostatnich skanów (`reports\`, pliki JSON) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko plik wskazany w `--json`. Rejestru program nie używa.
+
+Raport zawiera nazwę komputera i konta, adresy i listę programów. Przejrzyj go, zanim wyślesz go komuś spoza firmy.
+
 ## Budowanie
 
 Wymagania: Rust 1.95 lub nowszy (stable, toolchain `x86_64-pc-windows-msvc`), Visual Studio Build Tools z komponentem C++ (MSVC) i Windows SDK.
@@ -95,6 +101,8 @@ Kod pcdiag jest dostępny na licencji do wyboru:
 
 - MIT ([LICENSE-MIT](LICENSE-MIT)), albo
 - Apache License 2.0 ([LICENSE-APACHE](LICENSE-APACHE)).
+
+Lista bibliotek i teksty ich licencji są na ekranie „O programie”. Po zmianie zależności odśwież je przez `cargo xtask licenses`; pilnuje tego test.
 
 Interfejs graficzny (od M5) korzysta z biblioteki [Slint](https://slint.dev) na licencji **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0**. Ta licencja wymaga atrybucji; pcdiag spełnia ją widżetem `AboutSlint` na ekranie „O programie”, dostępnym bezpośrednio z bocznego menu. Wybraliśmy ją zamiast GPLv3 Slinta, żeby kod pcdiag mógł zostać na MIT/Apache. Warunki sprawdzone 2026-12-15 i ponownie 2026-12-21 w paczce Slinta 1.19.1 (nadal wersja 2.0 tej licencji).
 

@@ -281,6 +281,8 @@ Wygląd i zachowanie: **sekcja 8 (Design)** oraz makiety na płótnie „pcdiag 
 
 Wyboru języka nie ma, dopóki jest tylko polski.
 
+Stan po M5: eksport HTML i kopiowanie podsumowania z Raportów oraz uruchamianie napraw z kartą potwierdzenia i logiem dochodzą w M6. Do tego czasu Naprawy pokazują opisy i kopiują polecenia. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
+
 ### CLI
 ```
 pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json] [--html raport.html] [--timeout 10] [--offline]
