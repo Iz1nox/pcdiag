@@ -8,15 +8,26 @@ export component Tile {
     in property <UiStatus> status: UiStatus.idle;
     in property <string> status-text;
     in property <image> icon;
+    // Without it the tile only informs: no hover, no focus, no click.
+    in property <bool> enabled: true;
     callback clicked;
 
-    private property <bool> hovered: touch.has-hover;
+    private property <bool> hovered: touch.has-hover && enabled;
 
     accessible-role: button;
     accessible-label: title;
     accessible-description: status-text;
+    accessible-enabled: enabled;
+    accessible-action-default => { activate(); }
+    forward-focus: focus;
     min-height: 82px;
     preferred-width: 316px;
+
+    function activate() {
+        if root.enabled {
+            root.clicked();
+        }
+    }
 
     // Lifts by 3 px on hover; the layout box stays.
     body := Rectangle {
@@ -25,8 +36,8 @@ export component Tile {
         height: root.height;
         background: Theme.surface;
         border-radius: Theme.radius-panel;
-        border-width: 1px;
-        border-color: root.hovered ? Theme.border-hover : Theme.border;
+        border-width: focus.has-focus ? 2px : 1px;
+        border-color: focus.has-focus ? Theme.accent : root.hovered ? Theme.border-hover : Theme.border;
         animate y, border-color { duration: Theme.hover; easing: Theme.ease; }
 
         HorizontalLayout {
@@ -77,6 +88,20 @@ export component Tile {
     }
 
     touch := TouchArea {
-        clicked => { root.clicked(); }
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.activate(); }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        // See Button: a click must reach the touch area.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.activate();
+                return accept;
+            }
+            reject
+        }
     }
 }
