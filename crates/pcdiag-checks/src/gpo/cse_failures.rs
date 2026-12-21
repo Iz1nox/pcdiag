@@ -8,7 +8,10 @@
 //! - Operational log: 5016 (finished), 6016 (finished with a warning),
 //!   7016 (finished with an error), each with the extension's GUID, name
 //!   and `ErrorCode` (manifest; only 5016 seen in the lab so far). They
-//!   also give the extensions their names.
+//!   also give the extensions their names. Only administrators may read
+//!   this log; for anyone else the names come from
+//!   `Winlogon\GPExtensions\{guid}` (default value), and the user is told
+//!   the history of failures needs an administrator (lab, a.nowak).
 //! - Application log, Group Policy Preferences (`Group Policy Drive
 //!   Maps`...): they write only problems, so any of them is reported.
 //!   Not seen in the lab yet (the lab GPOs worked).
@@ -28,6 +31,13 @@ use pcdiag_core::{
 use super::errors::OPERATIONAL;
 use super::{STATUS, Scope, state_key};
 use crate::common::{Clock, probe_failed};
+
+const EXTENSIONS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\GPExtensions";
+
+/// Extensions built into the Group Policy service: their key under
+/// `EXTENSIONS` has no name (Windows 11). The names are the ones event
+/// 5016 gives them (lab).
+const BUILT_IN: &[(&str, &str)] = &[("{35378eac-683f-11d2-a89a-00c04fbbcfa2}", "Registry")];
 
 const DAYS: i64 = 7;
 const MAX_EVENTS: usize = 500;
@@ -160,6 +170,7 @@ impl Check for CseFailures {
             ctx.probes.events.read(OPERATIONAL, &operational_filter),
             ctx.probes.events.read("Application", &preference_filter),
         );
+        let note = super::operational_note(&operational);
         let operational = operational.unwrap_or_default();
         let preferences = preferences.unwrap_or_default();
 
@@ -172,6 +183,31 @@ impl Check for CseFailures {
                 names
                     .entry(guid.to_ascii_lowercase())
                     .or_insert_with(|| name.clone());
+            }
+        }
+        for ext in &extensions {
+            if names.contains_key(&ext.guid) {
+                continue;
+            }
+            let registered = registry
+                .value(
+                    Hive::LocalMachine,
+                    &format!(r"{EXTENSIONS}\{}", ext.guid),
+                    "",
+                )
+                .await
+                .ok()
+                .flatten()
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .filter(|name| !name.is_empty());
+            let built_in = || {
+                BUILT_IN
+                    .iter()
+                    .find(|(guid, _)| *guid == ext.guid)
+                    .map(|(_, name)| (*name).to_owned())
+            };
+            if let Some(name) = registered.or_else(built_in) {
+                names.insert(ext.guid.clone(), name);
             }
         }
         let name_of = |guid: &str| names.get(guid).cloned().unwrap_or_else(|| guid.to_owned());
@@ -308,6 +344,7 @@ impl Check for CseFailures {
         } else {
             key("summary").arg("count", extensions.len())
         };
+        result_details.extend(note);
         let mut result = CheckResult::evaluated(self.id(), self.category(), summary, findings);
         for (label, value) in result_details {
             result = result.detail(label, value);
@@ -322,7 +359,9 @@ mod tests {
 
     use super::*;
     use crate::common::testing::run_with;
-    use crate::gpo::testing::{LAB_OK, in_domain, key as reg_key, lab_with};
+    use crate::gpo::testing::{
+        LAB_OK, as_plain_user, in_domain, key as reg_key, lab_with, last_detail,
+    };
 
     const DRIVE_MAPS: &str = "{5794DAFD-BE60-433F-88A2-1A31939AC01F}";
 
@@ -352,6 +391,22 @@ mod tests {
                 ("Group Policy Drive Maps", "gpo.scope.user"),
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn plain_user_still_sees_names() {
+        // As a.nowak in the lab: no Operational log, so the names come
+        // from Winlogon\GPExtensions, and the user is told the history
+        // of failures needs an administrator.
+        let r = run_with(&CseFailures, &lab_with(as_plain_user), in_domain()).await;
+        assert_eq!(r.status(), Status::Ok, "{:?}", r.findings());
+        let names: Vec<&str> = r
+            .details()
+            .iter()
+            .filter_map(|d| d.label.get("name"))
+            .collect();
+        assert_eq!(names, ["Registry", "Security", "Group Policy Drive Maps"]);
+        assert_eq!(last_detail(&r), "gpo.operational.denied");
     }
 
     fn drive_maps_failing(json: &mut serde_json::Value) {

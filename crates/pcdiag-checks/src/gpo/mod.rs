@@ -11,7 +11,7 @@
 //! in the lab as a user without administrator rights).
 
 use pcdiag_core::probe::Hive;
-use pcdiag_core::{Ctx, ProbeResult};
+use pcdiag_core::{Ctx, ProbeError, ProbeResult, Text};
 
 pub mod applied;
 pub mod cse_failures;
@@ -50,6 +50,17 @@ impl Scope {
 }
 
 /// The subkey of `State` for a scope: `Machine` or the user's SID.
+/// What a failed read of the Operational log hides, as a detail. Only
+/// administrators may read that log (its channelAccess), so a user who
+/// is not one sees less, and is told so instead of seeing nothing.
+pub(crate) fn operational_note<T>(read: &ProbeResult<T>) -> Option<(Text, String)> {
+    match read {
+        Ok(_) => None,
+        Err(ProbeError::AccessDenied) => Some((Text::new("gpo.operational.denied"), String::new())),
+        Err(err) => Some((Text::new("gpo.operational.failed"), err.to_string())),
+    }
+}
+
 pub(crate) async fn state_key(ctx: &Ctx, scope: Scope) -> ProbeResult<String> {
     match scope {
         Scope::Computer => Ok("Machine".to_owned()),
@@ -138,6 +149,20 @@ pub(crate) mod testing {
             .iter_mut()
             .find(|k| k["path"] == path)
             .unwrap_or_else(|| panic!("no key {path}"))
+    }
+
+    /// What a user who is not an administrator gets: the Group Policy
+    /// Operational log refuses to be read (its channelAccess allows
+    /// SYSTEM, administrators and service accounts only; lab, a.nowak).
+    pub(crate) fn as_plain_user(json: &mut serde_json::Value) {
+        json["event_errors"] = serde_json::json!({
+            "Microsoft-Windows-GroupPolicy/Operational": {"kind": "access_denied"}
+        });
+    }
+
+    /// The last detail of `result`, by key.
+    pub(crate) fn last_detail(result: &pcdiag_core::CheckResult) -> &str {
+        result.details().last().map_or("", |d| d.label.key.as_str())
     }
 
     pub(crate) fn in_domain() -> pcdiag_core::Environment {

@@ -651,6 +651,28 @@
           "dword": 0
         }
       }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\GPExtensions\\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}"
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\GPExtensions\\{827D319E-6EAC-11D2-A4EA-00C04F79F83A}",
+      "values": {
+        "": {
+          "sz": "Security"
+        }
+      }
+    },
+    {
+      "hive": "HKLM",
+      "path": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\\GPExtensions\\{5794DAFD-BE60-433F-88A2-1A31939AC01F}",
+      "values": {
+        "": {
+          "sz": "Group Policy Drive Maps"
+        }
+      }
     }
   ],
   "events": [

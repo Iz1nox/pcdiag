@@ -60,12 +60,9 @@ impl Check for SlowLink {
             max_events: 50,
             max_level: None,
         };
-        let estimates = ctx
-            .probes
-            .events
-            .read(OPERATIONAL, &filter)
-            .await
-            .unwrap_or_default();
+        let estimates = ctx.probes.events.read(OPERATIONAL, &filter).await;
+        let note = super::operational_note(&estimates);
+        let estimates = estimates.unwrap_or_default();
 
         let mut findings = Vec::new();
         let mut result_details = Vec::new();
@@ -138,6 +135,7 @@ impl Check for SlowLink {
         } else {
             key("summary")
         };
+        result_details.extend(note);
         let mut result = CheckResult::evaluated(self.id(), self.category(), summary, findings);
         for (label, value) in result_details {
             result = result.detail(label, value);
@@ -152,7 +150,9 @@ mod tests {
 
     use super::*;
     use crate::common::testing::run_with;
-    use crate::gpo::testing::{LAB_OK, in_domain, key as reg_key, lab_with};
+    use crate::gpo::testing::{
+        LAB_OK, as_plain_user, in_domain, key as reg_key, lab_with, last_detail,
+    };
 
     #[tokio::test]
     async fn lab_link_is_fast() {
@@ -162,6 +162,13 @@ mod tests {
         assert_eq!(d.label.get("scope"), Some("gpo.scope.user"));
         assert_eq!(d.label.get("kbps"), Some("1410065"));
         assert_eq!(d.label.get("threshold"), Some("500"));
+    }
+
+    #[tokio::test]
+    async fn plain_user_is_told_the_speed_needs_an_administrator() {
+        let r = run_with(&SlowLink, &lab_with(as_plain_user), in_domain()).await;
+        assert_eq!(r.status(), Status::Ok);
+        assert_eq!(last_detail(&r), "gpo.operational.denied");
     }
 
     #[tokio::test]

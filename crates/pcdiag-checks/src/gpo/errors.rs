@@ -258,6 +258,7 @@ impl Check for GpoErrors {
         };
         // Without the Operational log (disabled, or no access) the System
         // errors still say most of it.
+        let note = super::operational_note(&operational);
         let operational = operational.unwrap_or_default();
 
         let successes: Vec<(Scope, i64)> = successes
@@ -418,6 +419,7 @@ impl Check for GpoErrors {
         } else {
             key("summary_over").arg("count", groups.len())
         };
+        result_details.extend(note);
         let mut result = CheckResult::evaluated(self.id(), self.category(), summary, findings);
         for (label, value) in result_details {
             result = result.detail(label, value);
@@ -433,7 +435,7 @@ mod tests {
 
     use super::*;
     use crate::common::testing::run_with;
-    use crate::gpo::testing::{LAB_OK, in_domain, lab_with};
+    use crate::gpo::testing::{LAB_OK, as_plain_user, in_domain, lab_with, last_detail};
 
     #[test]
     fn mapping_file_parses_and_has_texts() {
@@ -489,6 +491,19 @@ mod tests {
         assert_eq!(d.label.get("count"), Some("1"));
         assert_eq!(d.label.get("when"), Some("2026-12-19 18:59"));
         assert_eq!(d.label.get("state"), Some("gpo.errors.state.over"));
+    }
+
+    #[tokio::test]
+    async fn plain_user_is_told_the_details_need_an_administrator() {
+        let fixture = lab_with(|json| {
+            before_gpupdate(json);
+            as_plain_user(json);
+        });
+        let r = run_with(&GpoErrors, &fixture, in_domain()).await;
+        // The System log is enough for the error itself.
+        assert_eq!(r.status(), Status::Fail);
+        assert_eq!(r.findings()[0].title.key, "gpo.event.no_dc_network.title");
+        assert_eq!(last_detail(&r), "gpo.operational.denied");
     }
 
     /// The lab fixture up to the blocked port: no gpupdate afterwards.

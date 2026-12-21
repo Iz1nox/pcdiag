@@ -296,6 +296,8 @@ domain.sysvol.detail.failed = {path}: niedostępny
 # --- GPO: shared ----------------------------------------------------------------
 gpo.scope.computer = komputer
 gpo.scope.user = użytkownik
+gpo.operational.denied = Szczegóły z dziennika zasad grupy (Operational) widzi tylko administrator: uruchom pcdiag jako administrator, by je zobaczyć
+gpo.operational.failed = Nie udało się odczytać dziennika zasad grupy (Operational)
 
 # --- gpo.last_apply ---------------------------------------------------------------
 gpo.last_apply.title = Ostatnie przetwarzanie zasad grupy
