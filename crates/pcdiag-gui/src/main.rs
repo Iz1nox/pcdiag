@@ -6,7 +6,26 @@
 // diagnostic output during development.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-fn main() {
-    // M0: no window yet. Touch the engine so the dependency is real.
-    let _version = pcdiag_core::VERSION;
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    // `pcdiag.exe worker ...`: the scan's own worker process (PLAN.md
+    // section 3.2, layer 4), so the GUI does not need pcdiag-cli.exe.
+    if let Some(worker) = pcdiag_scan::WorkerArgs::parse(&args) {
+        return match worker {
+            Ok(worker) => ExitCode::from(serve(&worker)),
+            Err(_) => ExitCode::from(64),
+        };
+    }
+    // M5 step (b) opens the window here.
+    ExitCode::SUCCESS
+}
+
+fn serve(worker: &pcdiag_scan::WorkerArgs) -> u8 {
+    let mut registry = pcdiag_core::Registry::new();
+    if pcdiag_checks::register_all(&mut registry).is_err() {
+        return 70;
+    }
+    pcdiag_scan::serve(worker, &registry, pcdiag_probes::windows_probes())
 }

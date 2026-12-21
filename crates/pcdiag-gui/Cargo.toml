@@ -12,4 +12,7 @@ name = "pcdiag"
 path = "src/main.rs"
 
 [dependencies]
+pcdiag-checks.workspace = true
 pcdiag-core.workspace = true
+pcdiag-probes.workspace = true
+pcdiag-scan.workspace = true
