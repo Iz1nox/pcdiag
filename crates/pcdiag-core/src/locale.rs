@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::model::CheckResult;
+use crate::model::{CheckResult, Detail};
 use crate::text::Text;
 
 const POLISH: &str = include_str!("../locales/pl.txt");
@@ -96,6 +96,21 @@ impl Catalog {
         match self.template(&text.key) {
             Some(t) => fill(self, t, text),
             None => text.key.clone(),
+        }
+    }
+
+    /// "Label: value" for plain labels, the label alone when its template
+    /// already shows the value through placeholders.
+    #[must_use]
+    pub fn detail_line(&self, detail: &Detail) -> String {
+        let label = self.render(&detail.label);
+        let shows_value = self
+            .template(&detail.label.key)
+            .is_some_and(|t| t.contains('{'));
+        if shows_value || detail.value.is_empty() {
+            label
+        } else {
+            format!("{label}: {}", detail.value)
         }
     }
 

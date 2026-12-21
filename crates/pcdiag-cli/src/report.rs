@@ -71,29 +71,6 @@ pub struct RenderedFinding {
     pub steps: Vec<String>,
 }
 
-/// Title of a check by id; the id itself for an unknown one.
-pub fn title_of(registry: &Registry, result: &CheckResult) -> Text {
-    registry
-        .all()
-        .iter()
-        .find(|c| &c.id() == result.id())
-        .map_or_else(|| Text::new(result.id().as_str()), |c| c.title())
-}
-
-/// "Label: value" for plain labels, the label alone when its template
-/// already shows the value through placeholders.
-pub fn detail_line(catalog: &Catalog, detail: &pcdiag_core::Detail) -> String {
-    let label = catalog.render(&detail.label);
-    let shows_value = catalog
-        .template(&detail.label.key)
-        .is_some_and(|t| t.contains('{'));
-    if shows_value || detail.value.is_empty() {
-        label
-    } else {
-        format!("{label}: {}", detail.value)
-    }
-}
-
 impl<'a> Report<'a> {
     pub fn new(
         results: &'a [CheckResult],
@@ -120,13 +97,9 @@ impl<'a> Report<'a> {
             .map(|r| ReportResult {
                 result: r,
                 text: Rendered {
-                    title: render(&title_of(registry, r)),
+                    title: render(&registry.title(r.id())),
                     summary: render(r.summary()),
-                    details: r
-                        .details()
-                        .iter()
-                        .map(|d| detail_line(catalog, d))
-                        .collect(),
+                    details: r.details().iter().map(|d| catalog.detail_line(d)).collect(),
                     findings: r
                         .findings()
                         .iter()

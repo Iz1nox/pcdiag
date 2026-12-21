@@ -5,8 +5,6 @@ use std::fmt::Write;
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::{CheckResult, Mode, Registry, Status, Text};
 
-use crate::report::{detail_line, title_of};
-
 fn status_text(status: Status) -> Text {
     Text::new(match status {
         Status::Ok => "status.ok",
@@ -44,7 +42,7 @@ pub fn results(results: &[CheckResult], registry: &Registry, catalog: &Catalog) 
         let _ = writeln!(
             out,
             "\n[{status:<width$}] {}: {}",
-            catalog.render(&title_of(registry, r)),
+            catalog.render(&registry.title(r.id())),
             catalog.render(r.summary())
         );
         for f in r.findings() {
@@ -78,7 +76,7 @@ pub fn results(results: &[CheckResult], registry: &Registry, catalog: &Catalog) 
             }
         }
         for d in r.details() {
-            let _ = writeln!(out, "    - {}", detail_line(catalog, d));
+            let _ = writeln!(out, "    - {}", catalog.detail_line(d));
         }
     }
     let [ok, warning, fail, error, skipped] = counts;

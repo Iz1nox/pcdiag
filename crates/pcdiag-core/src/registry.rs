@@ -6,6 +6,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use crate::check::{Check, Environment};
+use crate::id::CheckId;
 use crate::model::{CheckResult, Mode};
 use crate::text::Text;
 
@@ -58,6 +59,16 @@ impl Registry {
     #[must_use]
     pub fn all(&self) -> &[Arc<dyn Check>] {
         &self.checks
+    }
+
+    /// Title of a check for people; the id itself for one that is not
+    /// registered (a report of another version).
+    #[must_use]
+    pub fn title(&self, id: &CheckId) -> Text {
+        self.checks
+            .iter()
+            .find(|c| c.id() == *id)
+            .map_or_else(|| Text::new(id.as_str()), |c| c.title())
     }
 
     /// Checks that run in `mode`, in registration order. Their count is
@@ -146,7 +157,6 @@ mod tests {
 
     use super::*;
     use crate::check::{Ctx, DESK_ONLY, HOME_AND_DESK};
-    use crate::id::CheckId;
     use crate::model::{Category, Status};
 
     struct Dummy {
