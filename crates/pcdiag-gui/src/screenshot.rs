@@ -11,6 +11,7 @@ use std::path::Path;
 use slint::{ComponentHandle, Rgb8Pixel};
 
 use crate::Screen;
+use crate::computer::{Computer, Rights};
 use crate::headless::Headless;
 
 /// Options of the hidden `--screenshot` command.
@@ -94,6 +95,7 @@ pub fn capture(options: &Options) -> Result<(), String> {
         let app = crate::AppWindow::new().map_err(|e| e.to_string())?;
         crate::window::connect(&app);
         app.set_screen(screen);
+        crate::window::show_computer(&app, &mockup_computer());
         app.show().map_err(|e| e.to_string())?;
         Box::new(app)
     };
@@ -112,6 +114,18 @@ pub fn capture(options: &Options) -> Result<(), String> {
         options.height,
         &pixels,
     )
+}
+
+/// The computer of the mockups, never the real one: the pictures may be
+/// shown to others.
+pub fn mockup_computer() -> Computer {
+    Computer {
+        name: Some("PC-KSIEGOWA-07".into()),
+        system: Some("Windows 11 Pro 24H2".into()),
+        user: Some("FIRMA\\a.nowak".into()),
+        network: Some("firma.local".into()),
+        admin: Some(Rights::Standard),
+    }
 }
 
 fn screen(page: &str) -> Result<Screen, String> {

@@ -9,6 +9,8 @@ use std::process::ExitCode;
 
 #[cfg(test)]
 mod component_tests;
+mod computer;
+mod elevate;
 mod headless;
 mod screenshot;
 mod window;

@@ -81,7 +81,7 @@ export component Button {
             Text {
                 text: root.text;
                 color: root.kind == ButtonKind.primary ? Theme.on-accent : Theme.text;
-                font-size: root.compact ? Theme.size-description + 1px : root.kind == ButtonKind.action ? Theme.size-body : 15px;
+                font-size: root.compact ? Theme.size-description : root.kind == ButtonKind.action ? Theme.size-body : 15px;
                 font-weight: root.kind == ButtonKind.primary ? Theme.weight-semibold : 500;
                 vertical-alignment: center;
             }

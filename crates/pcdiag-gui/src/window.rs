@@ -4,7 +4,9 @@ use pcdiag_core::Text;
 use pcdiag_core::locale::Catalog;
 use slint::{ComponentHandle, PhysicalPosition, PhysicalSize, PlatformError};
 
-use crate::{AppWindow, Tr};
+use crate::computer::{self, Computer};
+use crate::elevate::{self, Outcome};
+use crate::{AppWindow, Computer as ComputerPanel, Rights, Tr};
 
 /// The size of the mockups, and the smallest supported one, in logical
 /// pixels.
@@ -26,6 +28,8 @@ pub fn run() -> Result<(), PlatformError> {
         app.window().set_size(size);
         app.window().set_position(position);
     }
+    read_computer(&app);
+    connect_elevation(&app);
     app.run()
 }
 
@@ -33,6 +37,89 @@ pub fn run() -> Result<(), PlatformError> {
 pub fn connect(app: &AppWindow) {
     app.global::<Tr>()
         .on_t(|key| Catalog::polish().render(&Text::new(key.as_str())).into());
+}
+
+/// Fills the panel "Ten komputer" from a thread of its own.
+fn read_computer(app: &AppWindow) {
+    let app = app.as_weak();
+    std::thread::spawn(move || {
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return;
+        };
+        let probes = pcdiag_probes::windows_probes();
+        runtime.block_on(computer::read(
+            &probes,
+            |text| Catalog::polish().render(text),
+            |known| {
+                let _ = app.upgrade_in_event_loop(move |app| show_computer(&app, &known));
+            },
+        ));
+        // A probe call that hangs must not keep this thread.
+        runtime.shutdown_background();
+    });
+}
+
+pub fn show_computer(app: &AppWindow, computer: &Computer) {
+    let panel = app.global::<ComputerPanel>();
+    let text = |value: &Option<String>| value.clone().unwrap_or_default().into();
+    panel.set_name(text(&computer.name));
+    panel.set_system(text(&computer.system));
+    panel.set_user(text(&computer.user));
+    panel.set_network(text(&computer.network));
+    let (rights, key) = match computer.admin {
+        None => (Rights::Unknown, None),
+        Some(computer::Rights::Unknown) => (Rights::Unknown, Some("gui.computer.unknown")),
+        Some(computer::Rights::Standard) => {
+            (Rights::Standard, Some("gui.computer.rights.standard"))
+        }
+        Some(computer::Rights::Administrator) => (
+            Rights::Administrator,
+            Some("gui.computer.rights.administrator"),
+        ),
+    };
+    panel.set_rights(rights);
+    panel.set_rights_text(
+        key.map(|key| Catalog::polish().render(&Text::new(key)))
+            .unwrap_or_default()
+            .into(),
+    );
+}
+
+/// The administrator buttons: UAC on a thread of its own, then this copy
+/// closes if the elevated one started.
+fn connect_elevation(app: &AppWindow) {
+    let weak = app.as_weak();
+    app.global::<ComputerPanel>().on_elevate(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let panel = app.global::<ComputerPanel>();
+        panel.set_elevating(true);
+        panel.set_elevate_error("".into());
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            let outcome = elevate::restart_as_admin();
+            let _ = weak.upgrade_in_event_loop(move |app| elevation_ended(&app, outcome));
+        });
+    });
+}
+
+fn elevation_ended(app: &AppWindow, outcome: Outcome) {
+    let panel = app.global::<ComputerPanel>();
+    panel.set_elevating(false);
+    match outcome {
+        Outcome::Started => {
+            let _ = app.hide();
+        }
+        // The user knows: they have just said no.
+        Outcome::Declined => {}
+        Outcome::Failed(code) => panel.set_elevate_error(
+            Catalog::polish()
+                .render(&Text::new("gui.computer.elevate_failed").arg("code", code))
+                .into(),
+        ),
+    }
 }
 
 /// Minimizes the window through Windows itself. Slint follows: it reads
@@ -178,7 +265,7 @@ mod tests {
         assert_eq!(position, PhysicalPosition::new(0, 0));
     }
 
-    /// Every `"gui...."` key in the .slint files has a Polish text, and
+    /// Every `gui....` key in the .slint and .rs files has a Polish text, and
     /// every such text is used.
     #[test]
     fn ui_texts_and_catalog_match() {
@@ -187,27 +274,64 @@ mod tests {
                 let path = entry.unwrap().path();
                 if path.is_dir() {
                     collect(&path, keys);
-                } else if path.extension().is_some_and(|e| e == "slint") {
+                } else if path.extension().is_some_and(|e| e == "slint" || e == "rs") {
                     let source = std::fs::read_to_string(&path).unwrap();
-                    for part in source.split("\"gui.").skip(1) {
-                        keys.insert(format!("gui.{}", part.split('"').next().unwrap()));
+                    for part in source.split(concat!("\"gui", ".")).skip(1) {
+                        keys.insert(format!("gui{}{}", '.', part.split('"').next().unwrap()));
                     }
                 }
             }
         }
         let mut used = std::collections::BTreeSet::new();
-        collect(
-            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui"),
-            &mut used,
-        );
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        collect(&root.join("ui"), &mut used);
+        collect(&root.join("src"), &mut used);
         let written: std::collections::BTreeSet<String> =
             include_str!("../../pcdiag-core/locales/pl.txt")
                 .lines()
-                .filter(|l| l.starts_with("gui."))
+                .filter(|l| l.starts_with(concat!("gui", ".")))
                 .map(|l| l.split(" = ").next().unwrap().to_owned())
                 .collect();
         assert!(used.len() > 5, "found only {used:?}");
         assert_eq!(used, written);
+    }
+
+    #[test]
+    fn the_administrator_button_and_its_answers() {
+        let headless = Headless::install(1280, 800).unwrap();
+        let app = AppWindow::new().unwrap();
+        connect(&app);
+        let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+        let count = asked.clone();
+        app.global::<ComputerPanel>()
+            .on_elevate(move || count.set(count.get() + 1));
+        let mut computer = crate::screenshot::mockup_computer();
+        show_computer(&app, &computer);
+        app.show().unwrap();
+        headless.settle();
+
+        headless.click(128.0, 568.0);
+        assert_eq!(asked.get(), 1, "card on the start screen");
+        app.set_screen(Screen::Results);
+        headless.settle();
+        headless.click(212.0, 752.0);
+        assert_eq!(asked.get(), 2, "shield on the other screens");
+        app.global::<ComputerPanel>().set_elevating(true);
+        headless.click(212.0, 752.0);
+        assert_eq!(asked.get(), 2, "the UAC window is already open");
+
+        elevation_ended(&app, Outcome::Declined);
+        let panel = app.global::<ComputerPanel>();
+        assert_eq!(panel.get_elevate_error(), "", "saying no is not an error");
+        assert!(!panel.get_elevating());
+        elevation_ended(&app, Outcome::Failed(5));
+        assert!(panel.get_elevate_error().contains("(błąd 5)"));
+
+        computer.admin = Some(computer::Rights::Administrator);
+        show_computer(&app, &computer);
+        headless.settle();
+        headless.click(212.0, 752.0);
+        assert_eq!(asked.get(), 2, "no button for an administrator");
     }
 
     #[test]

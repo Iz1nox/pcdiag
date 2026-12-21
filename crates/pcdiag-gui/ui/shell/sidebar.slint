@@ -4,6 +4,7 @@ import { Theme } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
 import { Card } from "../components/card.slint";
+import { ComputerCard, ComputerFooter } from "computer.slint";
 
 export enum Screen {
     start,
@@ -70,25 +71,39 @@ export component Sidebar {
     in-out property <Screen> screen;
     width: Theme.sidebar-width;
 
-    Card {
-        VerticalLayout {
-            accessible-role: tab-list;
-            padding: 8px;
-            spacing: 2px;
-            alignment: start;
-            for item in [
-                { screen: Screen.start, text: Tr.t("gui.nav.start"), icon: Icons.house },
-                { screen: Screen.results, text: Tr.t("gui.nav.results"), icon: Icons.text },
-                { screen: Screen.reports, text: Tr.t("gui.nav.reports"), icon: Icons.file-text },
-                { screen: Screen.fixes, text: Tr.t("gui.nav.fixes"), icon: Icons.wrench },
-                { screen: Screen.settings, text: Tr.t("gui.nav.settings"), icon: Icons.settings },
-                { screen: Screen.about, text: Tr.t("gui.nav.about"), icon: Icons.info },
-            ]: NavItem {
-                text: item.text;
-                icon: item.icon;
-                active: root.screen == item.screen;
-                clicked => { root.screen = item.screen; }
+    VerticalLayout {
+        spacing: 12px;
+        menu := Card {
+            // The menu alone on the start screen, the whole height elsewhere.
+            vertical-stretch: root.screen == Screen.start ? 0 : 1;
+            VerticalLayout {
+                accessible-role: tab-list;
+                padding: 8px;
+                spacing: 2px;
+                alignment: start;
+                for item in [
+                    { screen: Screen.start, text: Tr.t("gui.nav.start"), icon: Icons.house },
+                    { screen: Screen.results, text: Tr.t("gui.nav.results"), icon: Icons.text },
+                    { screen: Screen.reports, text: Tr.t("gui.nav.reports"), icon: Icons.file-text },
+                    { screen: Screen.fixes, text: Tr.t("gui.nav.fixes"), icon: Icons.wrench },
+                    { screen: Screen.settings, text: Tr.t("gui.nav.settings"), icon: Icons.settings },
+                    { screen: Screen.about, text: Tr.t("gui.nav.about"), icon: Icons.info },
+                ]: NavItem {
+                    text: item.text;
+                    icon: item.icon;
+                    active: root.screen == item.screen;
+                    clicked => { root.screen = item.screen; }
+                }
             }
+            if root.screen != Screen.start: ComputerFooter {
+                x: Theme.space-18 + 4px;
+                y: parent.height - self.height - 16px;
+                width: parent.width - self.x - 14px;
+                height: 40px;
+            }
+        }
+        if root.screen == Screen.start: ComputerCard {
+            vertical-stretch: 1;
         }
     }
 }

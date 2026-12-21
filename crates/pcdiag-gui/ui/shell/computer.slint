@@ -1,0 +1,202 @@
+// "Ten komputer": the full card of the start screen and the compact
+// footer of the other screens (PLAN.md section 7).
+
+import { Theme } from "../theme.slint";
+import { Icons } from "../icons.slint";
+import { Tr } from "../tr.slint";
+import { Card, SectionLabel } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+
+export enum Rights {
+    // Still being read, or unreadable: no colour and no button.
+    unknown,
+    standard,
+    administrator,
+}
+
+// Filled by the Rust side; an empty text is one still being read.
+export global Computer {
+    in property <string> name;
+    in property <string> system;
+    in property <string> user;
+    in property <string> network;
+    in property <Rights> rights: Rights.unknown;
+    in property <string> rights-text;
+    // The UAC window is open.
+    in property <bool> elevating: false;
+    // Why the elevated start failed, or empty.
+    in property <string> elevate-error;
+    callback elevate;
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: Theme.text;
+    spacing: 8px;
+    Text {
+        text: root.label;
+        color: Theme.subtle;
+        font-size: Theme.size-description;
+        horizontal-stretch: 0;
+    }
+    Text {
+        text: root.value;
+        color: root.value-color;
+        font-size: Theme.size-description;
+        horizontal-alignment: right;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+}
+
+// Space that gives way first when the window is low.
+component Gap inherits Rectangle {
+    in property <length> size;
+    preferred-height: size;
+    min-height: size * 0.4;
+    max-height: size;
+}
+
+export component ComputerCard inherits Card {
+    VerticalLayout {
+        padding-left: Theme.space-18;
+        padding-right: Theme.space-18;
+        Gap { size: 20px; }
+        SectionLabel { text: Tr.t("gui.computer.label"); }
+        Gap { size: 16px; }
+        Text {
+            text: Computer.name;
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: Theme.weight-semibold;
+            overflow: elide;
+        }
+        Gap { size: 4px; }
+        Text {
+            text: Computer.system;
+            color: Theme.subtle;
+            font-size: Theme.size-description;
+            overflow: elide;
+        }
+        Gap { size: 16px; }
+        Fact { label: Tr.t("gui.computer.user"); value: Computer.user; }
+        Gap { size: 11px; }
+        Fact { label: Tr.t("gui.computer.network"); value: Computer.network; }
+        Gap { size: 11px; }
+        Fact {
+            label: Tr.t("gui.computer.rights");
+            value: Computer.rights-text;
+            value-color: Computer.rights == Rights.standard ? Theme.warn
+                : Computer.rights == Rights.administrator ? Theme.ok-text : Theme.text;
+        }
+        Gap { size: 18px; }
+        if Computer.rights == Rights.standard: Button {
+            text: Tr.t("gui.computer.elevate");
+            kind: ButtonKind.secondary;
+            compact: true;
+            enabled: !Computer.elevating;
+            clicked => { Computer.elevate(); }
+        }
+        Rectangle { vertical-stretch: 1; min-height: 8px; }
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    source: Computer.elevate-error == "" ? Icons.lock : Icons.shield;
+                    width: 14px;
+                    height: 14px;
+                    colorize: note.color;
+                }
+            }
+            note := Text {
+                text: Computer.elevate-error == "" ? Tr.t("gui.computer.read_only") : Computer.elevate-error;
+                color: Computer.elevate-error == "" ? Theme.subtle : Theme.warn-text;
+                font-size: Theme.size-meta;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        Gap { size: 18px; }
+    }
+}
+
+// Shield button of the footer: the same as the button of the card.
+component ShieldButton inherits Rectangle {
+    callback clicked;
+    in property <bool> enabled: true;
+    accessible-role: button;
+    accessible-label: Tr.t("gui.computer.elevate");
+    accessible-enabled: enabled;
+    accessible-action-default => { activate(); }
+    forward-focus: focus;
+    width: 36px;
+    height: 36px;
+    border-radius: Theme.radius-small;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus ? Theme.accent : touch.has-hover ? Theme.border-hover : Theme.border-strong;
+    background: touch.has-hover ? Theme.raised : transparent;
+    opacity: enabled ? 1 : 0.45;
+    animate background, border-color { duration: Theme.press; easing: Theme.ease; }
+
+    function activate() {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+    Image {
+        source: Icons.shield;
+        width: 16px;
+        height: 16px;
+        colorize: Theme.warn;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.activate(); }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        // See Button: a click must reach the touch area.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.activate();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+export component ComputerFooter {
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Text {
+                text: Computer.name;
+                color: Theme.text;
+                font-size: Theme.size-description;
+                font-weight: Theme.weight-semibold;
+                overflow: elide;
+            }
+            Text {
+                text: Computer.user == "" ? "" : Computer.user + " · " + Computer.network;
+                color: Theme.subtle;
+                font-size: Theme.size-meta;
+                overflow: elide;
+            }
+        }
+        if Computer.rights == Rights.standard: VerticalLayout {
+            alignment: center;
+            ShieldButton {
+                enabled: !Computer.elevating;
+                clicked => { Computer.elevate(); }
+            }
+        }
+    }
+}
