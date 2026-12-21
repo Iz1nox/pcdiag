@@ -1,0 +1,117 @@
+// Fixes (PLAN.md sections 6 and 7). They cannot be started from here
+// yet: that comes with the confirmation card in M6.
+
+import { Theme } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { Card } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { Notice } from "../components/notice.slint";
+import { Page } from "../components/page.slint";
+
+export struct FixEntry {
+    title: string,
+    effect: string,
+    command: string,
+    admin: bool,
+}
+
+// Filled by the Rust side.
+export global Fixes {
+    in property <[FixEntry]> entries;
+    // Index of the command just copied, or -1.
+    in-out property <int> copied: -1;
+    in property <bool> copy-failed;
+    callback copy(index: int);
+}
+
+component Row inherits Card {
+    in property <FixEntry> entry;
+    in property <bool> copied;
+    callback copy;
+    HorizontalLayout {
+        padding: 16px;
+        padding-left: 20px;
+        spacing: Theme.space-24;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 6px;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 10px;
+                Text {
+                    text: root.entry.title;
+                    color: Theme.text;
+                    font-size: 15px;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                }
+                if root.entry.admin: Text {
+                    text: Tr.t("gui.fixes.admin");
+                    color: Theme.warn-text;
+                    font-size: Theme.size-meta;
+                    vertical-alignment: center;
+                }
+            }
+            Text {
+                text: root.entry.effect;
+                color: Theme.muted;
+                font-size: Theme.size-description;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.entry.command;
+                color: Theme.text-2;
+                font-family: Theme.font-mono;
+                font-size: Theme.size-meta;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 0;
+            alignment: center;
+            Button {
+                text: root.copied ? Tr.t("gui.details.copied") : Tr.t("gui.fixes.copy");
+                kind: ButtonKind.secondary;
+                compact: true;
+                clicked => { root.copy(); }
+            }
+        }
+    }
+}
+
+export component FixesScreen inherits Page {
+    title: Tr.t("gui.nav.fixes");
+    lead: Tr.t("gui.fixes.lead");
+    init => { Fixes.copied = -1; }
+    VerticalLayout {
+        padding-bottom: 14px;
+        Notice { text: Fixes.copy-failed ? Tr.t("gui.details.copy_failed") : Tr.t("gui.fixes.not_yet"); }
+    }
+    VerticalLayout {
+        spacing: 10px;
+        for entry[n] in Fixes.entries: Row {
+            entry: entry;
+            copied: Fixes.copied == n;
+            copy => { Fixes.copy(n); }
+        }
+    }
+    Timer {
+        interval: 2s;
+        running: Fixes.copied >= 0;
+        triggered => { Fixes.copied = -1; }
+    }
+    Rectangle { height: 22px; }
+    Text {
+        text: Tr.t("gui.fixes.log");
+        color: Theme.text;
+        font-size: Theme.size-section;
+        font-weight: Theme.weight-semibold;
+    }
+    Rectangle { height: 8px; }
+    Text {
+        text: Tr.t("gui.fixes.log.empty");
+        color: Theme.muted;
+        font-size: Theme.size-body;
+        wrap: word-wrap;
+    }
+}

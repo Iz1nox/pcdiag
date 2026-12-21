@@ -14,6 +14,7 @@ mod computer;
 mod data;
 mod demo;
 mod elevate;
+mod fixes;
 mod headless;
 #[cfg(test)]
 mod motion_tests;
