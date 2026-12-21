@@ -42,11 +42,17 @@ export component Button {
         }
     }
 
-    // Moves up by 1 px on hover; the layout box stays where it is.
+    // Moves up by 1 px on hover and shrinks a little while pressed; the
+    // layout box stays where it is. The size changes instead of a scale:
+    // the software renderer cannot scale.
+    private property <float> scale: pressed ? 0.97 : 1;
+    animate scale { duration: Theme.press; easing: Theme.ease; }
     body := Rectangle {
-        y: root.hovered && !root.pressed ? -1px : 0px;
-        width: root.width;
-        height: root.height;
+        private property <length> lift: root.hovered && !root.pressed ? 1px : 0px;
+        animate lift { duration: Theme.press; easing: Theme.ease; }
+        y: (root.height - self.height) / 2 - lift;
+        width: root.width * root.scale;
+        height: root.height * root.scale;
         border-radius: Theme.radius-row;
         background: root.kind == ButtonKind.primary
             ? (root.hovered ? root.lighter(Theme.accent) : Theme.accent)
@@ -60,12 +66,17 @@ export component Button {
         drop-shadow-offset-y: 6px;
         opacity: root.enabled ? 1 : 0.45;
 
-        animate y, background, border-color, drop-shadow-color {
+        animate background, border-color, drop-shadow-color {
             duration: Theme.press;
             easing: Theme.ease;
         }
 
         row := HorizontalLayout {
+            // The text does not move with the edges.
+            x: (body.width - self.width) / 2;
+            y: (body.height - self.height) / 2;
+            width: root.width;
+            height: root.height;
             padding-left: root.kind == ButtonKind.primary ? 26px : root.compact ? 12px : 18px;
             padding-right: self.padding-left;
             spacing: 10px;

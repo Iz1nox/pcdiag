@@ -29,6 +29,9 @@ export struct StatusColors {
 export global Prefs {
     in-out property <color> accent: #5B8CFF;
     in-out property <bool> reduce-motion: false;
+    // The event loop runs. The first screen is made before that, and its
+    // entry would be over by the time the window shows.
+    in-out property <bool> open: false;
 }
 
 export global Theme {
@@ -129,4 +132,6 @@ export global Theme {
     out property <duration> status-change: reduce-motion ? 0ms : 400ms;
     out property <duration> panel-change: reduce-motion ? 0ms : 400ms;
     out property <duration> enter: reduce-motion ? 0ms : 650ms;
+    // Delay between the parts of a screen that enter one by one.
+    out property <duration> enter-step: reduce-motion ? 0ms : 60ms;
 }

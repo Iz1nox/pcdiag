@@ -8,6 +8,7 @@ import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
 import { Card, SectionLabel, TechBlock, TechLine } from "../components/card.slint";
 import { Button, ButtonKind } from "../components/button.slint";
+import { Enter, EnterState } from "../components/enter.slint";
 import { ListRow } from "../components/list-row.slint";
 import { Notice } from "../components/notice.slint";
 import { StatusDot, StatusPill } from "../components/status.slint";
@@ -67,6 +68,8 @@ export global Results {
     // The row the keyboard is on.
     in property <int> cursor;
     in property <Details> details;
+    // Grows by one whenever `details` turns to another entry.
+    in property <int> details-turn;
     // Text of the copy button after a copy, or empty.
     in-out property <string> copied;
     callback show-all;
@@ -217,11 +220,18 @@ component DetailPanel inherits Card {
     out property <length> wanted-height: content.preferred-height + 2px;
     private property <bool> wide: root.width > 520px;
     private property <Details> d: Results.details;
-    // Another entry is read from its beginning.
-    private property <string> shown: d.title;
-    changed shown => { scroll.content-y = 0px; }
+    // Another entry slides in from the right and is read from its
+    // beginning. `turn` follows the count with a delay, so the distance
+    // between them is what is left of the way.
+    private property <int> wanted-turn: Results.details-turn;
+    private property <float> turn: wanted-turn;
+    private property <float> arrived: max(0, 1 - (wanted-turn - turn));
+    animate turn { duration: Theme.panel-change; easing: Theme.ease; }
+    changed wanted-turn => { scroll.content-y = 0px; }
+    clip: true;
     scroll := ScrollView {
-        x: 1px;
+        x: 1px + (1 - root.arrived) * 10px;
+        opacity: root.arrived;
         y: 1px;
         width: root.width - 2px;
         height: root.height - 2px;
@@ -436,25 +446,27 @@ export component ResultsScreen {
         width: root.width;
         height: root.height;
         padding-top: 7px;
-        Breadcrumb { }
-        HorizontalLayout {
-            Text {
-                text: Results.area == "" ? Tr.t("gui.results.all") : Results.area;
-                color: Theme.text;
-                font-size: Theme.size-results-title;
-                font-weight: Theme.weight-bold;
-                overflow: elide;
-                horizontal-stretch: 1;
+        Enter {
+            Breadcrumb { }
+            HorizontalLayout {
+                Text {
+                    text: Results.area == "" ? Tr.t("gui.results.all") : Results.area;
+                    color: Theme.text;
+                    font-size: Theme.size-results-title;
+                    font-weight: Theme.weight-bold;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                if !root.narrow: VerticalLayout {
+                    alignment: end;
+                    Counts { }
+                }
             }
-            if !root.narrow: VerticalLayout {
-                alignment: end;
+            if root.narrow: HorizontalLayout {
+                padding-top: 8px;
+                alignment: start;
                 Counts { }
             }
-        }
-        if root.narrow: HorizontalLayout {
-            padding-top: 8px;
-            alignment: start;
-            Counts { }
         }
         if Results.incomplete != "": VerticalLayout {
             padding-top: 12px;
@@ -476,17 +488,22 @@ export component ResultsScreen {
         Rectangle { height: 16px; }
         body := Rectangle {
             vertical-stretch: 1;
+            list-enter := EnterState { order: 1; }
+            panel-enter := EnterState { order: 2; }
             list := ResultList {
                 x: 0px;
-                y: 0px;
+                y: list-enter.offset;
+                opacity: list-enter.shown;
                 width: root.narrow ? body.width + 15px : 365px;
                 height: root.narrow ? min(Results.rows-height, body.height * 0.42) : body.height;
             }
             panel := DetailPanel {
                 x: root.narrow ? 0px : list.width;
-                y: root.narrow ? list.height + 12px : 0px;
+                private property <length> top: root.narrow ? list.height + 12px : 0px;
+                y: top + panel-enter.offset;
+                opacity: panel-enter.shown;
                 width: body.width - self.x;
-                height: min(self.wanted-height, body.height - self.y);
+                height: min(self.wanted-height, body.height - top);
             }
         }
     }

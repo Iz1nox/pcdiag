@@ -1,0 +1,48 @@
+// How a new screen appears: its parts fade in and rise into place, one
+// after another (PLAN.md section 8.3).
+
+import { Prefs, Theme } from "../theme.slint";
+
+// The movement alone, for elements that are placed by hand.
+export component EnterState {
+    // Place in the queue, from 0.
+    in property <int> order;
+    // 0 to 1.
+    out property <float> shown: Theme.reduce-motion ? 1 : progress;
+    out property <length> offset: (1 - shown) * 14px;
+    width: 0px;
+    height: 0px;
+    private property <float> progress: 0;
+    animate progress {
+        duration: Theme.enter;
+        delay: root.order * Theme.enter-step;
+        easing: Theme.ease;
+    }
+    private property <bool> open: Prefs.open;
+    changed open => { progress = 1; }
+    init => {
+        if Prefs.open {
+            progress = 1;
+        }
+    }
+}
+
+// A part of a vertical layout. Only the picture moves, not its place.
+export component Enter {
+    in property <int> order;
+    // The width is the one the layout gives, whatever is inside.
+    min-width: 0px;
+    preferred-width: 0px;
+    min-height: content.min-height;
+    preferred-height: content.preferred-height;
+    vertical-stretch: 0;
+    state := EnterState { order: root.order; }
+    content := VerticalLayout {
+        x: 0px;
+        y: state.offset;
+        width: root.width;
+        height: root.height;
+        opacity: state.shown;
+        @children
+    }
+}

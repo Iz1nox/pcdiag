@@ -62,6 +62,25 @@ impl Headless {
         }
     }
 
+    /// Moves the clock by less than a transition takes.
+    #[cfg(test)]
+    pub fn advance(&self, milliseconds: u64) {
+        self.clock
+            .set(self.clock.get() + Duration::from_millis(milliseconds));
+        slint::platform::update_timers_and_animations();
+        self.render();
+    }
+
+    /// Whether anything on the screen still moves, which keeps the CPU
+    /// busy.
+    #[cfg(test)]
+    pub fn moving(&self) -> bool {
+        // Slint knows it from the last redraw of a new moment.
+        self.advance(1);
+        self.window.window().has_active_animations()
+            || slint::platform::duration_until_next_timer_update().is_some()
+    }
+
     pub fn hover(&self, x: f32, y: f32) {
         self.window.dispatch_event(WindowEvent::PointerMoved {
             position: LogicalPosition::new(x, y),

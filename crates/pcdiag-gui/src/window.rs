@@ -42,6 +42,12 @@ pub fn run() -> Result<(), PlatformError> {
 pub fn connect(app: &AppWindow) {
     app.global::<Tr>()
         .on_t(|key| Catalog::polish().render(&Text::new(key.as_str())).into());
+    let weak = app.as_weak();
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+        if let Some(app) = weak.upgrade() {
+            app.global::<Prefs>().set_open(true);
+        }
+    });
 }
 
 /// Turns the animations off when they are off in Windows (Settings ›

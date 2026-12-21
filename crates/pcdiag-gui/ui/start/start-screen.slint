@@ -6,6 +6,7 @@ import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
 import { MainCard } from "../components/card.slint";
 import { Button, ButtonKind } from "../components/button.slint";
+import { Enter, EnterState } from "../components/enter.slint";
 import { Notice } from "../components/notice.slint";
 import { Tile } from "../components/tile.slint";
 import { Computer } from "../shell/computer.slint";
@@ -151,50 +152,66 @@ export component StartScreen inherits ScrollView {
             padding-bottom: 14px;
             Notice { text: Computer.account-notice; }
         }
-        Hero { }
+        Enter { Hero { } }
         Rectangle { height: 22px; }
-        SectionTitle {
-            text: Start.mode == ScanMode.desk ? Tr.t("gui.start.desk.areas") : Tr.t("gui.start.home.areas");
+        Enter {
+            order: 1;
+            SectionTitle {
+                text: Start.mode == ScanMode.desk ? Tr.t("gui.start.desk.areas") : Tr.t("gui.start.home.areas");
+            }
         }
         Rectangle { height: 23px; }
         Rectangle {
             private property <int> rows: ceil(Start.tiles.length / root.columns);
             height: rows * root.tile-height + max(rows - 1, 0) * root.gap;
-            for tile[n] in Start.tiles: Tile {
+            for tile[n] in Start.tiles: Rectangle {
                 x: mod(n, root.columns) * (root.tile-width + root.gap);
                 y: floor(n / root.columns) * (root.tile-height + root.gap);
                 width: root.tile-width;
                 height: root.tile-height;
-                title: tile.title;
-                icon: tile.icon;
-                status: tile.status;
-                status-text: tile.status-text;
-                enabled: Start.phase == ScanPhase.done;
-                clicked => { Start.open-area(n); }
+                enter := EnterState { order: 2 + n; }
+                Tile {
+                    y: enter.offset;
+                    width: 100%;
+                    height: 100%;
+                    opacity: enter.shown;
+                    title: tile.title;
+                    icon: tile.icon;
+                    status: tile.status;
+                    status-text: tile.status-text;
+                    enabled: Start.phase == ScanPhase.done;
+                    clicked => { Start.open-area(n); }
+                }
             }
         }
         Rectangle { height: 22px; }
-        SectionTitle { text: Tr.t("gui.start.actions"); }
+        Enter {
+            order: 5;
+            SectionTitle { text: Tr.t("gui.start.actions"); }
+        }
         Rectangle { height: 11px; }
         // Not active yet: they arrive with the fixes and reports (M6),
         // with the confirmation card that every change needs.
-        FlexboxLayout {
-            spacing: 10px;
-            for action in Start.mode == ScanMode.desk ? [
-                { text: Tr.t("gui.action.gpupdate"), icon: Icons.refresh-cw },
-                { text: Tr.t("gui.action.klist_purge"), icon: Icons.key },
-                { text: Tr.t("gui.action.register_dns"), icon: Icons.globe },
-                { text: Tr.t("gui.action.copy_ticket"), icon: Icons.clipboard },
-            ] : [
-                { text: Tr.t("gui.action.flush_dns"), icon: Icons.globe },
-                { text: Tr.t("gui.action.time_resync"), icon: Icons.refresh-cw },
-                { text: Tr.t("gui.action.disk_cleanup"), icon: Icons.hard-drive },
-                { text: Tr.t("gui.action.copy_summary"), icon: Icons.clipboard },
-            ]: Button {
-                text: action.text;
-                icon: action.icon;
-                kind: ButtonKind.action;
-                enabled: false;
+        Enter {
+            order: 6;
+            FlexboxLayout {
+                spacing: 10px;
+                for action in Start.mode == ScanMode.desk ? [
+                    { text: Tr.t("gui.action.gpupdate"), icon: Icons.refresh-cw },
+                    { text: Tr.t("gui.action.klist_purge"), icon: Icons.key },
+                    { text: Tr.t("gui.action.register_dns"), icon: Icons.globe },
+                    { text: Tr.t("gui.action.copy_ticket"), icon: Icons.clipboard },
+                ] : [
+                    { text: Tr.t("gui.action.flush_dns"), icon: Icons.globe },
+                    { text: Tr.t("gui.action.time_resync"), icon: Icons.refresh-cw },
+                    { text: Tr.t("gui.action.disk_cleanup"), icon: Icons.hard-drive },
+                    { text: Tr.t("gui.action.copy_summary"), icon: Icons.clipboard },
+                ]: Button {
+                    text: action.text;
+                    icon: action.icon;
+                    kind: ButtonKind.action;
+                    enabled: false;
+                }
             }
         }
     }

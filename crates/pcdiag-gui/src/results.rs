@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use pcdiag_core::locale::Catalog;
-use pcdiag_core::{CheckResult, Finding, Mode, Registry, Severity, Status, Text};
+use pcdiag_core::{CheckId, CheckResult, Finding, Mode, Registry, Severity, Status, Text};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::areas::{self, Area};
@@ -39,6 +39,8 @@ pub struct ResultsScreen {
     app: slint::Weak<AppWindow>,
     registry: Rc<Registry>,
     state: RefCell<State>,
+    /// What the detail panel shows: a check and the number of a finding.
+    entry: RefCell<Option<(CheckId, Option<usize>)>>,
 }
 
 #[derive(Default)]
@@ -60,6 +62,7 @@ pub fn connect(app: &AppWindow, registry: Rc<Registry>) -> Rc<ResultsScreen> {
         app: app.as_weak(),
         registry,
         state: RefCell::default(),
+        entry: RefCell::default(),
     });
     let results = app.global::<Results>();
     results.set_empty_text(text("gui.results.none").into());
@@ -236,6 +239,16 @@ impl ResultsScreen {
                 .and_then(|n| i32::try_from(n).ok())
                 .unwrap_or(-1),
         );
+        // The panel slides in for another entry, not for every redraw.
+        let entry = state.detail.and_then(|row| match row {
+            Row::Finding(check, n) => Some((state.shown[check].id().clone(), Some(n))),
+            Row::Check(check) => Some((state.shown[check].id().clone(), None)),
+            Row::Group(_) => None,
+        });
+        if *self.entry.borrow() != entry {
+            *self.entry.borrow_mut() = entry;
+            results.set_details_turn(results.get_details_turn().wrapping_add(1));
+        }
         results.set_details(
             state
                 .detail

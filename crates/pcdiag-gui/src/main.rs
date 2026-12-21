@@ -14,6 +14,8 @@ mod computer;
 mod demo;
 mod elevate;
 mod headless;
+#[cfg(test)]
+mod motion_tests;
 mod results;
 mod scan;
 mod screenshot;
