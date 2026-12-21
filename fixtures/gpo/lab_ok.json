@@ -6356,13 +6356,13 @@
   "fs": {
     "files": {
       "\\\\firma.local\\SysVol\\firma.local\\Policies\\{CBD96347-5046-4D17-9DA7-35F3ABA6124D}\\gpt.ini": {
-        "text": "[General]\r\nVersion=65537\r\n"
+        "text": "[General]\r\nVersion=1\r\n"
       },
       "\\\\firma.local\\SysVol\\firma.local\\Policies\\{31B2F340-016D-11D2-945F-00C04FB984F9}\\gpt.ini": {
-        "text": "[General]\r\nVersion=262148\r\n"
+        "text": "[General]\r\nVersion=4\r\n"
       },
       "\\\\firma.local\\SysVol\\firma.local\\Policies\\{E2D63B14-49C6-4B82-93FD-442EA6BAD621}\\gpt.ini": {
-        "text": "[General]\r\nVersion=131074\r\n"
+        "text": "[General]\r\nVersion=131072\r\n"
       }
     }
   }

@@ -217,9 +217,9 @@ mod tests {
         assert_eq!(
             names,
             [
-                ("Ksiegowosc - komputery", "65537"),
-                ("Default Domain Policy", "262148"),
-                ("Ksiegowosc - dyski", "131074"),
+                ("Ksiegowosc - komputery", "1"),
+                ("Default Domain Policy", "4"),
+                ("Ksiegowosc - dyski", "131072"),
             ]
         );
     }

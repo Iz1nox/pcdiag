@@ -6,9 +6,15 @@
 //! plan named RSoP, which needs them for the computer). Per GPO:
 //! `AccessDenied` 1 = security filtering ("Denied (Security)" in
 //! gpresult), `WQLFilterPass` 0 = WMI filter false, `GPO-Disabled` 1 =
-//! this half of the GPO is disabled, and a zero version of this half
-//! (low word for the computer, high word for the user) = no settings,
-//! "Not Applied (Empty)". Checked against gpresult in the lab: two
+//! this half of the GPO is disabled, and a zero `Version` word of this
+//! side (low for the computer, high for the user) = no settings, "Not
+//! Applied (Empty)". `Version` is not the version in gpt.ini (user in
+//! the high word, computer in the low one): in the lab an applied GPO
+//! had the version of its own side in both words ("komputery"
+//! 0x00010001, gpt.ini 1; "dyski" 0x00020002, gpt.ini 0x00020000), the
+//! denied one 0xFFFF0001 and Local Group Policy 0. Either word of the
+//! own side is then right; a GPO with settings only for the other side
+//! is not in the lab yet. Checked against gpresult in the lab: two
 //! applied and two filtered for the computer, one applied for a.nowak.
 //! Disabled links come from `GPLink-List` (`Enabled` 0); the GPO itself
 //! is then not in the list, so only its path is known.
