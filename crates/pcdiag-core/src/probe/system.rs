@@ -40,4 +40,10 @@ pub trait SystemProbe: Send + Sync {
     /// Name of the same account, `DOMAIN\user`; for a local account the
     /// domain part is the computer name.
     async fn account_name(&self) -> ProbeResult<String>;
+
+    /// Who is logged on to the desktop this process runs on, in the same
+    /// form. Differs from `account_name` when the program was started as
+    /// another user, e.g. with an administrator's password in UAC.
+    /// `None` when nobody is logged on there (services).
+    async fn session_user(&self) -> ProbeResult<Option<String>>;
 }

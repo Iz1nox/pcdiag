@@ -13,6 +13,7 @@ async fn main() {
     println!("computer_object_dn = {:?}", s.computer_object_dn().await);
     println!("user_sid           = {:?}", s.user_sid().await);
     println!("account_name       = {:?}", s.account_name().await);
+    println!("session_user       = {:?}", s.session_user().await);
 }
 
 #[cfg(not(windows))]

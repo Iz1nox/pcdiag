@@ -26,6 +26,10 @@ use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::Security::{
     GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TOKEN_USER, TokenElevation, TokenUser,
 };
+use windows::Win32::System::RemoteDesktop::{
+    WTS_CURRENT_SESSION, WTS_INFO_CLASS, WTSDomainName, WTSFreeMemory, WTSQuerySessionInformationW,
+    WTSUserName,
+};
 use windows::Win32::System::SystemInformation::{ComputerNameNetBIOS, GetComputerNameExW};
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::{PCWSTR, PWSTR};
@@ -77,6 +81,10 @@ impl SystemProbe for WindowsSystem {
 
     async fn account_name(&self) -> ProbeResult<String> {
         blocking(LOCAL_TIMEOUT, account_name).await
+    }
+
+    async fn session_user(&self) -> ProbeResult<Option<String>> {
+        blocking(LOCAL_TIMEOUT, session_user).await
     }
 }
 
@@ -185,6 +193,34 @@ fn user_sid() -> ProbeResult<String> {
         let _ = LocalFree(Some(HLOCAL(text.0.cast())));
     }
     Ok(sid_text)
+}
+
+fn session_user() -> ProbeResult<Option<String>> {
+    let user = session_text(WTSUserName)?;
+    if user.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(format!("{}\\{user}", session_text(WTSDomainName)?)))
+}
+
+/// One text about the session of this process.
+fn session_text(class: WTS_INFO_CLASS) -> ProbeResult<String> {
+    let mut buffer = PWSTR::null();
+    let mut bytes = 0;
+    // SAFETY: on success the call sets buffer to a NUL-terminated text,
+    // freed below.
+    unsafe {
+        WTSQuerySessionInformationW(None, WTS_CURRENT_SESSION, class, &mut buffer, &mut bytes)
+            .map_err(|e| {
+                win32_error(
+                    WIN32_ERROR::from_error(&e).unwrap_or_default(),
+                    "WTSQuerySessionInformationW",
+                )
+            })?;
+        let text = buffer.to_string().unwrap_or_default();
+        WTSFreeMemory(buffer.as_ptr().cast());
+        Ok(text)
+    }
 }
 
 /// The name comes from the logon session kept by the LSA, so it does not

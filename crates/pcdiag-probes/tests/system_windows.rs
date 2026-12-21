@@ -96,3 +96,13 @@ async fn account_name_agrees_with_whoami() {
         assert!(name.eq_ignore_ascii_case(&whoami), "names differ");
     }
 }
+
+/// Nobody runs the tests under another account than the one logged on;
+/// where the session has no user at all (CI service), there is none.
+#[tokio::test]
+async fn session_user_is_this_account_or_nobody() {
+    let account = WindowsSystem.account_name().await.unwrap();
+    if let Some(user) = WindowsSystem.session_user().await.unwrap() {
+        assert_eq!(user.to_lowercase(), account.to_lowercase());
+    }
+}
