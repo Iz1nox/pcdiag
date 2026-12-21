@@ -16,6 +16,7 @@ pcdiag-checks.workspace = true
 pcdiag-core.workspace = true
 pcdiag-probes.workspace = true
 pcdiag-scan.workspace = true
+png = "0.18.1"
 slint = { version = "1.19.1", features = ["software-renderer-systemfonts"] }
 
 [build-dependencies]

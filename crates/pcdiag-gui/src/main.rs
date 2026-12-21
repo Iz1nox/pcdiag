@@ -8,6 +8,8 @@
 
 use std::process::ExitCode;
 
+mod screenshot;
+
 slint::include_modules!();
 
 fn main() -> ExitCode {
@@ -18,6 +20,16 @@ fn main() -> ExitCode {
         return match worker {
             Ok(worker) => ExitCode::from(serve(&worker)),
             Err(_) => ExitCode::from(64),
+        };
+    }
+    // Hidden: renders a page to PNG for comparison with the mockups.
+    if let Some(options) = screenshot::Options::parse(&args) {
+        return match options.and_then(|o| screenshot::capture(&o)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("pcdiag --screenshot: {err}");
+                ExitCode::from(1)
+            }
         };
     }
     // M5 step (b) opens the window here.

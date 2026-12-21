@@ -3369,6 +3369,7 @@ dependencies = [
  "pcdiag-core",
  "pcdiag-probes",
  "pcdiag-scan",
+ "png",
  "slint",
  "slint-build",
 ]
