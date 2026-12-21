@@ -1,0 +1,184 @@
+// Controls of the settings screen: one of several, and on or off.
+
+import { Theme } from "../theme.slint";
+
+component Option inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    accessible-role: radio-button;
+    accessible-label: text;
+    accessible-checkable: true;
+    accessible-checked: active;
+    accessible-action-default => { clicked(); }
+    border-radius: Theme.radius-tiny;
+    background: active ? Theme.raised : transparent;
+    animate background { duration: Theme.press; easing: Theme.ease; }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.text;
+            color: root.active || touch.has-hover ? Theme.text : Theme.subtle;
+            font-size: Theme.size-description;
+            font-weight: Theme.weight-semibold;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// One Tab stop; the left and right arrows change the choice.
+export component Choice inherits Rectangle {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> current;
+    callback chosen(index: int);
+
+    accessible-role: radio-group;
+    accessible-label: label;
+    forward-focus: focus;
+    height: 36px;
+    border-radius: Theme.radius-small;
+    background: Theme.inset;
+    border-width: focus.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+
+    function choose(index: int) {
+        if index != root.current && index >= 0 && index < root.options.length {
+            root.chosen(index);
+        }
+    }
+
+    HorizontalLayout {
+        padding: 3px;
+        for option[n] in root.options: Option {
+            text: option;
+            active: n == root.current;
+            clicked => { root.choose(n); }
+        }
+    }
+    focus := FocusScope {
+        // See Button: a click must reach the touch area.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow {
+                root.choose(root.current - 1);
+                return accept;
+            }
+            if event.text == Key.RightArrow {
+                root.choose(root.current + 1);
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// The colours of the accent, as round samples.
+export component ColorChoice inherits Rectangle {
+    in property <string> label;
+    in property <[color]> colors;
+    in property <[string]> names;
+    in property <int> current;
+    callback chosen(index: int);
+
+    accessible-role: radio-group;
+    accessible-label: label;
+    forward-focus: focus;
+    height: 36px;
+    width: colors.length * 36px;
+    border-radius: Theme.radius-small;
+    border-width: focus.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+
+    for sample[n] in root.colors: Rectangle {
+        accessible-role: radio-button;
+        accessible-label: root.names[n];
+        accessible-checkable: true;
+        accessible-checked: n == root.current;
+        accessible-action-default => { root.chosen(n); }
+        x: n * 36px;
+        width: 36px;
+        height: 36px;
+        // A ring around the chosen one: a shape, not a colour alone.
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            border-radius: 14px;
+            border-width: 2px;
+            border-color: n == root.current ? Theme.text : sample-touch.has-hover ? Theme.border-hover : transparent;
+        }
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: sample;
+        }
+        sample-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.chosen(n); }
+        }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow && root.current > 0 {
+                root.chosen(root.current - 1);
+                return accept;
+            }
+            if event.text == Key.RightArrow && root.current < root.colors.length - 1 {
+                root.chosen(root.current + 1);
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    callback toggled(on: bool);
+
+    accessible-role: switch;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: on;
+    accessible-action-default => { toggled(!on); }
+    forward-focus: focus;
+    width: 48px;
+    height: 28px;
+    border-radius: 14px;
+    background: on ? Theme.accent : Theme.raised;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus ? Theme.text : touch.has-hover ? Theme.border-hover : Theme.border-strong;
+    animate background { duration: Theme.press; easing: Theme.ease; }
+
+    Rectangle {
+        x: root.on ? root.width - self.width - 5px : 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.on ? Theme.on-accent : Theme.muted;
+        animate x { duration: Theme.press; easing: Theme.ease; }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.on); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.toggled(!root.on);
+                return accept;
+            }
+            reject
+        }
+    }
+}

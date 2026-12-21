@@ -1,0 +1,158 @@
+// Saved scans (PLAN.md section 7): open, show the file, delete.
+
+import { Theme, UiStatus } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { Card } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { Notice } from "../components/notice.slint";
+import { Page } from "../components/page.slint";
+import { StatusDot } from "../components/status.slint";
+
+export struct ReportEntry {
+    title: string,
+    meta: string,
+    status: UiStatus,
+}
+
+// Filled by the Rust side.
+export global Reports {
+    in property <[ReportEntry]> entries;
+    // Why the list is empty, or empty.
+    in property <string> empty-text;
+    in property <string> error;
+    // The report whose deletion waits for a second click, or -1.
+    in-out property <int> deleting: -1;
+    // The list may have changed.
+    callback shown;
+    callback open(index: int);
+    callback reveal(index: int);
+    callback delete(index: int);
+}
+
+component Row inherits Card {
+    in property <ReportEntry> entry;
+    in property <bool> deleting;
+    callback open;
+    callback reveal;
+    callback ask;
+    callback delete;
+    callback keep;
+    height: 72px;
+    accessible-role: list-item;
+    accessible-label: entry.title;
+    accessible-description: entry.meta;
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 16px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            StatusDot {
+                status: root.entry.status;
+                size: 9px;
+                halo: true;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.entry.title;
+                color: Theme.text;
+                font-size: 15px;
+                font-weight: Theme.weight-semibold;
+                overflow: elide;
+            }
+            Text {
+                text: root.entry.meta;
+                color: Theme.subtle;
+                font-size: Theme.size-description;
+                overflow: elide;
+            }
+        }
+        if root.deleting: Text {
+            text: Tr.t("gui.reports.delete.question");
+            color: Theme.warn-text;
+            font-size: Theme.size-description;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                if !root.deleting: Button {
+                    text: Tr.t("gui.reports.open");
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.open(); }
+                }
+                if !root.deleting: Button {
+                    text: Tr.t("gui.reports.reveal");
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.reveal(); }
+                }
+                if !root.deleting: Button {
+                    text: Tr.t("gui.reports.delete");
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.ask(); }
+                }
+                // "Zostaw" stands where "Usuń" was: a double click must
+                // not delete.
+                if root.deleting: Button {
+                    text: Tr.t("gui.reports.delete");
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.delete(); }
+                }
+                if root.deleting: Button {
+                    text: Tr.t("gui.reports.delete.keep");
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.keep(); }
+                }
+            }
+        }
+    }
+}
+
+export component ReportsScreen inherits Page {
+    callback show-results;
+    title: Tr.t("gui.nav.reports");
+    lead: Tr.t("gui.reports.lead");
+    init => {
+        Reports.deleting = -1;
+        Reports.shown();
+    }
+    if Reports.error != "": VerticalLayout {
+        padding-bottom: 14px;
+        Notice { text: Reports.error; }
+    }
+    if Reports.empty-text != "": Text {
+        text: Reports.empty-text;
+        color: Theme.muted;
+        font-size: Theme.size-lead;
+        wrap: word-wrap;
+    }
+    VerticalLayout {
+        spacing: 10px;
+        for entry[n] in Reports.entries: Row {
+            entry: entry;
+            deleting: Reports.deleting == n;
+            open => {
+                Reports.open(n);
+                root.show-results();
+            }
+            reveal => { Reports.reveal(n); }
+            ask => { Reports.deleting = n; }
+            keep => { Reports.deleting = -1; }
+            delete => {
+                Reports.deleting = -1;
+                Reports.delete(n);
+            }
+        }
+    }
+}

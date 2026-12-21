@@ -40,6 +40,24 @@ pub fn play(screen: &StartScreen, finished: usize) {
     }
 }
 
+/// Three saved scans for the screen of the reports.
+pub fn reports(screen: &StartScreen) {
+    let mut entries = Vec::new();
+    for (time, finished) in [
+        ("21.12.2026, 21:07", usize::MAX),
+        ("21.12.2026, 08:15", 21),
+        ("18.12.2026, 14:42", usize::MAX),
+    ] {
+        play(screen, finished);
+        screen.finish();
+        if let Some(mut scan) = screen.last_scan() {
+            time.clone_into(&mut scan.finished_at);
+            entries.push((std::path::PathBuf::new(), scan));
+        }
+    }
+    screen.reports().set(entries);
+}
+
 /// Plain texts: the catalog shows an unknown key as it is.
 fn t(text: &str) -> Text {
     Text::new(text)

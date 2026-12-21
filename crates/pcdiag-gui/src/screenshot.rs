@@ -96,7 +96,12 @@ pub fn capture(options: &Options) -> Result<(), String> {
         crate::window::connect(&app);
         app.set_screen(screen);
         let registry = crate::registry().ok_or("duplicate check id")?;
-        let start = crate::start::connect(&app, registry, crate::scan::run);
+        let start = crate::start::connect(
+            &app,
+            registry,
+            crate::scan::run,
+            crate::settings::Store::load(None),
+        );
         let mut computer = crate::demo::computer();
         if options.page == "start-account" {
             computer.user = Some("FIRMA\\adm.serwis".into());
@@ -122,7 +127,18 @@ pub fn capture(options: &Options) -> Result<(), String> {
             }
             _ => {}
         }
+        let settings = crate::settings::Store::load(None);
+        crate::settings::connect(&app, &settings);
+        app.global::<crate::Settings>()
+            .set_folder(r"C:\Users\a.nowak\AppData\Local\pcdiag".into());
         app.show().map_err(|e| e.to_string())?;
+        headless.settle();
+        if matches!(options.page.as_str(), "reports" | "reports-delete") {
+            crate::demo::reports(&start);
+        }
+        if options.page == "reports-delete" {
+            app.global::<crate::Reports>().set_deleting(1);
+        }
         Box::new(app)
     };
     headless.settle();
@@ -146,7 +162,7 @@ fn screen(page: &str) -> Result<Screen, String> {
     Ok(match page {
         "start" | "start-home" | "start-account" | "start-scan" | "start-done" => Screen::Start,
         "results" | "results-empty" | "results-gpo" => Screen::Results,
-        "reports" => Screen::Reports,
+        "reports" | "reports-empty" | "reports-delete" => Screen::Reports,
         "fixes" => Screen::Fixes,
         "settings" => Screen::Settings,
         "about" => Screen::About,

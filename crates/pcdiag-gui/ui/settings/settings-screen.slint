@@ -1,0 +1,156 @@
+// Settings (PLAN.md section 7). Every change works at once and is kept.
+
+import { Theme } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { Card } from "../components/card.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { Choice, ColorChoice, Toggle } from "../components/choice.slint";
+import { Notice } from "../components/notice.slint";
+import { Page } from "../components/page.slint";
+
+// Filled by the Rust side.
+export global Settings {
+    in property <int> accent;
+    in property <int> animations;
+    in property <int> mode;
+    in property <int> timeout;
+    in property <bool> offline;
+    in property <string> folder;
+    in property <string> error;
+    callback choose-accent(index: int);
+    callback choose-animations(index: int);
+    callback choose-mode(index: int);
+    callback choose-timeout(index: int);
+    // 0 or 1.
+    callback choose-offline(on: int);
+    callback open-folder;
+}
+
+component Entry inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> about;
+    padding-top: 14px;
+    padding-bottom: 14px;
+    padding-left: 20px;
+    padding-right: 20px;
+    spacing: Theme.space-24;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 4px;
+        Text {
+            text: root.title;
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: Theme.weight-semibold;
+        }
+        Text {
+            text: root.about;
+            color: Theme.subtle;
+            font-size: Theme.size-description;
+            wrap: word-wrap;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 0;
+        alignment: center;
+        @children
+    }
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Theme.border;
+}
+
+export component SettingsScreen inherits Page {
+    title: Tr.t("gui.nav.settings");
+    if Settings.error != "": VerticalLayout {
+        padding-bottom: 14px;
+        Notice { text: Settings.error; }
+    }
+    Card {
+        VerticalLayout {
+            Entry {
+                title: Tr.t("gui.settings.mode");
+                about: Tr.t("gui.settings.mode.about");
+                Choice {
+                    label: Tr.t("gui.settings.mode");
+                    options: [Tr.t("gui.settings.mode.auto"), Tr.t("mode.home"), Tr.t("mode.desk")];
+                    current: Settings.mode;
+                    chosen(index) => { Settings.choose-mode(index); }
+                }
+            }
+            Line { }
+            Entry {
+                title: Tr.t("gui.settings.offline");
+                about: Tr.t("gui.settings.offline.about");
+                Toggle {
+                    label: Tr.t("gui.settings.offline");
+                    on: Settings.offline;
+                    toggled(on) => { Settings.choose-offline(on ? 1 : 0); }
+                }
+            }
+            Line { }
+            Entry {
+                title: Tr.t("gui.settings.timeout");
+                about: Tr.t("gui.settings.timeout.about");
+                Choice {
+                    label: Tr.t("gui.settings.timeout");
+                    options: ["5 s", "10 s", "20 s", "30 s"];
+                    current: Settings.timeout;
+                    chosen(index) => { Settings.choose-timeout(index); }
+                }
+            }
+        }
+    }
+    Rectangle { height: 14px; }
+    Card {
+        VerticalLayout {
+            Entry {
+                title: Tr.t("gui.settings.accent");
+                about: Tr.t("gui.settings.accent.about");
+                ColorChoice {
+                    label: Tr.t("gui.settings.accent");
+                    colors: Theme.accents;
+                    names: [
+                        Tr.t("gui.settings.accent.blue"),
+                        Tr.t("gui.settings.accent.green"),
+                        Tr.t("gui.settings.accent.violet"),
+                        Tr.t("gui.settings.accent.orange"),
+                    ];
+                    current: Settings.accent;
+                    chosen(index) => { Settings.choose-accent(index); }
+                }
+            }
+            Line { }
+            Entry {
+                title: Tr.t("gui.settings.animations");
+                about: Tr.t("gui.settings.animations.about");
+                Choice {
+                    label: Tr.t("gui.settings.animations");
+                    options: [
+                        Tr.t("gui.settings.animations.system"),
+                        Tr.t("gui.settings.animations.on"),
+                        Tr.t("gui.settings.animations.off"),
+                    ];
+                    current: Settings.animations;
+                    chosen(index) => { Settings.choose-animations(index); }
+                }
+            }
+        }
+    }
+    Rectangle { height: 14px; }
+    Card {
+        Entry {
+            title: Tr.t("gui.settings.folder");
+            about: Settings.folder == "" ? Tr.t("gui.settings.no_folder") : Settings.folder;
+            Button {
+                text: Tr.t("gui.settings.folder.open");
+                kind: ButtonKind.secondary;
+                enabled: Settings.folder != "";
+                clicked => { Settings.open-folder(); }
+            }
+        }
+    }
+}

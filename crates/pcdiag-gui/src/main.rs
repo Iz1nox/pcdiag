@@ -11,15 +11,18 @@ mod areas;
 #[cfg(test)]
 mod component_tests;
 mod computer;
+mod data;
 mod demo;
 mod elevate;
 mod headless;
 #[cfg(test)]
 mod motion_tests;
 mod renderer;
+mod reports;
 mod results;
 mod scan;
 mod screenshot;
+mod settings;
 mod start;
 mod text;
 mod window;

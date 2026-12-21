@@ -20,6 +20,8 @@ export global Computer {
     in property <string> system;
     in property <string> user;
     in property <string> network;
+    // The AD domain, or empty; not shown.
+    in property <string> domain;
     in property <Rights> rights: Rights.unknown;
     in property <string> rights-text;
     // Warning that the program runs as another account than the one

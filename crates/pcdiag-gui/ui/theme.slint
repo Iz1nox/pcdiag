@@ -27,7 +27,8 @@ export struct StatusColors {
 // What the Rust side sets: the program's settings and the Windows
 // "animation effects" switch (PLAN.md sections 7 and 8.3).
 export global Prefs {
-    in-out property <color> accent: #5B8CFF;
+    // Index in `Theme.accents`.
+    in-out property <int> accent: 0;
     in-out property <bool> reduce-motion: false;
     // The event loop runs. The first screen is made before that, and its
     // entry would be over by the time the window shows.
@@ -51,7 +52,7 @@ export global Theme {
     out property <color> muted: #AEB6C1;
     out property <color> subtle: #9AA3AE;
     // The settings screen picks one of `accents` (through `Prefs`).
-    out property <color> accent: Prefs.accent;
+    out property <color> accent: accents[Prefs.accent];
     out property <[color]> accents: [#5B8CFF, #3DD9B0, #B18CFF, #FF9A62];
     out property <color> on-accent: #0B0D10;
     out property <color> ok: #4ADE80;

@@ -11,22 +11,26 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::areas::{self, Area, Icon};
+use crate::data::DataDir;
+use crate::reports::{self, ReportsScreen};
 use crate::results::{self, ResultsScreen};
-use crate::scan::{Scan, Tally};
+use crate::scan::{Scan, Source, Tally};
+use crate::settings::{self, Settings, Store};
 use crate::text::{
     ERRORS, FOUND_PROBLEMS, FOUND_WARNINGS, OK_LONG, PROBLEMS, SKIPPED, TESTS, WARNINGS, counted,
     plural, text, with_count,
 };
-use crate::{AppWindow, AreaTile, Icons, ScanMode, ScanPhase, Screen, Start, UiStatus};
+use crate::{AppWindow, AreaTile, Computer, Icons, ScanMode, ScanPhase, Screen, Start, UiStatus};
 
 /// Starts a scan and returns its messages; `scan::run`, or a fake in the
 /// tests.
-pub type RunScan = fn(Vec<Arc<dyn Check>>, CancelToken) -> UnboundedReceiver<Message>;
+pub type RunScan = fn(Vec<Arc<dyn Check>>, CancelToken, Settings) -> UnboundedReceiver<Message>;
 
 pub struct StartScreen {
     app: slint::Weak<AppWindow>,
     registry: Rc<Registry>,
     results: Rc<ResultsScreen>,
+    reports: Rc<ReportsScreen>,
     /// Kept for the life of the window, so a changed tile animates
     /// instead of being made anew.
     tiles: Rc<VecModel<AreaTile>>,
@@ -43,16 +47,28 @@ struct State {
 }
 
 /// Shows the home mode and answers the switch and the scan buttons.
-pub fn connect(app: &AppWindow, registry: Registry, run: RunScan) -> Rc<StartScreen> {
+pub fn connect(
+    app: &AppWindow,
+    registry: Registry,
+    run: RunScan,
+    settings: Rc<Store>,
+) -> Rc<StartScreen> {
     let registry = Rc::new(registry);
+    let results = results::connect(app, registry.clone());
     let screen = Rc::new(StartScreen {
         app: app.as_weak(),
-        results: results::connect(app, registry.clone()),
+        reports: reports::connect(
+            app,
+            registry.clone(),
+            results.clone(),
+            settings.dir().map(DataDir::reports),
+        ),
+        results,
         registry,
         tiles: Rc::default(),
         state: RefCell::new(State {
-            mode: Mode::Home,
-            decided: false,
+            mode: settings.get().mode().unwrap_or(Mode::Home),
+            decided: settings.get().mode().is_some(),
             scan: None,
         }),
     });
@@ -67,12 +83,13 @@ pub fn connect(app: &AppWindow, registry: Registry, run: RunScan) -> Rc<StartScr
     let this = screen.clone();
     start.on_start_scan(move || {
         if let Some(app) = this.app.upgrade() {
-            crate::window::follow_windows_motion(&app);
+            settings::apply(&app, &settings.get());
         }
         let Some((checks, cancel)) = this.begin() else {
             return;
         };
-        let mut messages = run(checks, cancel);
+        this.reports.set_offline(settings.get().offline);
+        let mut messages = run(checks, cancel, settings.get());
         let this = this.clone();
         // Runs on the UI thread, woken by each message.
         let _ = slint::spawn_local(async move {
@@ -139,13 +156,26 @@ impl StartScreen {
     pub fn finish(&self) {
         if let Some(scan) = &mut self.state.borrow_mut().scan {
             scan.finish();
+            if let Some(app) = self.app.upgrade() {
+                scan.source = source(&app);
+            }
             self.results.load(scan.clone());
+            self.reports.keep(scan);
         }
         self.refresh();
     }
 
+    /// For tests and screenshots.
+    pub fn last_scan(&self) -> Option<Scan> {
+        self.state.borrow().scan.clone()
+    }
+
+    pub fn reports(&self) -> &ReportsScreen {
+        &self.reports
+    }
+
     fn open_results(&self, area: Option<&'static Area>) {
-        self.results.open(area);
+        self.results.open_latest(area);
         if let Some(app) = self.app.upgrade() {
             app.set_screen(Screen::Results);
         }
@@ -206,6 +236,19 @@ impl StartScreen {
         let id = scan.current()?;
         let check = self.registry.all().iter().find(|c| c.id() == *id)?;
         Some(Catalog::polish().render(&check.title()))
+    }
+}
+
+/// This computer, as the side panel shows it.
+fn source(app: &AppWindow) -> Source {
+    let panel = app.global::<Computer>();
+    let domain = panel.get_domain();
+    Source {
+        computer: panel.get_name().into(),
+        system: panel.get_system().into(),
+        user: panel.get_user().into(),
+        domain: (!domain.is_empty()).then(|| domain.into()),
+        notice: panel.get_account_notice().into(),
     }
 }
 
@@ -390,7 +433,7 @@ mod tests {
     use crate::headless::Headless;
 
     /// Nothing answers: the tests send the messages themselves.
-    fn silent(_: Vec<Arc<dyn Check>>, _: CancelToken) -> UnboundedReceiver<Message> {
+    fn silent(_: Vec<Arc<dyn Check>>, _: CancelToken, _: Settings) -> UnboundedReceiver<Message> {
         tokio::sync::mpsc::unbounded_channel().1
     }
 
@@ -398,7 +441,7 @@ mod tests {
         let headless = Headless::install(1280, 800).unwrap();
         let app = AppWindow::new().unwrap();
         crate::window::connect(&app);
-        let screen = connect(&app, crate::registry().unwrap(), silent);
+        let screen = connect(&app, crate::registry().unwrap(), silent, Store::load(None));
         app.show().unwrap();
         headless.settle();
         (headless, app, screen)

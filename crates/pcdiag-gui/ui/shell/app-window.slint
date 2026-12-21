@@ -4,7 +4,9 @@ import { Theme } from "../theme.slint";
 import { Tr } from "../tr.slint";
 import { TitleBar } from "title-bar.slint";
 import { Sidebar, Screen } from "sidebar.slint";
+import { ReportsScreen } from "../reports/reports-screen.slint";
 import { ResultsScreen } from "../results/results-screen.slint";
+import { SettingsScreen } from "../settings/settings-screen.slint";
 import { StartScreen } from "../start/start-screen.slint";
 
 export component AppWindow inherits Window {
@@ -33,8 +35,8 @@ export component AppWindow inherits Window {
         }
         HorizontalLayout {
             padding-left: 12px;
-            // The start screen keeps its scroll bar in the margin.
-            padding-right: root.screen == Screen.start ? 8px : Theme.space-32;
+            // The other screens keep their scroll bar in the margin.
+            padding-right: root.screen == Screen.results ? Theme.space-32 : 8px;
             padding-bottom: 12px;
             spacing: Theme.space-32;
             Sidebar {
@@ -47,20 +49,12 @@ export component AppWindow inherits Window {
                 horizontal-stretch: 1;
                 open-start => { root.screen = Screen.start; }
             }
-            // These screens come in step (g).
-            if root.screen != Screen.start && root.screen != Screen.results: VerticalLayout {
+            if root.screen == Screen.reports: ReportsScreen {
                 horizontal-stretch: 1;
-                padding-top: 8px;
-                alignment: start;
-                Text {
-                    text: root.screen == Screen.reports ? Tr.t("gui.nav.reports")
-                        : root.screen == Screen.fixes ? Tr.t("gui.nav.fixes")
-                        : root.screen == Screen.settings ? Tr.t("gui.nav.settings")
-                        : Tr.t("gui.nav.about");
-                    color: Theme.text;
-                    font-size: Theme.size-results-title;
-                    font-weight: Theme.weight-bold;
-                }
+                show-results => { root.screen = Screen.results; }
+            }
+            if root.screen == Screen.settings: SettingsScreen {
+                horizontal-stretch: 1;
             }
         }
     }

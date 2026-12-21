@@ -11,9 +11,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::areas::{self, Area};
 use crate::scan::Scan;
 use crate::text::{self, counted, text};
-use crate::{
-    AppWindow, Computer as ComputerPanel, Details, Pill, ResultRow, Results, TechLine, UiStatus,
-};
+use crate::{AppWindow, Details, Pill, ResultRow, Results, TechLine, UiStatus};
 
 const ROW_HEIGHT: f32 = 72.0;
 const GROUP_HEIGHT: f32 = 44.0;
@@ -39,6 +37,8 @@ pub struct ResultsScreen {
     app: slint::Weak<AppWindow>,
     registry: Rc<Registry>,
     state: RefCell<State>,
+    /// The last scan of this computer; `state` may show a saved report.
+    latest: RefCell<Option<Scan>>,
     /// What the detail panel shows: a check and the number of a finding.
     entry: RefCell<Option<(CheckId, Option<usize>)>>,
 }
@@ -46,6 +46,8 @@ pub struct ResultsScreen {
 #[derive(Default)]
 struct State {
     scan: Option<Scan>,
+    /// `scan` is a saved report.
+    report: bool,
     area: Option<&'static Area>,
     /// The results of the area, in the order of the registry.
     shown: Vec<CheckResult>,
@@ -62,12 +64,15 @@ pub fn connect(app: &AppWindow, registry: Rc<Registry>) -> Rc<ResultsScreen> {
         app: app.as_weak(),
         registry,
         state: RefCell::default(),
+        latest: RefCell::default(),
         entry: RefCell::default(),
     });
     let results = app.global::<Results>();
     results.set_empty_text(text("gui.results.none").into());
     let this = screen.clone();
     results.on_show_all(move || this.open(None));
+    let this = screen.clone();
+    results.on_show_latest(move || this.open_latest(None));
     let this = screen.clone();
     results.on_click(move |row| {
         if let Ok(row) = usize::try_from(row) {
@@ -86,6 +91,7 @@ impl ResultsScreen {
     /// computer.
     pub fn scanning(&self) {
         *self.state.borrow_mut() = State::default();
+        *self.latest.borrow_mut() = None;
         if let Some(app) = self.app.upgrade() {
             let results = app.global::<Results>();
             results.set_ready(false);
@@ -94,7 +100,26 @@ impl ResultsScreen {
     }
 
     pub fn load(&self, scan: Scan) {
-        self.state.borrow_mut().scan = Some(scan);
+        *self.latest.borrow_mut() = Some(scan);
+        self.open_latest(None);
+    }
+
+    /// Back from a saved report to the last scan, if there is one.
+    pub fn open_latest(&self, area: Option<&'static Area>) {
+        if let Some(scan) = &*self.latest.borrow() {
+            let mut state = self.state.borrow_mut();
+            state.scan = Some(scan.clone());
+            state.report = false;
+        }
+        self.open(area);
+    }
+
+    pub fn open_report(&self, scan: Scan) {
+        {
+            let mut state = self.state.borrow_mut();
+            state.scan = Some(scan);
+            state.report = true;
+        }
         self.open(None);
     }
 
@@ -106,6 +131,7 @@ impl ResultsScreen {
             let shown = scan.results(area).cloned().collect();
             *state = State {
                 scan: state.scan.take(),
+                report: state.report,
                 area,
                 shown,
                 ..State::default()
@@ -177,6 +203,18 @@ impl ResultsScreen {
                 .into(),
         );
 
+        results.set_report_notice(if state.report {
+            Catalog::polish()
+                .render(
+                    &Text::new("gui.results.report")
+                        .arg("time", &scan.finished_at)
+                        .arg("computer", &scan.source.computer),
+                )
+                .into()
+        } else {
+            SharedString::default()
+        });
+
         let tally = scan.tally(state.area);
         let mut pills = Vec::new();
         for (count, forms, status) in [
@@ -204,10 +242,11 @@ impl ResultsScreen {
         } else {
             SharedString::default()
         });
+        // Not for a report: a new start would not change it.
         let need_admin = state
             .shown
             .iter()
-            .filter(|r| r.summary().key == "skip.requires_admin")
+            .filter(|r| !state.report && r.summary().key == "skip.requires_admin")
             .count();
         results.set_admin_notice(if need_admin > 0 {
             counted(need_admin, text::NEED_ADMIN).into()
@@ -378,7 +417,7 @@ impl ResultsScreen {
         let Some(app) = self.app.upgrade() else {
             return;
         };
-        let Some(ticket) = self.ticket(&app) else {
+        let Some(ticket) = self.ticket() else {
             return;
         };
         let copied = arboard::Clipboard::new().and_then(|mut c| c.set_text(ticket));
@@ -392,7 +431,7 @@ impl ResultsScreen {
         );
     }
 
-    fn ticket(&self, app: &AppWindow) -> Option<String> {
+    fn ticket(&self) -> Option<String> {
         let state = self.state.borrow();
         let scan = state.scan.as_ref()?;
         let (check, finding) = match state.detail? {
@@ -400,23 +439,26 @@ impl ResultsScreen {
             Row::Check(check) => (&state.shown[check], None),
             Row::Group(_) => return None,
         };
-        let panel = app.global::<ComputerPanel>();
+        let source = &scan.source;
+        let network = source
+            .domain
+            .clone()
+            .unwrap_or_else(|| text("gui.computer.no_domain"));
         let catalog = Catalog::polish();
         let mut lines = vec![
             catalog.render(
                 &Text::new("gui.ticket.computer")
-                    .arg("name", panel.get_name())
-                    .arg("system", panel.get_system()),
+                    .arg("name", &source.computer)
+                    .arg("system", &source.system),
             ),
             catalog.render(
                 &Text::new("gui.ticket.user")
-                    .arg("user", panel.get_user())
-                    .arg("network", panel.get_network()),
+                    .arg("user", &source.user)
+                    .arg("network", network),
             ),
         ];
-        let notice = panel.get_account_notice();
-        if !notice.is_empty() {
-            lines.push(notice.into());
+        if !source.notice.is_empty() {
+            lines.push(source.notice.clone());
         }
         lines.push(
             catalog.render(
@@ -579,7 +621,12 @@ mod tests {
         let headless = Headless::install(width, 800).unwrap();
         let app = AppWindow::new().unwrap();
         crate::window::connect(&app);
-        let start = crate::start::connect(&app, crate::registry().unwrap(), crate::scan::run);
+        let start = crate::start::connect(
+            &app,
+            crate::registry().unwrap(),
+            crate::scan::run,
+            crate::settings::Store::load(None),
+        );
         crate::window::show_computer(&app, &demo::computer());
         demo::play(&start, usize::MAX);
         app.show().unwrap();
@@ -689,7 +736,12 @@ mod tests {
         let headless = Headless::install(1280, 800).unwrap();
         let app = AppWindow::new().unwrap();
         crate::window::connect(&app);
-        let start = crate::start::connect(&app, crate::registry().unwrap(), crate::scan::run);
+        let start = crate::start::connect(
+            &app,
+            crate::registry().unwrap(),
+            crate::scan::run,
+            crate::settings::Store::load(None),
+        );
         let long = || {
             Text::new(
                 r"Odczyt pliku \\firma.local\SYSVOL\firma.local\Policies\{00000000-0000-0000-0000-000000001234}\gpt.ini się nie powiódł.",
@@ -730,7 +782,12 @@ mod tests {
         let headless = Headless::install(1280, 800).unwrap();
         let app = AppWindow::new().unwrap();
         crate::window::connect(&app);
-        let start = crate::start::connect(&app, crate::registry().unwrap(), crate::scan::run);
+        let start = crate::start::connect(
+            &app,
+            crate::registry().unwrap(),
+            crate::scan::run,
+            crate::settings::Store::load(None),
+        );
         app.set_screen(Screen::Results);
         app.show().unwrap();
         headless.settle();

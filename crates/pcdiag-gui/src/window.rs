@@ -5,7 +5,9 @@ use pcdiag_core::locale::Catalog;
 use slint::{ComponentHandle, PhysicalPosition, PhysicalSize, PlatformError};
 
 use crate::computer::{self, Computer};
+use crate::data::DataDir;
 use crate::elevate::{self, Outcome};
+use crate::settings::{self, Store};
 use crate::start;
 use crate::{AppWindow, Computer as ComputerPanel, Prefs, Rights, ScanMode, Start, Tr};
 
@@ -31,8 +33,9 @@ pub fn run() -> Result<(), PlatformError> {
     }
     let registry =
         crate::registry().ok_or_else(|| PlatformError::Other("duplicate check id".into()))?;
-    start::connect(&app, registry, crate::scan::run);
-    follow_windows_motion(&app);
+    let settings = Store::load(DataDir::find());
+    settings::connect(&app, &settings);
+    start::connect(&app, registry, crate::scan::run, settings);
     read_computer(&app);
     connect_elevation(&app);
     app.run()
@@ -50,16 +53,11 @@ pub fn connect(app: &AppWindow) {
     });
 }
 
-/// Turns the animations off when they are off in Windows (Settings ›
-/// Accessibility › Visual effects). Read at the start and before each
-/// scan, the only time when anything moves in a loop.
-pub fn follow_windows_motion(app: &AppWindow) {
-    app.global::<Prefs>()
-        .set_reduce_motion(!windows_animations());
-}
-
+/// "Animation effects" of Windows (Settings › Accessibility › Visual
+/// effects). Read at the start and before each scan, the only time when
+/// anything moves in a loop.
 #[cfg(windows)]
-fn windows_animations() -> bool {
+pub fn windows_animations() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{
         SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
     };
@@ -81,7 +79,7 @@ fn windows_animations() -> bool {
 }
 
 #[cfg(not(windows))]
-fn windows_animations() -> bool {
+pub fn windows_animations() -> bool {
     true
 }
 
@@ -129,6 +127,11 @@ pub fn show_computer(app: &AppWindow, computer: &Computer) {
             .unwrap_or_default()
             .into(),
     );
+    panel.set_domain(if computer.in_domain {
+        text(&computer.network)
+    } else {
+        slint::SharedString::default()
+    });
     if computer.in_domain {
         app.global::<Start>().invoke_suggest_mode(ScanMode::Desk);
     }

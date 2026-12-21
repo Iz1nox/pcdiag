@@ -59,6 +59,8 @@ export global Results {
     in property <string> area;
     in property <[Pill]> pills;
     in property <string> scanned-at;
+    // What saved report this is, or empty for the last scan.
+    in property <string> report-notice;
     // The scan was interrupted, or empty.
     in property <string> incomplete;
     // Checks skipped for want of administrator rights, or empty.
@@ -72,7 +74,10 @@ export global Results {
     in property <int> details-turn;
     // Text of the copy button after a copy, or empty.
     in-out property <string> copied;
+    // Out of one area, in the same scan or report.
     callback show-all;
+    // The last scan of this computer.
+    callback show-latest;
     callback click(row: int);
     callback move(by: int);
     callback copy;
@@ -468,11 +473,15 @@ export component ResultsScreen {
                 Counts { }
             }
         }
+        if Results.report-notice != "": VerticalLayout {
+            padding-top: 12px;
+            Notice { text: Results.report-notice; }
+        }
         if Results.incomplete != "": VerticalLayout {
             padding-top: 12px;
             Notice { text: Results.incomplete; }
         }
-        if Computer.account-notice != "": VerticalLayout {
+        if Computer.account-notice != "" && Results.report-notice == "": VerticalLayout {
             padding-top: 12px;
             Notice { text: Computer.account-notice; }
         }

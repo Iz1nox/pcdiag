@@ -94,10 +94,10 @@ export component Sidebar {
                     icon: item.icon;
                     active: root.screen == item.screen;
                     clicked => {
-                        // From the menu always everything, not the area
-                        // opened last.
+                        // From the menu always the whole last scan, not
+                        // the area or the report opened last.
                         if item.screen == Screen.results {
-                            Results.show-all();
+                            Results.show-latest();
                         }
                         root.screen = item.screen;
                     }

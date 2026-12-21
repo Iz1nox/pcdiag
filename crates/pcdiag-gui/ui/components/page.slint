@@ -1,0 +1,41 @@
+// The frame of the simple screens: a title, a line under it and a
+// column that scrolls.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Enter } from "enter.slint";
+
+export component Page inherits ScrollView {
+    in property <string> title;
+    in property <string> lead;
+
+    content-width: self.visible-width;
+    mouse-drag-pan-enabled: false;
+
+    VerticalLayout {
+        // The rest of the 32 px margin, with the scroll bar in it.
+        width: root.visible-width - 24px;
+        padding-top: 7px;
+        padding-bottom: 14px;
+        alignment: start;
+        Enter {
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: Theme.size-results-title;
+                font-weight: Theme.weight-bold;
+            }
+            if root.lead != "": Text {
+                text: root.lead;
+                color: Theme.muted;
+                font-size: Theme.size-body;
+                wrap: word-wrap;
+            }
+            Rectangle { height: 16px; }
+        }
+        Enter {
+            order: 1;
+            @children
+        }
+    }
+}

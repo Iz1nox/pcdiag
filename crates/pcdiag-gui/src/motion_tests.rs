@@ -13,7 +13,12 @@ fn window(reduce_motion: bool) -> (Headless, AppWindow, Rc<StartScreen>) {
     let app = AppWindow::new().unwrap();
     crate::window::connect(&app);
     app.global::<Prefs>().set_reduce_motion(reduce_motion);
-    let start = crate::start::connect(&app, crate::registry().unwrap(), crate::scan::run);
+    let start = crate::start::connect(
+        &app,
+        crate::registry().unwrap(),
+        crate::scan::run,
+        crate::settings::Store::load(None),
+    );
     app.show().unwrap();
     (headless, app, start)
 }
