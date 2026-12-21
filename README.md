@@ -96,4 +96,6 @@ Kod pcdiag jest dostępny na licencji do wyboru:
 
 Interfejs graficzny (od M5) korzysta z biblioteki [Slint](https://slint.dev) na licencji **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0**. Ta licencja wymaga atrybucji; pcdiag spełnia ją widżetem `AboutSlint` na ekranie „O programie”, dostępnym bezpośrednio z bocznego menu. Wybraliśmy ją zamiast GPLv3 Slinta, żeby kod pcdiag mógł zostać na MIT/Apache. Warunki sprawdzone 2026-12-15 i ponownie 2026-12-21 w paczce Slinta 1.19.1 (nadal wersja 2.0 tej licencji).
 
+Ikony interfejsu pochodzą z zestawu [Lucide](https://lucide.dev) (licencja ISC, część ikon z projektu Feather na MIT). Pełny tekst: [`crates/pcdiag-gui/ui/icons/LICENSE`](crates/pcdiag-gui/ui/icons/LICENSE).
+
 Licencje pozostałych zależności będą wypisane na ekranie „O programie” (generowane przy budowie).

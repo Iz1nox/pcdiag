@@ -4,6 +4,7 @@
 // program's interface, so they are not translation keys.
 
 import { Theme, UiStatus } from "theme.slint";
+import { Icons } from "icons.slint";
 import { Button, ButtonKind } from "components/button.slint";
 import { StatusPill } from "components/status.slint";
 import { Card, MainCard, SectionLabel, TechBlock } from "components/card.slint";
@@ -82,6 +83,22 @@ export component Gallery inherits Window {
             Text { text: "Domena, zasady grupy, Kerberos i profil."; color: Theme.muted; font-size: Theme.size-description; }
             Text { text: "Ostatni raport: wczoraj, 14:32"; color: Theme.subtle; font-size: Theme.size-meta; }
 
+            SectionLabel { text: "IKONY"; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                for icon in [
+                    Icons.house, Icons.text, Icons.file-text, Icons.wrench, Icons.settings, Icons.info,
+                    Icons.user, Icons.award, Icons.clipboard, Icons.lock, Icons.search, Icons.shield,
+                    Icons.chevron-down, Icons.activity, Icons.minus, Icons.square, Icons.x,
+                ]: Image {
+                    source: icon;
+                    width: 16px;
+                    height: 16px;
+                    colorize: Theme.text-2;
+                }
+            }
+
             SectionLabel { text: "STATUSY"; }
             HorizontalLayout {
                 spacing: 8px;
@@ -127,20 +144,20 @@ export component Gallery inherits Window {
             HorizontalLayout {
                 spacing: Theme.space-12;
                 alignment: start;
-                Button { text: "Wymuś odświeżenie GPO"; kind: ButtonKind.action; }
-                Button { text: "Wyczyść bilety Kerberos"; kind: ButtonKind.action; }
-                Button { text: "Zarejestruj w DNS"; kind: ButtonKind.action; }
+                Button { text: "Wymuś odświeżenie GPO"; icon: Icons.refresh-cw; kind: ButtonKind.action; }
+                Button { text: "Wyczyść bilety Kerberos"; icon: Icons.key; kind: ButtonKind.action; }
+                Button { text: "Zarejestruj w DNS"; icon: Icons.globe; kind: ButtonKind.action; }
             }
 
             GridLayout {
                 spacing: Theme.space-12;
                 Row {
-                    Tile { title: "Domena i DC"; status-text: "Gotowe do sprawdzenia"; }
-                    Tile { title: "Zasady grupy (GPO)"; status: UiStatus.running; status-text: "Sprawdzanie…"; }
+                    Tile { title: "Domena i DC"; icon: Icons.server; status-text: "Gotowe do sprawdzenia"; }
+                    Tile { title: "Zasady grupy (GPO)"; icon: Icons.sliders-horizontal; status: UiStatus.running; status-text: "Sprawdzanie…"; }
                 }
                 Row {
-                    Tile { title: "Kerberos i czas"; status: UiStatus.ok; status-text: "Bez problemów"; }
-                    Tile { title: "DNS i SYSVOL"; status: UiStatus.fail; status-text: "1 problem"; }
+                    Tile { title: "Kerberos i czas"; icon: Icons.key; status: UiStatus.ok; status-text: "Bez problemów"; }
+                    Tile { title: "DNS i SYSVOL"; icon: Icons.globe; status: UiStatus.fail; status-text: "1 problem"; }
                 }
             }
 
