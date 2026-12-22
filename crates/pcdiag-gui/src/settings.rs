@@ -174,7 +174,9 @@ pub fn connect(app: &AppWindow, store: &Rc<Store>) {
 
     let (weak, opened) = (app.as_weak(), store.clone());
     panel.on_open_folder(move || {
-        let done = opened.dir().is_some_and(|dir| dir.open().is_ok());
+        let done = opened
+            .dir()
+            .is_some_and(|dir| data::open_folder(dir).is_ok());
         if let Some(app) = weak.upgrade() {
             app.global::<SettingsPanel>().set_error(if done {
                 slint::SharedString::default()

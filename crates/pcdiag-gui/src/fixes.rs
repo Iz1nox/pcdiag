@@ -2,7 +2,7 @@
 //! and the screen "Naprawy".
 
 use std::cell::{Cell, RefCell};
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pcdiag_checks::followup::{Plan, Verdict, plan};
 use pcdiag_core::Text;
-use pcdiag_core::fix::{Action, End, FIXES, Fix, LogEntry, Outcome};
+use pcdiag_core::fix::{Action, End, FIXES, Fix, LogEntry, Outcome, readable};
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::report::rfc3339;
 use pcdiag_scan::Control;
@@ -340,26 +340,10 @@ impl FixesScreen {
         });
 
         let catalog = Catalog::polish();
-        let result = match &outcome.end {
-            End::Exited(0) => Text::new("gui.fix.result.done"),
-            End::Opened => Text::new("gui.fix.result.opened"),
-            End::Cancelled => Text::new("gui.fix.result.cancelled"),
-            _ if outcome.success() => Text::new("gui.fix.result.done"),
-            End::Exited(code) => Text::new("gui.fix.result.code").arg("code", readable(*code)),
-            End::TimedOut => {
-                if fix.long() {
-                    Text::new("gui.fix.result.timeout_long")
-                        .arg("hours", fix.limit().as_secs() / 3600)
-                } else {
-                    Text::new("gui.fix.result.timeout").arg("seconds", fix.limit().as_secs())
-                }
-            }
-            End::Failed(why) => Text::new("gui.fix.result.error").arg("error", why),
-        };
         let card = app.global::<FixCard>();
         card.set_success(outcome.success());
         card.set_cancelled(outcome.end == End::Cancelled);
-        card.set_result(catalog.render(&result).into());
+        card.set_result(catalog.render(&outcome.result(fix)).into());
         card.set_next(if outcome.wants_restart() {
             text("gui.fix.next.restart").into()
         } else if outcome.success() {
@@ -389,7 +373,7 @@ impl FixesScreen {
         self.log
             .as_deref()
             .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
-            .and_then(|log| append(log, entry))
+            .and_then(|log| entry.append(log))
     }
 
     /// Looks in the background, until the program is closed.
@@ -590,27 +574,6 @@ fn log_result(result: &str) -> Text {
             Err(_) => Text::new("gui.fixes.log.error"),
         },
     }
-}
-
-/// Windows errors as everybody writes them: 0x80070426, not a negative
-/// number.
-fn readable(code: i32) -> String {
-    if code < 0 {
-        pcdiag_scan::code_text(code)
-    } else {
-        code.to_string()
-    }
-}
-
-fn append(log: &Path, entry: &LogEntry) -> io::Result<()> {
-    if let Some(dir) = log.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log)?;
-    file.write_all(format!("{}\r\n", entry.line()).as_bytes())
 }
 
 /// The first lines, without empty ones and indents.
@@ -968,12 +931,6 @@ mod tests {
         headless.settle();
         headless.type_text("d");
         assert_eq!(app.global::<crate::Search>().get_query(), "d");
-    }
-
-    #[test]
-    fn codes_are_written_as_windows_does() {
-        assert_eq!(readable(1), "1");
-        assert_eq!(readable(-2_147_023_834), "0x80070426");
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! the fix registry and reports (PLAN.md section 3).
 
 pub mod check;
+pub mod data_dir;
 pub mod exit;
 pub mod fix;
 pub mod id;
@@ -17,6 +18,7 @@ pub mod runner;
 pub mod text;
 
 pub use check::{Check, Ctx, DESK_ONLY, Environment, HOME_AND_DESK};
+pub use data_dir::DataDir;
 pub use id::{CheckId, FixId, InvalidId};
 pub use model::{Category, CheckResult, Detail, Finding, Mode, Severity, Status};
 pub use probe::{ProbeError, ProbeResult, Probes};

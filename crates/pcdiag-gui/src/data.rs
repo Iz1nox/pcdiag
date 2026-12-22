@@ -1,59 +1,15 @@
-//! Where the program keeps its files (PLAN.md section 3.5): the folder
-//! `%LOCALAPPDATA%\pcdiag`, or `pcdiag-data` next to the exe when the
-//! file `pcdiag.portable` lies there.
+//! Files of the program: writing them whole and showing them in File
+//! Explorer. Where they are says [`DataDir`].
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DataDir(PathBuf);
+pub use pcdiag_core::DataDir;
 
-impl DataDir {
-    /// `None` when Windows does not say where the folder is; the program
-    /// then works without remembering anything.
-    pub fn find() -> Option<Self> {
-        let exe = std::env::current_exe().ok();
-        let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-        Self::choose(exe.as_deref().and_then(Path::parent), local)
-    }
-
-    fn choose(exe_dir: Option<&Path>, local: Option<PathBuf>) -> Option<Self> {
-        if let Some(dir) = exe_dir
-            && dir.join("pcdiag.portable").is_file()
-        {
-            return Some(Self(dir.join("pcdiag-data")));
-        }
-        local
-            .filter(|dir| dir.is_absolute())
-            .map(|dir| Self(dir.join("pcdiag")))
-    }
-
-    #[cfg(test)]
-    pub fn at(path: &Path) -> Self {
-        Self(path.to_owned())
-    }
-
-    pub fn path(&self) -> &Path {
-        &self.0
-    }
-
-    pub fn settings(&self) -> PathBuf {
-        self.0.join("settings.toml")
-    }
-
-    pub fn reports(&self) -> PathBuf {
-        self.0.join("reports")
-    }
-
-    pub fn fixes_log(&self) -> PathBuf {
-        self.0.join("fixes.log")
-    }
-
-    /// Shows the folder in File Explorer.
-    pub fn open(&self) -> io::Result<()> {
-        std::fs::create_dir_all(&self.0)?;
-        explorer(&format!("\"{}\"", self.0.display()))
-    }
+/// Shows the data folder in File Explorer.
+pub fn open_folder(dir: &DataDir) -> io::Result<()> {
+    std::fs::create_dir_all(dir.path())?;
+    explorer(&format!("\"{}\"", dir.path().display()))
 }
 
 /// Shows a file in File Explorer, selected in its folder.
@@ -128,23 +84,6 @@ impl Drop for TestDir {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_marker_file_makes_the_program_portable() {
-        let dir = TestDir::new("portable");
-        let local = std::env::temp_dir();
-        assert_eq!(
-            DataDir::choose(Some(&dir.0), Some(local.clone())),
-            Some(DataDir(local.join("pcdiag")))
-        );
-        std::fs::write(dir.0.join("pcdiag.portable"), "").unwrap();
-        assert_eq!(
-            DataDir::choose(Some(&dir.0), Some(local)),
-            Some(DataDir(dir.0.join("pcdiag-data")))
-        );
-        assert_eq!(DataDir::choose(None, None), None);
-        assert_eq!(DataDir::choose(None, Some("wzgledna".into())), None);
-    }
 
     #[test]
     fn a_file_is_replaced_whole() {

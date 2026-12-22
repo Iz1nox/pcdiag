@@ -2,6 +2,8 @@
 //! with which command and with what effect, and the lines of `fixes.log`.
 //! `pcdiag_scan::apply` runs them.
 
+use std::io::{self, Write};
+use std::path::Path;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -57,9 +59,36 @@ impl Outcome {
         self.output.contains("/N)") || self.end == End::Exited(RESTART_REQUIRED)
     }
 
+    /// The end in one sentence.
+    #[must_use]
+    pub fn result(&self, fix: &Fix) -> Text {
+        match &self.end {
+            End::Opened => Text::new("fix.result.opened"),
+            End::Cancelled => Text::new("fix.result.cancelled"),
+            _ if self.success() => Text::new("fix.result.done"),
+            End::Exited(code) => Text::new("fix.result.code").arg("code", readable(*code)),
+            End::TimedOut if fix.long() => {
+                Text::new("fix.result.timeout_long").arg("hours", fix.limit().as_secs() / 3600)
+            }
+            End::TimedOut => Text::new("fix.result.timeout").arg("seconds", fix.limit().as_secs()),
+            End::Failed(why) => Text::new("fix.result.error").arg("error", why),
+        }
+    }
+
     #[must_use]
     pub fn success(&self) -> bool {
         matches!(self.end, End::Exited(0 | RESTART_REQUIRED) | End::Opened)
+    }
+}
+
+/// Windows errors as everybody writes them: 0x80070426, not a negative
+/// number.
+#[must_use]
+pub fn readable(code: i32) -> String {
+    if code < 0 {
+        format!("0x{:08X}", code.cast_unsigned())
+    } else {
+        code.to_string()
     }
 }
 
@@ -280,6 +309,18 @@ impl LogEntry {
         }
     }
 
+    /// Adds the line at the end of the log.
+    pub fn append(&self, log: &Path) -> io::Result<()> {
+        if let Some(dir) = log.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log)?;
+        file.write_all(format!("{}\r\n", self.line()).as_bytes())
+    }
+
     #[must_use]
     pub fn line(&self) -> String {
         [
@@ -345,6 +386,38 @@ mod tests {
             }
         }
         assert_eq!(FIXES.iter().filter(|fix| fix.long()).count(), 2);
+    }
+
+    #[test]
+    fn ends_in_words() {
+        let sfc = Fix::find("integrity.sfc").unwrap();
+        let klist = Fix::find("domain.klist_purge").unwrap();
+        for (end, key) in [
+            (End::Exited(0), "done"),
+            (End::Exited(3010), "done"),
+            (End::Exited(5), "code"),
+            (End::Opened, "opened"),
+            (End::Cancelled, "cancelled"),
+            (End::Failed("x".into()), "error"),
+            (End::TimedOut, "timeout"),
+        ] {
+            let outcome = Outcome {
+                end,
+                output: String::new(),
+            };
+            for (fix, long) in [(klist, false), (sfc, true)] {
+                let text = outcome.result(fix);
+                let suffix = if long && key == "timeout" {
+                    "_long"
+                } else {
+                    ""
+                };
+                assert_eq!(text.key, format!("fix.result.{key}{suffix}"));
+                assert_ne!(Catalog::polish().render(&text), text.key);
+            }
+        }
+        assert_eq!(readable(1), "1");
+        assert_eq!(readable(-2_147_023_834), "0x80070426");
     }
 
     #[test]

@@ -77,6 +77,29 @@ pub fn plan(fix: &Fix, in_domain: bool) -> Option<Plan> {
     }
 }
 
+/// One look; the probes have shorter limits of their own.
+const LOOK_LIMIT: Duration = Duration::from_secs(30);
+
+/// Looks until there is an answer: never `Waiting`. To be called when the
+/// fix has just ended.
+pub async fn wait(fix: &Fix, plan: Plan, ctx: &Ctx, since: i64) -> Verdict {
+    let ended = tokio::time::Instant::now();
+    let mut pause = plan.first;
+    loop {
+        tokio::time::sleep(pause).await;
+        pause = plan.every;
+        let elapsed = ended.elapsed();
+        match tokio::time::timeout(LOOK_LIMIT, look(fix, ctx, since, elapsed)).await {
+            Ok(Verdict::Waiting) => {}
+            Ok(verdict) => return verdict,
+            Err(_) if elapsed >= plan.limit => {
+                return Verdict::Note(Text::new("followup.unknown"));
+            }
+            Err(_) => {}
+        }
+    }
+}
+
 /// One look, `elapsed` after the fix ended. `since` is when it started,
 /// in seconds since 1970.
 pub async fn look(fix: &Fix, ctx: &Ctx, since: i64, elapsed: Duration) -> Verdict {
@@ -419,6 +442,28 @@ mod tests {
             ask(CLOCK, &machine(400_000), 5).await,
             Verdict::Bad(_)
         ));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn waiting_ends_with_an_answer() {
+        let machine = MockMachine::from_json(&client(&["192.0.2.50"], &[]).to_string()).unwrap();
+        let env = Environment {
+            domain: Some("firma.local".into()),
+            ..Environment::default()
+        };
+        let ctx = Ctx::new(env, machine.probes());
+        let started = tokio::time::Instant::now();
+        let dns = plan(fix(DNS), true).unwrap();
+        let verdict = wait(fix(DNS), dns, &ctx, SINCE).await;
+        assert_eq!(key(&verdict), "followup.dns.known");
+        assert_eq!(started.elapsed().as_secs(), 60);
+
+        // Nothing answers: the last look still ends it.
+        let machine = MockMachine::from_json("{}").unwrap();
+        let ctx = Ctx::new(Environment::default(), machine.probes());
+        let spooler = fix("service.print_spooler");
+        let verdict = wait(spooler, plan(spooler, true).unwrap(), &ctx, SINCE).await;
+        assert_eq!(key(&verdict), "followup.unknown");
     }
 
     #[test]
