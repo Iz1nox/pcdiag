@@ -106,7 +106,11 @@ pub fn connect(
     let this = screen.clone();
     start.on_copy_summary(move || {
         if let (Some(app), Some(scan)) = (this.app.upgrade(), this.last_scan()) {
-            let copied = copy(&scan.summary(&this.registry));
+            let copied = copy(
+                &scan
+                    .outgoing(settings::redact(&app))
+                    .summary(&this.registry),
+            );
             app.global::<Start>().set_copied(copied.into());
         }
     });

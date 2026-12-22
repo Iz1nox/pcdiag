@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::id::{CheckId, FixId};
+use crate::redact::scan::Rewrite;
 use crate::text::Text;
 
 /// Outcome of a check.
@@ -286,6 +287,34 @@ impl CheckResult {
     #[must_use]
     pub fn details(&self) -> &[Detail] {
         &self.details
+    }
+
+    /// Lets `rewrite` change every word that came from the computer.
+    pub(crate) fn rewrite(&mut self, rewrite: &mut impl Rewrite) {
+        let detail = |rewrite: &mut _, detail: &mut Detail| {
+            Rewrite::text(rewrite, &mut detail.label);
+            Rewrite::value(rewrite, &detail.label.key, &mut detail.value);
+        };
+        rewrite.text(&mut self.summary);
+        for finding in &mut self.findings {
+            rewrite.text(&mut finding.title);
+            rewrite.text(&mut finding.what);
+            for text in finding
+                .meta
+                .iter_mut()
+                .chain(&mut finding.cause)
+                .chain(&mut finding.steps)
+                .chain(&mut finding.fix_note)
+            {
+                rewrite.text(text);
+            }
+            for line in &mut finding.tech {
+                detail(rewrite, line);
+            }
+        }
+        for line in &mut self.details {
+            detail(rewrite, line);
+        }
     }
 
     #[must_use]

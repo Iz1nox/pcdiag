@@ -14,7 +14,8 @@ use std::time::{Duration, SystemTime};
 
 use clap::Parser;
 use pcdiag_core::locale::Catalog;
-use pcdiag_core::report::rfc3339;
+use pcdiag_core::redact::scan::{COMPUTER, redact_scan};
+use pcdiag_core::report::{Facts, Report, rfc3339};
 use pcdiag_core::{
     CancelToken, CheckResult, Ctx, Environment, Mode, Probes, Registry, RunOptions, Text,
 };
@@ -165,7 +166,7 @@ async fn scan(
             &Text::new("cli.header")
                 .arg("version", pcdiag_core::VERSION)
                 .arg("mode", catalog.render(&mode_text))
-                .arg("computer", &computer),
+                .arg("computer", if args.redact { COMPUTER } else { &computer }),
         );
         console::out(&format!("{header}\n"));
     }
@@ -207,13 +208,40 @@ async fn scan(
     on_ctrl_c.abort();
 
     let code = exit::code(&results);
+    let now = rfc3339(SystemTime::now());
+    let mut facts = Facts {
+        computer: &computer,
+        system: "",
+        user: &user,
+        domain: env.domain.as_deref(),
+        notice: "",
+        mode,
+        time: &pcdiag_scan::local_time(&now).unwrap_or(now),
+        planned: results.len(),
+        redacted: false,
+    };
+    let redacted = args.redact.then(|| {
+        let results: Vec<&CheckResult> = results.iter().collect();
+        redact_scan(&facts, &results)
+    });
+    let mut env = env.clone();
+    let results = match &redacted {
+        Some(redacted) => {
+            facts.computer = &redacted.computer;
+            facts.user = &redacted.user;
+            facts.domain = redacted.domain.as_deref();
+            facts.redacted = true;
+            env.domain.clone_from(&redacted.domain);
+            &redacted.results
+        }
+        None => &results,
+    };
     if !json_to_stdout {
-        console::out(&output::results(&results, registry, catalog));
+        console::out(&output::results(results, registry, catalog));
     }
     if let Some(target) = &args.json {
-        let report = pcdiag_core::report::Report::new(
-            &results, registry, catalog, mode, &env, &computer, code,
-        );
+        let mut report = Report::new(results, registry, catalog, mode, &env, facts.computer, code);
+        report.redacted = args.redact;
         let json = match serde_json::to_string_pretty(&report) {
             Ok(json) => json,
             Err(err) => {
@@ -239,19 +267,8 @@ async fn scan(
         }
     }
     if let Some(path) = &args.html {
-        let now = rfc3339(SystemTime::now());
-        let page = pcdiag_core::report::Facts {
-            computer: &computer,
-            system: "",
-            user: &user,
-            domain: env.domain.as_deref(),
-            notice: "",
-            mode,
-            time: &pcdiag_scan::local_time(&now).unwrap_or(now),
-            planned: results.len(),
-        };
         let results: Vec<&CheckResult> = results.iter().collect();
-        let html = pcdiag_core::html::page(&page, &results, registry, catalog);
+        let html = pcdiag_core::html::page(&facts, &results, registry, catalog);
         if !save(path, &html, catalog) {
             return INTERNAL;
         }
@@ -406,6 +423,100 @@ mod tests {
         )
         .await;
         assert_eq!(code, USAGE);
+    }
+
+    #[tokio::test]
+    async fn a_redacted_report_has_no_names() {
+        let fixture = HEALTHY_HOME
+            .replace("PC-DOM-01", "PC-KSIEGOWA-07")
+            .replacen(
+                "\"elevated\"",
+                "\"account_name\": \"PC-KSIEGOWA-07\\\\a.nowak\", \"elevated\"",
+                1,
+            );
+        let machine = MockMachine::from_json(&fixture).unwrap();
+        let dir = std::env::temp_dir().join(format!("pcdiag-cli-redact-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (json, html) = (dir.join("r.json"), dir.join("r.html"));
+        let code = scan(
+            &args(&[
+                "--redact",
+                "--only",
+                "net",
+                "--offline",
+                "--json",
+                json.to_str().unwrap(),
+                "--html",
+                html.to_str().unwrap(),
+            ]),
+            &registry(),
+            Catalog::polish(),
+            machine.probes(),
+            Isolation::InProcess,
+        )
+        .await;
+        assert_eq!(code, 0);
+        for file in [&json, &html] {
+            let text = std::fs::read_to_string(file).unwrap();
+            assert!(text.contains("PC-DOM-01"), "{text}");
+            assert!(
+                !text.contains("KSIEGOWA") && !text.contains("nowak"),
+                "{text}"
+            );
+        }
+        let report: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&json).unwrap()).unwrap();
+        assert_eq!(report["redacted"], true);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Everything the lab domain has recorded, with its names in every
+    /// place that checks and Windows put them.
+    #[tokio::test]
+    async fn redacted_domain_scans_have_no_names() {
+        const NAMES: [&str; 5] = ["ksiegowa-07", "nowak", "firma", "dc01", "fs01"];
+        let dir = std::env::temp_dir().join(format!("pcdiag-cli-lab-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("r.json");
+        let mut seen = std::collections::BTreeSet::new();
+        for fixture in [
+            include_str!("../../../fixtures/gpo/lab_ok.json"),
+            include_str!("../../../fixtures/gpo/lab_no_fs01.json"),
+            include_str!("../../../fixtures/gpo/lab_no_dc.json"),
+            include_str!("../../../fixtures/gpo/lab_no_gpt.json"),
+            include_str!("../../../fixtures/domain/dc_ok.json"),
+            include_str!("../../../fixtures/domain/membership_ok.json"),
+        ] {
+            let mut fixture: serde_json::Value = serde_json::from_str(fixture).unwrap();
+            let system = &mut fixture["system"];
+            system["computer_name"] = "PC-KSIEGOWA-07".into();
+            system["account_name"] = "FIRMA\\a.nowak".into();
+            system["domain_dns_name"] = "firma.local".into();
+            for redact in [false, true] {
+                let machine = MockMachine::from_json(&fixture.to_string()).unwrap();
+                let mut list = vec!["--mode", "desk", "--json", file.to_str().unwrap()];
+                if redact {
+                    list.push("--redact");
+                }
+                scan(
+                    &args(&list),
+                    &registry(),
+                    Catalog::polish(),
+                    machine.probes(),
+                    Isolation::InProcess,
+                )
+                .await;
+                let text = std::fs::read_to_string(&file).unwrap().to_lowercase();
+                let found = NAMES.into_iter().filter(|name| text.contains(name));
+                if redact {
+                    assert_eq!(found.collect::<Vec<_>>(), [""; 0], "{text}");
+                } else {
+                    seen.extend(found);
+                }
+            }
+        }
+        assert_eq!(seen.len(), NAMES.len(), "the fixtures have only {seen:?}");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[tokio::test]

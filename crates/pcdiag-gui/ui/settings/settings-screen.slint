@@ -15,6 +15,8 @@ export global Settings {
     in property <int> mode;
     in property <int> timeout;
     in property <bool> offline;
+    // Names are replaced in what leaves the program.
+    in property <bool> redact;
     in property <string> folder;
     in property <string> error;
     callback choose-accent(index: int);
@@ -23,6 +25,7 @@ export global Settings {
     callback choose-timeout(index: int);
     // 0 or 1.
     callback choose-offline(on: int);
+    callback choose-redact(on: int);
     callback open-folder;
 }
 
@@ -89,6 +92,16 @@ export component SettingsScreen inherits Page {
                     label: Tr.t("gui.settings.offline");
                     on: Settings.offline;
                     toggled(on) => { Settings.choose-offline(on ? 1 : 0); }
+                }
+            }
+            Line { }
+            Entry {
+                title: Tr.t("gui.settings.redact");
+                about: Tr.t("gui.settings.redact.about");
+                Toggle {
+                    label: Tr.t("gui.settings.redact");
+                    on: Settings.redact;
+                    toggled(on) => { Settings.choose-redact(on ? 1 : 0); }
                 }
             }
             Line { }

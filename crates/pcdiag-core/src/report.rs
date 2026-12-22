@@ -25,6 +25,9 @@ pub struct Report<'a> {
     pub mode: Mode,
     pub environment: EnvironmentInfo<'a>,
     pub exit_code: u8,
+    /// Names and addresses were replaced (`--redact`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub redacted: bool,
     pub counts: Counts,
     /// How many checks the scan had; more than `results` when it was
     /// interrupted.
@@ -140,6 +143,7 @@ impl<'a> Report<'a> {
                 system: None,
             },
             exit_code,
+            redacted: false,
             counts,
             planned: results.len(),
             results,
@@ -196,6 +200,8 @@ pub struct Facts<'a> {
     /// How many checks the scan had; more than results when it was
     /// interrupted.
     pub planned: usize,
+    /// The names were replaced; the report says so.
+    pub redacted: bool,
 }
 
 /// What a scan found, for people: findings, not checks, make problems

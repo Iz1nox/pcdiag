@@ -21,6 +21,8 @@ use std::net::{IpAddr, Ipv4Addr};
 
 use serde_json::Value;
 
+pub mod scan;
+
 /// Public addresses that are constants of Windows or the Internet, not
 /// facts about a machine.
 const WELL_KNOWN_V4: [Ipv4Addr; 1] = [
@@ -44,6 +46,10 @@ pub struct KnownNames {
     pub hosts: Vec<String>,
     pub users: Vec<String>,
     pub domains: Vec<String>,
+    /// Wi-Fi and Windows names of networks.
+    pub networks: Vec<String>,
+    /// AD sites and organizational units.
+    pub places: Vec<String>,
 }
 
 impl KnownNames {
@@ -60,6 +66,7 @@ impl KnownNames {
                 // Outside a domain USERDOMAIN is the computer name.
                 .filter(|d| Some(d) != var("COMPUTERNAME").as_ref())
                 .collect(),
+            ..Self::default()
         }
     }
 
@@ -71,6 +78,8 @@ impl KnownNames {
             (Kind::Host, &self.hosts),
             (Kind::User, &self.users),
             (Kind::Domain, &self.domains),
+            (Kind::Network, &self.networks),
+            (Kind::Place, &self.places),
         ]
         .into_iter()
         .flat_map(|(kind, names)| names.iter().map(move |n| (kind, n.as_str())))
@@ -86,6 +95,8 @@ enum Kind {
     Host,
     User,
     Domain,
+    Network,
+    Place,
     Sid,
     Private4,
     Public4,
@@ -146,6 +157,8 @@ impl Redactor {
                     format!("EXAMPLE{n}")
                 }
             }
+            Kind::Network => format!("NETWORK-{n:02}"),
+            Kind::Place => format!("SITE-{n:02}"),
             Kind::Sid => format!("{n}000-{n}000-{n}000"),
             Kind::Private4 => format!("192.0.2.{}", n.min(254)),
             Kind::Public4 => format!("198.51.100.{}", n.min(254)),
@@ -546,6 +559,7 @@ mod tests {
             hosts: vec!["DESKTOP-AB12CD".into()],
             users: vec!["jkowalski".into()],
             domains: vec!["corp.contoso.com".into(), "CONTOSO".into()],
+            ..KnownNames::default()
         }
     }
 
@@ -570,7 +584,7 @@ mod tests {
         let names = KnownNames {
             hosts: vec!["JANEK".into()],
             users: vec!["janek".into()],
-            domains: vec![],
+            ..KnownNames::default()
         };
         let mut r = Redactor::new(names);
         assert_eq!(

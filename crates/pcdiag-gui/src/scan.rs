@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use pcdiag_core::locale::Catalog;
+use pcdiag_core::redact::scan::redact_scan;
 use pcdiag_core::report::{Facts, Saved, rfc3339};
 use pcdiag_core::summary::summary;
 use pcdiag_core::{CancelToken, Check, CheckId, CheckResult, Mode, Registry, Severity, Status};
@@ -68,6 +69,8 @@ pub struct Scan {
     /// The same in UTC, as reports have it.
     pub finished_utc: String,
     pub source: Source,
+    /// Names and addresses are replaced.
+    pub redacted: bool,
     checks: Vec<CheckId>,
     /// Started and not finished, in starting order.
     running: Vec<CheckId>,
@@ -99,6 +102,7 @@ impl Scan {
             finished_at: String::new(),
             finished_utc: String::new(),
             source: Source::default(),
+            redacted: false,
             checks: registry.for_mode(mode).map(|c| c.id()).collect(),
             running: Vec::new(),
             results: BTreeMap::new(),
@@ -171,7 +175,33 @@ impl Scan {
             mode: self.mode,
             time: &self.finished_at,
             planned: self.planned(),
+            redacted: self.redacted,
         }
+    }
+
+    /// The scan as it may leave the computer: without names when the
+    /// user wants that.
+    pub fn outgoing(&self, redact: bool) -> Self {
+        let mut scan = self.clone();
+        if !redact || self.redacted {
+            return scan;
+        }
+        let results: Vec<&CheckResult> = self.results(None).collect();
+        let clean = redact_scan(&self.facts(), &results);
+        scan.source = Source {
+            computer: clean.computer,
+            system: self.source.system.clone(),
+            user: clean.user,
+            domain: clean.domain,
+            notice: clean.notice,
+        };
+        scan.results = clean
+            .results
+            .into_iter()
+            .map(|result| (result.id().clone(), result))
+            .collect();
+        scan.redacted = true;
+        scan
     }
 
     /// The scan as a few lines for a ticket.

@@ -33,7 +33,12 @@ pub fn page(
     html.header(&mut out, page, &title, results);
     html.problems(&mut out, results);
     html.checks(&mut out, results);
-    let footer = Text::new("html.footer").arg("version", crate::VERSION);
+    let footer = Text::new(if page.redacted {
+        "html.footer.redacted"
+    } else {
+        "html.footer"
+    })
+    .arg("version", crate::VERSION);
     let _ = write!(
         out,
         "<footer>{}</footer>\n</main>\n</body>\n</html>\n",
@@ -279,6 +284,7 @@ mod tests {
             mode: Mode::ServiceDesk,
             time: "22.12.2026, 21:07",
             planned,
+            redacted: false,
         };
         let results: Vec<_> = results.iter().collect();
         page(&facts, &results, &Registry::new(), Catalog::polish())

@@ -284,7 +284,7 @@ Stan M6: z programu działają wszystkie naprawy; wymagające administratora prz
 
 ### CLI
 ```
-pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json] [--html raport.html] [--timeout 10] [--offline]
+pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json] [--html raport.html] [--redact] [--timeout 10] [--offline]
 pcdiag-cli list                 # lista checków i napraw
 pcdiag-cli fix <fix-id> [--yes] [--offline]
 ```
@@ -366,7 +366,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 - **HTML**: jeden samodzielny plik (CSS inline), czytelny, z sekcją „najważniejsze problemy” na górze, do wysłania mailem. Bez skryptów i zasobów z sieci. Okno zapisuje go obok pliku JSON skanu i usuwa razem z nim.
 - **JSON**: pełne dane, stabilny schemat (`schema_version`), do importu w systemie ticketowym.
 - **Podsumowanie do schowka**: 10–15 linii tekstu do wklejenia w zgłoszenie (hostname, user, domena, DC, problemy). Przyciski: szybka akcja na ekranie Start (po skanie) i „Kopiuj” przy każdym raporcie. Najwyżej 7 pozycji, najpierw problemy; reszta jest tylko policzona.
-- Raport nie zawiera haseł, tokenów ani pełnych zawartości biletów Kerberos. Nazwy użytkowników i hostów: tak (są potrzebne). Dodaj opcję `--redact` do anonimizacji. Używa tego samego modułu anonimizacji w `pcdiag-core` co `xtask redact-fixture` (sekcja 11).
+- Raport nie zawiera haseł, tokenów ani pełnych zawartości biletów Kerberos. Nazwy użytkowników i hostów: tak (są potrzebne). Dodaj opcję `--redact` do anonimizacji. Używa tego samego modułu anonimizacji w `pcdiag-core` co `xtask redact-fixture` (sekcja 11). Nazwy innych komputerów, kont i sieci zbiera z samych wyników (`redact/scan.rs`). W oknie odpowiada za to ustawienie „Ukrywaj nazwy i adresy”, domyślnie wyłączone; zapisane skany JSON zostają pełne.
 - Gdzie GUI zapisuje raporty: sekcja 3.5.
 
 ## 10. Kamienie milowe

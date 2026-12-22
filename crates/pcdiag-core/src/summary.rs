@@ -108,6 +108,9 @@ pub fn summary(
             &Text::new("summary.errors").arg("names", failed.join(", ")),
         ));
     }
+    if facts.redacted {
+        lines.push(render(&Text::new("summary.redacted")));
+    }
     lines.join("\n")
 }
 
@@ -152,6 +155,7 @@ mod tests {
         mode: Mode::ServiceDesk,
         time: "22.12.2026, 21:07",
         planned: 4,
+        redacted: false,
     };
 
     #[test]

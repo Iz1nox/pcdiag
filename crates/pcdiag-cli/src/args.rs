@@ -129,6 +129,11 @@ pub struct RunArgs {
     #[arg(long, value_name = "PLIK")]
     pub html: Option<PathBuf>,
 
+    /// Zastępuje nazwy komputerów, kont i sieci oraz adresy zmyślonymi,
+    /// w raportach i na ekranie
+    #[arg(long)]
+    pub redact: bool,
+
     /// Limit czasu jednego testu w sekundach
     #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u64).range(1..=600))]
     pub timeout: u64,

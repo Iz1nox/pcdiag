@@ -28,7 +28,7 @@ Okno rysuje procesor, bez udziału karty graficznej, żeby program działał tak
 ## Wiersz poleceń (od M1)
 
 ```
-pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json [PLIK]] [--html raport.html] [--timeout 10] [--offline]
+pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json [PLIK]] [--html raport.html] [--redact] [--timeout 10] [--offline]
 pcdiag-cli list
 pcdiag-cli fix <fix-id> [--yes] [--offline]
 ```
@@ -37,6 +37,7 @@ pcdiag-cli fix <fix-id> [--yes] [--offline]
 - `--only`: identyfikatory testów albo grupy (pierwszy człon identyfikatora, np. `net`), po przecinku.
 - `--json`: raport JSON (`schema_version`, wyniki z kluczami tekstów i gotowymi zdaniami po polsku). Bez ścieżki albo z `-` trafia na standardowe wyjście zamiast tekstu dla ludzi.
 - `--html raport.html`: raport dla ludzi w jednym pliku, do wysłania mailem albo wydruku. Na górze najważniejsze problemy, niżej wszystkie testy. Nie ma w nim skryptów i niczego nie pobiera z sieci. Zawiera nazwy komputerów i kont oraz adresy. W oknie ten sam raport tworzy przycisk „Raport HTML” na ekranie Raporty. Krótkie podsumowanie do wklejenia w zgłoszenie kopiuje tam przycisk „Kopiuj”, a po skanie także szybka akcja na ekranie Start.
+- `--redact`: zastępuje nazwy komputerów, kont, domen, sieci, lokacji i jednostek organizacyjnych oraz adresy, SID-y i numery seryjne zmyślonymi, w raportach i na ekranie. Ta sama nazwa ma w całym raporcie ten sam zamiennik (`PC-DOM-01` to badany komputer). Zostają nazwy zasad (GPO), udziałów, programów i urządzeń: bez nich raport niewiele by mówił, więc przejrzyj go przed wysłaniem poza firmę. W oknie to samo robi ustawienie „Ukrywaj nazwy i adresy”, dla raportów HTML i kopiowanych tekstów.
 - `fix`: najpierw pokazuje, co się stanie, i pyta o zgodę. `--yes` pomija pytanie; bez niego i bez okna konsoli (skrypt, zaplanowane zadanie) nic się nie wykona. Nie otwiera okna UAC: naprawy z uwagą `admin` na liście uruchamiaj w konsoli administratora. Po restarcie usługi, synchronizacji zegara i `sfc` sprawdza jeszcze, czy to zadziałało. Ctrl+C przerywa `sfc` i `DISM`; krótkie naprawy zawsze dochodzą do końca. Rejestracja w DNS trwa w tle, więc kod 0 znaczy tam tylko, że Windows ją zaczął.
 
 Kodowanie: w oknie konsoli tekst pokazuje się zawsze poprawnie. Przekierowany (`>`, potok, `$x = ...`) jest kodowany w stronie kodowej konsoli, tak jak w `ipconfig`: na polskim Windows to 852, a Windows PowerShell 5.1 czyta go wtedy bez krzaków. Znaki, których ta strona nie ma, zastępują proste odpowiedniki („” → `"`, `·` → `|`, `…` → `...`, `→` → `->`). Po `chcp 65001` i w PowerShell 7 z UTF-8 tekst idzie w UTF-8. Raport JSON jest zawsze w UTF-8. W Windows PowerShell 5.1 zapisuj go więc do pliku (`--json raport.json`), bo przez potok PowerShell odczyta go w stronie kodowej konsoli i zepsuje polskie litery.

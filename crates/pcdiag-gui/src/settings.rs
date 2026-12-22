@@ -45,6 +45,8 @@ pub struct Settings {
     /// Seconds for one check.
     pub timeout: u64,
     pub offline: bool,
+    /// Reports and summaries to send have no names in them.
+    pub redact: bool,
 }
 
 impl Default for Settings {
@@ -56,6 +58,7 @@ impl Default for Settings {
             // As in the CLI.
             timeout: 10,
             offline: false,
+            redact: false,
         }
     }
 }
@@ -171,6 +174,7 @@ pub fn connect(app: &AppWindow, store: &Rc<Store>) {
         settings.timeout = TIMEOUTS[index];
     }));
     panel.on_choose_offline(changed(|settings, index| settings.offline = index != 0));
+    panel.on_choose_redact(changed(|settings, index| settings.redact = index != 0));
 
     let (weak, opened) = (app.as_weak(), store.clone());
     panel.on_open_folder(move || {
@@ -187,6 +191,11 @@ pub fn connect(app: &AppWindow, store: &Rc<Store>) {
     });
 }
 
+/// Whether names have to be replaced in what leaves the program.
+pub fn redact(app: &AppWindow) -> bool {
+    app.global::<SettingsPanel>().get_redact()
+}
+
 /// Shows the settings and makes the window follow them.
 pub fn apply(app: &AppWindow, settings: &Settings) {
     let index = |found: Option<usize>| found.and_then(|n| i32::try_from(n).ok()).unwrap_or(-1);
@@ -201,6 +210,7 @@ pub fn apply(app: &AppWindow, settings: &Settings) {
     // -1, nothing marked, for a number written into the file by hand.
     panel.set_timeout(index(TIMEOUTS.iter().position(|t| *t == settings.timeout)));
     panel.set_offline(settings.offline);
+    panel.set_redact(settings.redact);
 
     let prefs = app.global::<Prefs>();
     prefs.set_accent(settings.accent.into());
@@ -247,6 +257,7 @@ mod tests {
         panel.invoke_choose_mode(2);
         panel.invoke_choose_timeout(3);
         panel.invoke_choose_offline(1);
+        panel.invoke_choose_redact(1);
         assert_eq!(panel.get_error(), "");
         assert_eq!(app.global::<Prefs>().get_accent(), 1);
         assert!(app.global::<Prefs>().get_reduce_motion());
@@ -258,6 +269,7 @@ mod tests {
             default_mode: DefaultMode::Desk,
             timeout: 30,
             offline: true,
+            redact: true,
         };
         assert_eq!(Store::load(Some(data)).get(), expected);
     }

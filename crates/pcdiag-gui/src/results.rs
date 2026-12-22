@@ -464,20 +464,21 @@ impl ResultsScreen {
         let Some(app) = self.app.upgrade() else {
             return;
         };
-        let Some(ticket) = self.ticket() else {
+        let Some(ticket) = self.ticket(crate::settings::redact(&app)) else {
             return;
         };
         app.global::<Results>().set_copied(copy(&ticket).into());
     }
 
-    fn ticket(&self) -> Option<String> {
+    fn ticket(&self, redact: bool) -> Option<String> {
         let state = self.state.borrow();
-        let scan = state.scan.as_ref()?;
+        let scan = &state.scan.as_ref()?.outgoing(redact);
         let (check, finding) = match state.detail? {
             Row::Finding(check, n) => (&state.shown[check], Some(n)),
             Row::Check(check) => (&state.shown[check], None),
             Row::Group(_) => return None,
         };
+        let check = scan.results(None).find(|r| r.id() == check.id())?;
         let source = &scan.source;
         let network = source
             .domain

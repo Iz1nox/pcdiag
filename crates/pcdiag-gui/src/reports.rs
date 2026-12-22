@@ -15,9 +15,11 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use crate::results::ResultsScreen;
 use crate::scan::Scan;
 use crate::text::{ERRORS, OK, PROBLEMS, SKIPPED, WARNINGS, copy, counted, text};
-use crate::{AppWindow, Computer, ReportEntry, Reports, Rights, UiStatus, data};
+use crate::{AppWindow, Computer, ReportEntry, Reports, Rights, UiStatus, data, settings};
 
 const KEPT: usize = 20;
+/// Length of `pcdiag-20261221-200733`.
+const STAMP: usize = 22;
 /// Real reports have some 60 KB. Anything much larger is something else.
 const LARGEST: u64 = 5 * 1024 * 1024;
 
@@ -66,7 +68,11 @@ pub fn connect(
     let this = screen.clone();
     reports.on_copy(move |index| {
         if let (Some(app), Some((_, scan))) = (this.app.upgrade(), this.entry(index)) {
-            let copied = copy(&scan.summary(&this.registry));
+            let copied = copy(
+                &scan
+                    .outgoing(settings::redact(&app))
+                    .summary(&this.registry),
+            );
             let reports = app.global::<Reports>();
             reports.set_copied_text(copied.into());
             reports.set_copied(index);
@@ -145,9 +151,13 @@ impl ReportsScreen {
         let (Some((_, scan)), Some(dir)) = (self.entry(index), self.dir.clone()) else {
             return;
         };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
+        let scan = scan.outgoing(settings::redact(&app));
         let page = self.html(&scan);
         let name = html_name(&scan);
-        let app = self.app.clone();
+        let app = app.as_weak();
         std::thread::spawn(move || {
             let path = dir.join(&name);
             let error = if data::write_whole(&path, page.as_bytes()).is_err() {
@@ -233,9 +243,11 @@ impl ReportsScreen {
         let Some((path, scan)) = self.entry(index) else {
             return;
         };
-        // The HTML copy first: once the row is gone, nothing in the
-        // window would lead to it.
-        let gone = remove(&path.with_file_name(html_name(&scan))) && remove(&path);
+        // The HTML copies first: once the row is gone, nothing in the
+        // window would lead to them.
+        let gone = remove(&path.with_file_name(html_name(&scan)))
+            && remove(&path.with_file_name(redacted_name(&scan.finished_utc)))
+            && remove(&path);
         if gone {
             self.entries.borrow_mut().retain(|(p, _)| *p != path);
             self.draw();
@@ -315,7 +327,15 @@ fn remove(file: &Path) -> bool {
 /// The name of the HTML copy: always one that [`file_name`] gives, so it
 /// never replaces a file of someone else.
 fn html_name(scan: &Scan) -> String {
+    if scan.redacted {
+        return redacted_name(&scan.finished_utc);
+    }
     file_name(&scan.finished_utc, &scan.source.computer).replace(".json", ".html")
+}
+
+/// The name of the copy without names: it cannot have the computer's.
+fn redacted_name(utc: &str) -> String {
+    file_name(utc, "anonim").replace(".json", ".html")
 }
 
 /// `pcdiag-20261221-200733-PC-KSIEGOWA-07.json`: sorts by time.
@@ -361,6 +381,8 @@ fn forget_oldest(dir: &Path) {
     for name in own.iter().skip(KEPT) {
         let file = dir.join(name);
         remove(&file.with_extension("html"));
+        let time = name.get(..STAMP).unwrap_or_default();
+        remove(&dir.join(format!("{time}-anonim.html")));
         remove(&file);
     }
 }
@@ -424,15 +446,18 @@ mod tests {
         }
         std::fs::write(dir.0.join("od-klienta.json"), "{}").unwrap();
         for second in ["01", "22"] {
-            let name = format!("pcdiag-20261221-2007{second}-PC.html");
-            std::fs::write(dir.0.join(name), "").unwrap();
+            for computer in ["PC", "anonim"] {
+                let name = format!("pcdiag-20261221-2007{second}-{computer}.html");
+                std::fs::write(dir.0.join(name), "").unwrap();
+            }
         }
         forget_oldest(&dir.0);
         let left: Vec<String> = std::fs::read_dir(&dir.0)
             .unwrap()
             .map(|f| f.unwrap().file_name().into_string().unwrap())
             .collect();
-        assert_eq!(left.len(), 22);
+        assert_eq!(left.len(), 23);
+        assert!(left.contains(&"pcdiag-20261221-200722-anonim.html".to_owned()));
         assert!(left.contains(&"pcdiag-20261221-200722-PC.html".to_owned()));
         assert!(left.contains(&"od-klienta.json".to_owned()));
         assert!(!left.contains(&"pcdiag-20261221-200702-PC.json".to_owned()));
@@ -510,10 +535,21 @@ mod tests {
         let copy = file.with_file_name(html_name(&saved));
         assert_eq!(copy, file.with_extension("html"));
         std::fs::write(&copy, html).unwrap();
+        let clean = saved.outgoing(true);
+        let redacted = file.with_file_name(html_name(&clean));
+        assert!(redacted.ends_with(redacted_name(&saved.finished_utc)));
+        for text in [screen.html(&clean), clean.summary(&screen.registry)] {
+            for name in ["KSIEGOWA", "a.nowak", "firma", "FIRMA", "fs01"] {
+                assert!(!text.contains(name), "{name}: {text}");
+            }
+            assert!(text.contains("PC-DOM-01") && text.contains("zmyślonymi"));
+        }
+        assert_eq!(saved.outgoing(false).source, saved.source);
+        std::fs::write(&redacted, "x").unwrap();
 
         reports.invoke_delete(0);
         assert!(!file.exists());
-        assert!(!copy.exists());
+        assert!(!copy.exists() && !redacted.exists());
         assert_eq!(reports.get_entries().row_count(), 0);
         assert_ne!(reports.get_empty_text(), "");
         assert!(
