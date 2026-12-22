@@ -10,6 +10,7 @@ import { Enter, EnterState } from "../components/enter.slint";
 import { Notice } from "../components/notice.slint";
 import { Tile } from "../components/tile.slint";
 import { Computer } from "../shell/computer.slint";
+import { FixCard } from "../fixes/fix-card.slint";
 import { ModeSwitch, ScanMode } from "mode-switch.slint";
 import { ProgressRing } from "progress-ring.slint";
 
@@ -196,27 +197,28 @@ export component StartScreen inherits ScrollView {
             SectionTitle { text: Tr.t("gui.start.actions"); }
         }
         Rectangle { height: 11px; }
-        // Not active yet: they arrive with the fixes and reports (M6),
-        // with the confirmation card that every change needs.
+        // A fix opens its confirmation card. Those without one, or that
+        // the program cannot run yet, are not active.
         Enter {
             order: 6;
             FlexboxLayout {
                 spacing: 10px;
                 for action in Start.mode == ScanMode.desk ? [
-                    { text: Tr.t("gui.action.gpupdate"), icon: Icons.refresh-cw },
-                    { text: Tr.t("gui.action.klist_purge"), icon: Icons.key },
-                    { text: Tr.t("gui.action.register_dns"), icon: Icons.globe },
-                    { text: Tr.t("gui.action.copy_ticket"), icon: Icons.clipboard },
+                    { text: Tr.t("gui.action.gpupdate"), icon: Icons.refresh-cw, fix: "gpo.gpupdate_force" },
+                    { text: Tr.t("gui.action.klist_purge"), icon: Icons.key, fix: "domain.klist_purge" },
+                    { text: Tr.t("gui.action.register_dns"), icon: Icons.globe, fix: "net.register_dns" },
+                    { text: Tr.t("gui.action.copy_ticket"), icon: Icons.clipboard, fix: "" },
                 ] : [
-                    { text: Tr.t("gui.action.flush_dns"), icon: Icons.globe },
-                    { text: Tr.t("gui.action.time_resync"), icon: Icons.refresh-cw },
-                    { text: Tr.t("gui.action.disk_cleanup"), icon: Icons.hard-drive },
-                    { text: Tr.t("gui.action.copy_summary"), icon: Icons.clipboard },
+                    { text: Tr.t("gui.action.flush_dns"), icon: Icons.globe, fix: "net.flush_dns" },
+                    { text: Tr.t("gui.action.time_resync"), icon: Icons.refresh-cw, fix: "time.resync" },
+                    { text: Tr.t("gui.action.disk_cleanup"), icon: Icons.hard-drive, fix: "storage.open_disk_cleanup" },
+                    { text: Tr.t("gui.action.copy_summary"), icon: Icons.clipboard, fix: "" },
                 ]: Button {
                     text: action.text;
                     icon: action.icon;
                     kind: ButtonKind.action;
-                    enabled: false;
+                    enabled: FixCard.can-run(action.fix);
+                    clicked => { FixCard.open(action.fix); }
                 }
             }
         }

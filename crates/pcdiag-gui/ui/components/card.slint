@@ -75,3 +75,19 @@ export component SectionLabel inherits Text {
     font-weight: Theme.weight-semibold;
     letter-spacing: Theme.label-spacing;
 }
+
+// A label and a paragraph.
+export component Section inherits VerticalLayout {
+    in property <string> label;
+    in property <string> text;
+    spacing: 8px;
+    alignment: start;
+    SectionLabel { text: root.label; }
+    Text {
+        text: root.text;
+        color: Theme.text-2;
+        font-size: Theme.size-body;
+        line-height-factor: 1.1;
+        wrap: word-wrap;
+    }
+}

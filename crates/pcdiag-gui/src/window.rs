@@ -35,6 +35,7 @@ pub fn run() -> Result<(), PlatformError> {
         crate::registry().ok_or_else(|| PlatformError::Other("duplicate check id".into()))?;
     let settings = Store::load(DataDir::find());
     settings::connect(&app, &settings);
+    fixes::connect(&app, settings.dir().map(DataDir::fixes_log), fixes::run);
     start::connect(&app, registry, crate::scan::run, settings);
     read_computer(&app);
     connect_elevation(&app);
@@ -45,7 +46,6 @@ pub fn run() -> Result<(), PlatformError> {
 pub fn connect(app: &AppWindow) {
     app.global::<Tr>()
         .on_t(|key| Catalog::polish().render(&Text::new(key.as_str())).into());
-    fixes::connect(app);
     about::connect(app);
     let weak = app.as_weak();
     slint::Timer::single_shot(std::time::Duration::ZERO, move || {

@@ -172,6 +172,11 @@ impl StartScreen {
         self.state.borrow().scan.clone()
     }
 
+    #[cfg(test)]
+    pub fn results(&self) -> &ResultsScreen {
+        &self.results
+    }
+
     pub fn reports(&self) -> &ReportsScreen {
         &self.reports
     }

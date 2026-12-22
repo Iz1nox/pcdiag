@@ -6,7 +6,7 @@ import { Loops, Theme } from "../theme.slint";
 // Part of a circle, clockwise from `start` (0deg = top). Its ends are
 // computed here instead of rotating the element: the software renderer
 // cannot rotate.
-component Arc inherits Path {
+export component Arc inherits Path {
     in property <angle> start;
     in property <angle> sweep;
     in property <length> radius;

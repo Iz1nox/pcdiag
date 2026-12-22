@@ -2,10 +2,12 @@
 //! screenshots and the tests. All names are invented: the pictures may
 //! be shown to others.
 
+use pcdiag_core::fix::{End, Fix, LogEntry, Outcome};
 use pcdiag_core::{Category, CheckId, CheckResult, Finding, Text};
 use pcdiag_scan::Message;
 
 use crate::computer::{Computer, Rights};
+use crate::fixes::FixesScreen;
 use crate::start::StartScreen;
 
 pub fn computer() -> Computer {
@@ -38,6 +40,52 @@ pub fn play(screen: &StartScreen, finished: usize) {
     if finished >= checks.len() {
         screen.finish();
     }
+}
+
+/// The log, and the card of the pages `fix-...`.
+pub fn fixes(screen: &FixesScreen, page: &str) {
+    if page == "fixes-empty" {
+        return;
+    }
+    let done = Outcome {
+        end: End::Exited(0),
+        output: "Current LogonId is 0:0x4d277\n\tDeleting all tickets:\n\tTicket(s) purged!".into(),
+    };
+    let failed = Outcome {
+        end: End::Exited(1),
+        output: "Żądana operacja wymaga podniesienia uprawnień.".into(),
+    };
+    let opened = Outcome {
+        end: End::Opened,
+        output: String::new(),
+    };
+    let log: Vec<LogEntry> = [
+        ("2026-12-18T13:42:00Z", "storage.open_disk_cleanup", &opened),
+        ("2026-12-21T07:15:00Z", "net.flush_dns", &failed),
+        ("2026-12-21T07:18:00Z", "domain.klist_purge", &done),
+    ]
+    .into_iter()
+    .filter_map(|(time, id, outcome)| {
+        Some(LogEntry::new(
+            time.into(),
+            "FIRMA\\a.nowak",
+            Fix::find(id)?,
+            outcome,
+        ))
+    })
+    .collect();
+    if page.starts_with("fix-") {
+        screen.open("domain.klist_purge");
+        if page != "fix-confirm" {
+            screen.begin();
+        }
+        match page {
+            "fix-done" => screen.finish(&done),
+            "fix-failed" => screen.finish(&failed),
+            _ => {}
+        }
+    }
+    screen.show_entries(&log);
 }
 
 /// Three saved scans for the screen of the reports.

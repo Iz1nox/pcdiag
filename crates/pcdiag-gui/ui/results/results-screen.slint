@@ -6,11 +6,12 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, UiStatus } from "../theme.slint";
 import { Icons } from "../icons.slint";
 import { Tr } from "../tr.slint";
-import { Card, SectionLabel, TechBlock, TechLine } from "../components/card.slint";
+import { Card, Section, SectionLabel, TechBlock, TechLine } from "../components/card.slint";
 import { Button, ButtonKind } from "../components/button.slint";
 import { Enter, EnterState } from "../components/enter.slint";
 import { ListRow } from "../components/list-row.slint";
 import { Notice } from "../components/notice.slint";
+import { FixCard } from "../fixes/fix-card.slint";
 import { StatusDot, StatusPill } from "../components/status.slint";
 import { Computer } from "../shell/computer.slint";
 
@@ -34,6 +35,12 @@ export struct Pill {
     text: string,
 }
 
+// A fix of the shown problem that the program can run.
+export struct FixLink {
+    id: string,
+    title: string,
+}
+
 export struct Details {
     status: UiStatus,
     status-text: string,
@@ -43,6 +50,7 @@ export struct Details {
     cause: string,
     steps: [string],
     tech: [TechLine],
+    fixes: [FixLink],
     // Why nothing can be repaired from here.
     note: string,
     // What the check read, one fact per line.
@@ -218,21 +226,6 @@ component ResultList {
     }
 }
 
-component Section inherits VerticalLayout {
-    in property <string> label;
-    in property <string> text;
-    spacing: 8px;
-    alignment: start;
-    SectionLabel { text: root.label; }
-    Text {
-        text: root.text;
-        color: Theme.text-2;
-        font-size: Theme.size-body;
-        line-height-factor: 1.1;
-        wrap: word-wrap;
-    }
-}
-
 component DetailPanel inherits Card {
     out property <length> wanted-height: content.preferred-height + 2px;
     private property <bool> wide: root.width > 520px;
@@ -343,6 +336,16 @@ component DetailPanel inherits Card {
                     color: Theme.muted;
                     font-size: Theme.size-description;
                     wrap: word-wrap;
+                }
+            }
+            for fix in root.d.fixes: VerticalLayout {
+                if FixCard.can-run(fix.id): HorizontalLayout {
+                    padding-top: 20px;
+                    alignment: start;
+                    Button {
+                        text: fix.title;
+                        clicked => { FixCard.open(fix.id); }
+                    }
                 }
             }
             Rectangle { height: 20px; }

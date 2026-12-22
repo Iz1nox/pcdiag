@@ -1,0 +1,244 @@
+// The card between a fix and the computer (PLAN.md sections 6 and 7):
+// what will happen and with which command, then the wait, then the
+// result. Every fix goes through it, from whichever screen.
+
+import { Theme, UiStatus } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { Section, SectionLabel } from "../components/card.slint";
+import { EnterState } from "../components/enter.slint";
+import { Notice } from "../components/notice.slint";
+import { Spinner } from "../components/spinner.slint";
+import { StatusPill } from "../components/status.slint";
+import { Computer, Rights } from "../shell/computer.slint";
+
+export enum FixPhase { closed, confirm, running, done }
+
+export struct FixInfo {
+    title: string,
+    effect: string,
+    command: string,
+    time: string,
+    undo: string,
+    rights: string,
+    // Something about this computer to know before, or empty.
+    warning: string,
+}
+
+// Filled by the Rust side.
+export global FixCard {
+    in property <FixPhase> phase: FixPhase.closed;
+    in property <FixInfo> info;
+    // The result.
+    in property <bool> success;
+    in property <string> result;
+    // What to do now, or empty.
+    in property <string> next;
+    // What the command wrote, or empty.
+    in property <string> output;
+    // The log could not be written, or empty.
+    in property <string> log-error;
+    // Shows the card; nothing runs yet.
+    callback open(id: string);
+    // The user agreed.
+    callback run;
+    callback close;
+    // Whether the program can run this fix with or without the rights of
+    // an administrator.
+    pure callback available(id: string, admin: bool) -> bool;
+
+    public pure function can-run(id: string) -> bool {
+        available(id, Computer.rights == Rights.administrator)
+    }
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: Theme.space-12;
+    Text {
+        text: root.label;
+        width: 116px;
+        color: Theme.subtle;
+        font-size: Theme.size-description;
+    }
+    Text {
+        text: root.value;
+        color: Theme.text-2;
+        font-size: Theme.size-description;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+component Mono inherits Rectangle {
+    in property <string> text;
+    background: Theme.inset;
+    border-radius: Theme.radius-row;
+    VerticalLayout {
+        padding: Theme.space-14;
+        Text {
+            text: root.text;
+            color: Theme.text-2;
+            font-family: Theme.font-mono;
+            font-size: Theme.size-description;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Over the whole window below the title bar, so the window can still be
+// moved and closed.
+export component FixCardView {
+    private property <FixPhase> phase: FixCard.phase;
+    // The button that had the focus may be gone. A closed card must not
+    // take the focus with it: Slint calls this once more before it goes.
+    changed phase => {
+        if root.phase != FixPhase.closed {
+            scope.focus();
+        }
+    }
+    init => { scope.focus(); }
+
+    Rectangle {
+        background: Theme.bg.with-alpha(0.78);
+        opacity: enter.shown;
+    }
+    // Nothing under the card can be clicked or scrolled.
+    TouchArea {
+        scroll-event(event) => { accept }
+    }
+    enter := EnterState { }
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        // Tab stays on the card.
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape {
+                if FixCard.phase != FixPhase.running {
+                    FixCard.close();
+                }
+                return accept;
+            }
+            if event.text == Key.Tab || event.text == Key.Backtab {
+                if FixCard.phase == FixPhase.confirm && !cancel.has-focus {
+                    cancel.focus();
+                } else if FixCard.phase != FixPhase.running {
+                    main.focus();
+                }
+                return accept;
+            }
+            reject
+        }
+        card := Rectangle {
+            y: (parent.height - self.height) / 2 + enter.offset;
+            width: 580px;
+            height: content.preferred-height;
+            opacity: enter.shown;
+            background: Theme.surface-2;
+            border-radius: Theme.radius-main-card;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            accessible-role: groupbox;
+            accessible-label: FixCard.info.title;
+
+            content := VerticalLayout {
+                padding: Theme.space-24;
+                Text {
+                    text: FixCard.info.title;
+                    color: Theme.text;
+                    font-size: Theme.size-panel-title;
+                    font-weight: Theme.weight-semibold;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 18px; }
+                if FixCard.phase == FixPhase.confirm: VerticalLayout {
+                    spacing: 18px;
+                    if FixCard.info.warning != "": Notice { text: FixCard.info.warning; }
+                    Section {
+                        label: Tr.t("gui.fix.effect");
+                        text: FixCard.info.effect;
+                    }
+                    VerticalLayout {
+                        spacing: 8px;
+                        SectionLabel { text: Tr.t("gui.fix.command"); }
+                        Mono { text: FixCard.info.command; }
+                    }
+                    VerticalLayout {
+                        spacing: 8px;
+                        Fact { label: Tr.t("gui.fix.time"); value: FixCard.info.time; }
+                        Fact { label: Tr.t("gui.fix.rights"); value: FixCard.info.rights; }
+                        Fact { label: Tr.t("gui.fix.undo"); value: FixCard.info.undo; }
+                    }
+                }
+                if FixCard.phase == FixPhase.running: HorizontalLayout {
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: Theme.space-14;
+                    Spinner { }
+                    Text {
+                        text: Tr.t("gui.fix.running");
+                        color: Theme.text-2;
+                        font-size: Theme.size-lead;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+                if FixCard.phase == FixPhase.done: VerticalLayout {
+                    spacing: 18px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: start;
+                            width: pill.preferred-width;
+                            pill := StatusPill {
+                                status: FixCard.success ? UiStatus.ok : UiStatus.fail;
+                                text: FixCard.success ? Tr.t("gui.fix.done") : Tr.t("gui.fix.failed");
+                            }
+                        }
+                        Text {
+                            text: FixCard.result;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    if FixCard.next != "": Section {
+                        label: Tr.t("gui.fix.next");
+                        text: FixCard.next;
+                    }
+                    if FixCard.output != "": VerticalLayout {
+                        spacing: 8px;
+                        SectionLabel { text: Tr.t("gui.fix.output"); }
+                        Mono { text: FixCard.output; }
+                    }
+                    if FixCard.log-error != "": Notice { text: FixCard.log-error; }
+                }
+                Rectangle { height: Theme.space-24; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 10px;
+                    cancel := Button {
+                        visible: FixCard.phase == FixPhase.confirm;
+                        enabled: self.visible;
+                        text: Tr.t("gui.fix.cancel");
+                        kind: ButtonKind.secondary;
+                        clicked => { FixCard.close(); }
+                    }
+                    main := Button {
+                        enabled: FixCard.phase != FixPhase.running;
+                        text: FixCard.phase == FixPhase.done ? Tr.t("gui.fix.close") : Tr.t("gui.fix.run");
+                        clicked => {
+                            if FixCard.phase == FixPhase.confirm {
+                                FixCard.run();
+                            } else {
+                                FixCard.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

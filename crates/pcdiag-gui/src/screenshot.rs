@@ -94,6 +94,7 @@ pub fn capture(options: &Options) -> Result<(), String> {
         let screen = screen(&options.page)?;
         let app = crate::AppWindow::new().map_err(|e| e.to_string())?;
         crate::window::connect(&app);
+        let fixes = crate::fixes::connect(&app, None, crate::fixes::pretend);
         app.set_screen(screen);
         let registry = crate::registry().ok_or("duplicate check id")?;
         let start = crate::start::connect(
@@ -139,6 +140,9 @@ pub fn capture(options: &Options) -> Result<(), String> {
         if options.page == "reports-delete" {
             app.global::<crate::Reports>().set_deleting(1);
         }
+        crate::demo::fixes(&fixes, &options.page);
+        // No file on purpose: nothing to warn about.
+        app.global::<crate::FixCard>().set_log_error("".into());
         if let Some(query) = match options.page.as_str() {
             "search" => Some("domeny"),
             "search-about" => Some("bateria"),
@@ -176,7 +180,9 @@ fn screen(page: &str) -> Result<Screen, String> {
         | "start-done" => Screen::Start,
         "results" | "results-empty" | "results-gpo" => Screen::Results,
         "reports" | "reports-empty" | "reports-delete" => Screen::Reports,
-        "fixes" => Screen::Fixes,
+        "fixes" | "fixes-empty" | "fix-confirm" | "fix-running" | "fix-done" | "fix-failed" => {
+            Screen::Fixes
+        }
         "settings" => Screen::Settings,
         "about" => Screen::About,
         other => return Err(format!("unknown page {other}")),

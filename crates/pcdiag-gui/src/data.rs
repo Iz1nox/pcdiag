@@ -45,6 +45,10 @@ impl DataDir {
         self.0.join("reports")
     }
 
+    pub fn fixes_log(&self) -> PathBuf {
+        self.0.join("fixes.log")
+    }
+
     /// Shows the folder in File Explorer.
     pub fn open(&self) -> io::Result<()> {
         std::fs::create_dir_all(&self.0)?;

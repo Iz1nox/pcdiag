@@ -6,6 +6,7 @@ import { TitleBar } from "title-bar.slint";
 import { Search, SearchPopup } from "search.slint";
 import { Menu, Sidebar, Screen } from "sidebar.slint";
 import { AboutScreen } from "../about/about-screen.slint";
+import { FixCard, FixCardView, FixPhase } from "../fixes/fix-card.slint";
 import { FixesScreen } from "../fixes/fixes-screen.slint";
 import { Reports, ReportsScreen } from "../reports/reports-screen.slint";
 import { ResultsScreen } from "../results/results-screen.slint";
@@ -48,13 +49,19 @@ export component AppWindow inherits Window {
         }
     }
     changed deleting => { keys.focus(); }
+    private property <bool> card-open: FixCard.phase != FixPhase.closed;
+    changed card-open => {
+        if !root.card-open {
+            keys.focus();
+        }
+    }
     forward-focus: keys;
 
     keys := FocusScope {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
-            if event.modifiers.control && !event.modifiers.alt && (event.text == "k" || event.text == "K") {
+            if !root.card-open && event.modifiers.control && !event.modifiers.alt && (event.text == "k" || event.text == "K") {
                 title-bar.start-search();
                 return accept;
             }
@@ -63,6 +70,7 @@ export component AppWindow inherits Window {
         VerticalLayout {
             title-bar := TitleBar {
                 maximized: root.maximized;
+                search-enabled: !root.card-open;
                 minimize => { root.minimize-window(); }
                 toggle-maximize => { root.maximized = !root.maximized; }
                 close => { root.close(); }
@@ -100,6 +108,11 @@ export component AppWindow inherits Window {
         }
         if Search.open: SearchPopup {
             y: Theme.title-bar-height - 4px;
+            width: 100%;
+            height: parent.height - self.y;
+        }
+        if root.card-open: FixCardView {
+            y: Theme.title-bar-height;
             width: 100%;
             height: parent.height - self.y;
         }

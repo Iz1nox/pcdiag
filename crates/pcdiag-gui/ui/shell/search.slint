@@ -48,6 +48,7 @@ export component SearchField inherits Rectangle {
     background: Theme.surface-2;
     border-width: input.has-focus ? 2px : 1px;
     border-color: input.has-focus ? Theme.accent : touch.has-hover ? Theme.border-hover : Theme.border;
+    in property <bool> enabled: true;
     out property <bool> has-focus: input.has-focus;
     public function start() {
         input.focus();
@@ -73,6 +74,7 @@ export component SearchField inherits Rectangle {
         font-size: Theme.size-meta;
     }
     touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: text;
         clicked => { input.focus(); }
     }
@@ -113,6 +115,7 @@ export component SearchField inherits Rectangle {
             height: 100%;
             vertical-alignment: center;
             single-line: true;
+            enabled: root.enabled;
             text <=> Search.query;
             color: Theme.text;
             font-size: Theme.size-body;

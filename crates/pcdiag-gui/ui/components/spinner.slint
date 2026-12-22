@@ -1,0 +1,25 @@
+// "Working": an open circle that turns (PLAN.md section 8.3).
+
+import { Loops, Theme } from "../theme.slint";
+import { Arc } from "../start/progress-ring.slint";
+
+export component Spinner {
+    // A clock of its own: the one of `Loops` goes only during a scan.
+    private property <duration> clock;
+    width: 24px;
+    height: 24px;
+    Arc {
+        width: 24px;
+        height: 24px;
+        radius: 10px;
+        start: 360deg * mod(root.clock, Theme.spinner-loop) / Theme.spinner-loop;
+        sweep: 270deg;
+        stroke: Theme.accent;
+        stroke-width: 3px;
+    }
+    Timer {
+        interval: Loops.step;
+        running: !Theme.reduce-motion;
+        triggered => { root.clock += Loops.step; }
+    }
+}

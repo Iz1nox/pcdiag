@@ -47,6 +47,7 @@ component CaptionButton inherits Rectangle {
 
 export component TitleBar inherits Rectangle {
     in property <bool> maximized;
+    in property <bool> search-enabled: true;
     callback minimize;
     callback toggle-maximize;
     callback close;
@@ -74,7 +75,7 @@ export component TitleBar inherits Rectangle {
         font-weight: Theme.weight-semibold;
     }
 
-    search := SearchField { }
+    search := SearchField { enabled: root.search-enabled; }
 
     HorizontalLayout {
         x: parent.width - self.width;

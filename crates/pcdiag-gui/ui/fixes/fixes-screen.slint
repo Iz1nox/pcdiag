@@ -1,23 +1,34 @@
-// Fixes (PLAN.md sections 6 and 7). They cannot be started from here
-// yet: that comes with the confirmation card in M6.
+// Fixes (PLAN.md sections 6 and 7): all of them, and what was done.
 
-import { Theme } from "../theme.slint";
+import { Theme, UiStatus } from "../theme.slint";
 import { Tr } from "../tr.slint";
 import { Card } from "../components/card.slint";
 import { Button, ButtonKind } from "../components/button.slint";
 import { Notice } from "../components/notice.slint";
 import { Page } from "../components/page.slint";
+import { StatusDot } from "../components/status.slint";
+import { FixCard } from "fix-card.slint";
 
 export struct FixEntry {
+    id: string,
     title: string,
     effect: string,
     command: string,
     admin: bool,
 }
 
+export struct LogRow {
+    time: string,
+    title: string,
+    result: string,
+    success: bool,
+}
+
 // Filled by the Rust side.
 export global Fixes {
     in property <[FixEntry]> entries;
+    // The newest first.
+    in property <[LogRow]> log;
     // Index of the command just copied, or -1.
     in-out property <int> copied: -1;
     in property <bool> copy-failed;
@@ -34,6 +45,7 @@ component Row inherits Card {
         spacing: Theme.space-24;
         VerticalLayout {
             horizontal-stretch: 1;
+            alignment: center;
             spacing: 6px;
             HorizontalLayout {
                 alignment: start;
@@ -69,6 +81,13 @@ component Row inherits Card {
         VerticalLayout {
             horizontal-stretch: 0;
             alignment: center;
+            spacing: 8px;
+            if FixCard.can-run(root.entry.id): Button {
+                text: Tr.t("gui.fix.run");
+                kind: ButtonKind.secondary;
+                compact: true;
+                clicked => { FixCard.open(root.entry.id); }
+            }
             Button {
                 text: root.copied ? Tr.t("gui.details.copied") : Tr.t("gui.fixes.copy");
                 kind: ButtonKind.secondary;
@@ -108,7 +127,36 @@ export component FixesScreen inherits Page {
         font-weight: Theme.weight-semibold;
     }
     Rectangle { height: 8px; }
-    Text {
+    for row in Fixes.log: HorizontalLayout {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: Theme.space-12;
+        accessible-role: list-item;
+        accessible-label: row.time + ", " + row.title + ", " + row.result;
+        VerticalLayout {
+            alignment: center;
+            StatusDot { status: row.success ? UiStatus.ok : UiStatus.fail; }
+        }
+        Text {
+            text: row.time;
+            width: 130px;
+            color: Theme.subtle;
+            font-size: Theme.size-description;
+        }
+        Text {
+            text: row.title;
+            color: Theme.text-2;
+            font-size: Theme.size-description;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: row.result;
+            color: Theme.muted;
+            font-size: Theme.size-description;
+        }
+    }
+    if Fixes.log.length == 0: Text {
         text: Tr.t("gui.fixes.log.empty");
         color: Theme.muted;
         font-size: Theme.size-body;

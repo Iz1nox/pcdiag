@@ -21,6 +21,7 @@ export component Button {
     // side card; main buttons keep the 44 px target.
     in property <bool> compact: false;
     callback clicked;
+    out property <bool> has-focus: focus.has-focus;
 
     private property <bool> hovered: touch.has-hover && enabled;
     private property <bool> pressed: touch.pressed && enabled;

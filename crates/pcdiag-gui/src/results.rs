@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use pcdiag_core::fix::Fix;
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::{CheckId, CheckResult, Finding, Mode, Registry, Severity, Status, Text};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -11,7 +12,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::areas::{self, Area};
 use crate::scan::Scan;
 use crate::text::{self, counted, text};
-use crate::{AppWindow, Details, Pill, ResultRow, Results, TechLine, UiStatus};
+use crate::{AppWindow, Details, FixLink, Pill, ResultRow, Results, TechLine, UiStatus};
 
 const ROW_HEIGHT: f32 = 72.0;
 const GROUP_HEIGHT: f32 = 44.0;
@@ -440,6 +441,19 @@ impl ResultsScreen {
                     })
                     .collect(),
             ),
+            // Not for a report: it may be about another computer.
+            fixes: model(
+                finding
+                    .fixes
+                    .iter()
+                    .filter(|_| !state.report)
+                    .filter_map(|id| Fix::find(id.as_str()))
+                    .map(|fix| FixLink {
+                        id: fix.id.into(),
+                        title: render(&fix.title()),
+                    })
+                    .collect(),
+            ),
             note: finding.fix_note.as_ref().map(render).unwrap_or_default(),
             data,
         }
@@ -677,6 +691,46 @@ mod tests {
 
     fn key(headless: &Headless, key: slint::platform::Key) {
         headless.type_text(&SharedString::from(key));
+    }
+
+    #[test]
+    fn a_problem_offers_its_fix_only_on_this_computer() {
+        let headless = Headless::install(1280, 800).unwrap();
+        let app = AppWindow::new().unwrap();
+        crate::window::connect(&app);
+        let _fixes = crate::fixes::connect(&app, None, crate::fixes::pretend);
+        let start = crate::start::connect(
+            &app,
+            crate::registry().unwrap(),
+            crate::scan::run,
+            crate::settings::Store::load(None),
+        );
+        let (checks, _) = start.begin().unwrap();
+        for check in checks {
+            let findings = if check.id().as_str() == "storage.free_space" {
+                vec![
+                    Finding::new(Severity::Fail, Text::new("t"), Text::new("w"))
+                        .fix(pcdiag_core::FixId::new("storage.open_disk_cleanup")),
+                ]
+            } else {
+                Vec::new()
+            };
+            let result =
+                CheckResult::evaluated(check.id(), check.category(), Text::new("s"), findings);
+            start.receive(pcdiag_scan::Message::Finished(result));
+        }
+        start.finish();
+        app.show().unwrap();
+        app.set_screen(Screen::Results);
+        headless.settle();
+        let results = app.global::<Results>();
+        let fixes: Vec<FixLink> = results.get_details().fixes.iter().collect();
+        assert_eq!(fixes.len(), 1);
+        assert_eq!(fixes[0].id, "storage.open_disk_cleanup");
+
+        start.results().open_report(start.last_scan().unwrap());
+        assert_eq!(results.get_details().title, "t");
+        assert_eq!(results.get_details().fixes.row_count(), 0);
     }
 
     #[test]
