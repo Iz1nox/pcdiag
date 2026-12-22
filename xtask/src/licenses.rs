@@ -42,6 +42,8 @@ fn cargo(args: &[&str]) -> Result<String, String> {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let output = Command::new(cargo)
         .args(args)
+        // The output is parsed, and CI asks cargo for colours.
+        .env("CARGO_TERM_COLOR", "never")
         .current_dir(root())
         .output()
         .map_err(|e| e.to_string())?;
