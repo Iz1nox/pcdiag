@@ -14,11 +14,22 @@ Kody wyjścia (wygrywa pierwszy pasujący warunek):
   64  złe argumenty
   70  błąd wewnętrzny programu (np. nie da się zapisać raportu)";
 
+const FIX_EXIT_CODES: &str = "\
+Kody wyjścia:
+  0   naprawa wykonana
+  1   nie udała się albo nie zadziałała
+  4   nic nie uruchomiono (brak zgody, brak uprawnień administratora,
+      naprawa nie na ten komputer) albo naprawa została przerwana
+  64  złe argumenty
+  70  błąd wewnętrzny programu
+
+Identyfikatory napraw wypisuje: pcdiag-cli list";
+
 #[derive(Debug, Parser)]
 #[command(
     name = "pcdiag-cli",
     version,
-    about = "Diagnostyka komputera z Windows: tylko odczyt, bez telemetrii",
+    about = "Diagnostyka komputera z Windows bez telemetrii; zmienia coś tylko polecenie fix",
     after_help = RUN_EXIT_CODES
 )]
 pub struct Cli {
@@ -31,8 +42,11 @@ pub enum Command {
     /// Uruchamia testy i wypisuje wyniki
     #[command(after_help = RUN_EXIT_CODES)]
     Run(RunArgs),
-    /// Wypisuje listę testów
+    /// Wypisuje listę testów i napraw
     List,
+    /// Wykonuje jedną naprawę, po opisie i potwierdzeniu
+    #[command(after_help = FIX_EXIT_CODES)]
+    Fix(FixArgs),
     /// Internal: runs the given checks for `run` and reports them as JSON
     /// lines (layer 4 of PLAN.md section 3.2).
     #[command(hide = true)]
@@ -48,6 +62,21 @@ pub struct WorkerArgs {
     #[arg(long, default_value_t = 10)]
     pub timeout: u64,
 
+    #[arg(long)]
+    pub offline: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct FixArgs {
+    /// Identyfikator naprawy, np. net.flush_dns
+    #[arg(value_name = "NAPRAWA")]
+    pub id: String,
+
+    /// Bez pytania, do skryptów
+    #[arg(long)]
+    pub yes: bool,
+
+    /// Nie wykonuj, jeśli naprawa korzysta z internetu
     #[arg(long)]
     pub offline: bool,
 }
@@ -116,7 +145,7 @@ mod tests {
         full.extend_from_slice(argv);
         Cli::try_parse_from(full).map(|cli| match cli.command {
             Command::Run(args) => args,
-            Command::List | Command::Worker(_) => unreachable!(),
+            Command::List | Command::Fix(_) | Command::Worker(_) => unreachable!(),
         })
     }
 
@@ -177,6 +206,18 @@ mod tests {
         ] {
             let err = run(bad).unwrap_err();
             assert!(err.use_stderr(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_fix_needs_an_id() {
+        let fix = |argv: &[&str]| Cli::try_parse_from(argv).map(|cli| cli.command);
+        assert!(fix(&["pcdiag-cli", "fix"]).is_err());
+        match fix(&["pcdiag-cli", "fix", "net.flush_dns", "--yes"]).unwrap() {
+            Command::Fix(args) => {
+                assert_eq!((args.id.as_str(), args.yes), ("net.flush_dns", true));
+            }
+            other => panic!("{other:?}"),
         }
     }
 

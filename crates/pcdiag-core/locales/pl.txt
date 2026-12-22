@@ -516,6 +516,25 @@ cli.report_saved = Raport JSON zapisany: {path}
 cli.report_write_failed = Nie udało się zapisać raportu JSON {path}: {error}
 cli.report_build_failed = Błąd wewnętrzny: nie udało się utworzyć raportu JSON: {error}
 cli.no_checks = Żaden z wybranych testów nie działa w trybie {mode}. Dodaj --mode desk albo zmień --only.
+cli.fix.list = Naprawy (pcdiag-cli fix <identyfikator>):
+cli.fix.unknown = Nie ma naprawy {id}. Lista napraw: pcdiag-cli list
+cli.fix.no_domain = „{title}” działa tylko na komputerze w domenie. Nic nie zostało zmienione.
+cli.fix.offline = „{title}” korzysta z internetu, a działa tryb offline. Nic nie zostało zmienione.
+cli.fix.no_admin = „{title}” wymaga uprawnień administratora. Uruchom wiersz poleceń jako administrator. Nic nie zostało zmienione.
+cli.fix.nobody = Nie ma kogo zapytać o zgodę: dodaj --yes, jeśli naprawa ma się wykonać bez pytania. Nic nie zostało zmienione.
+cli.fix.ask = Wykonać? [t/N]
+cli.fix.no = Nic nie zostało zmienione.
+cli.fix.running = Wykonuję...
+cli.fix.stopping = Przerywam...
+cli.fix.short = Ta naprawa zaraz się skończy; przerwana w połowie mogłaby zostawić zatrzymaną usługę.
+cli.fix.checking = Sprawdzam, czy naprawa zadziałała...
+cli.fix.command = Polecenie
+cli.fix.command.same = To samo, co polecenie
+cli.fix.time = Czas
+cli.fix.undo = Cofnięcie
+cli.fix.klist = Usunięte będą tylko bilety tej sesji konta {account}. Bilety innych kont i sesji zostaną.
+cli.fix.restart = Część zmian zadziała dopiero po ponownym zalogowaniu albo restarcie komputera. Program sam tego nie robi.
+cli.fix.log_failed = Nie udało się dopisać naprawy do pliku fixes.log.
 cli.unknown_selector = Nie ma testów: {names}. Lista testów: pcdiag-cli list
 
 # --- sys.uptime -------------------------------------------------------------------

@@ -1,5 +1,5 @@
-//! Exit codes of `pcdiag-cli run` (PLAN.md section 7): the first matching
-//! rule wins. Reports carry them too.
+//! Exit codes of `pcdiag-cli` (PLAN.md section 7). For `run` the first
+//! matching rule wins, and reports carry the code too.
 
 use crate::{CheckResult, Status};
 
@@ -7,6 +7,8 @@ pub const OK: u8 = 0;
 pub const WARNING: u8 = 1;
 pub const FAIL: u8 = 2;
 pub const INCOMPLETE: u8 = 3;
+/// `fix`: nothing was changed, or the user stopped it.
+pub const NOT_RUN: u8 = 4;
 /// Bad arguments (EX_USAGE). clap's own default, 2, would mean "Fail".
 pub const USAGE: u8 = 64;
 /// Internal error (EX_SOFTWARE), e.g. the report cannot be written.

@@ -285,8 +285,8 @@ Stan M6: z programu działają wszystkie naprawy; wymagające administratora prz
 ### CLI
 ```
 pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json] [--html raport.html] [--timeout 10] [--offline]
-pcdiag-cli list                 # lista checków
-pcdiag-cli fix <fix-id> [--yes]
+pcdiag-cli list                 # lista checków i napraw
+pcdiag-cli fix <fix-id> [--yes] [--offline]
 ```
 `--mode desk` uruchamia checki z sekcji 4 i 5, a `--only` zawęża wybór.
 
@@ -301,7 +301,7 @@ Kody wyjścia `run` (wygrywa pierwszy pasujący warunek). Przydatne w skryptach 
 | 64 | złe argumenty (przechwycony błąd clapa, który domyślnie zwraca 2) |
 | 70 | błąd wewnętrzny programu (np. nie da się zapisać raportu) |
 
-Kody `fix`: 0 = wykonana, 1 = nie udała się, 4 = anulowana albo wymaga admina, 64 = złe argumenty. Tabele mają być też w README i w `--help`.
+Kody `fix`: 0 = wykonana, 1 = nie udała się albo nie zadziałała, 4 = nic nie uruchomiono albo przerwana, 64 = złe argumenty. CLI nie wywołuje UAC i bez `--yes` nie wykonuje niczego, gdy nie ma konsoli do odpowiedzi. Tabele mają być też w README i w `--help`.
 
 ## 8. Design
 

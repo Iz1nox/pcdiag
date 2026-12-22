@@ -2,6 +2,7 @@
 
 use std::fmt::Write;
 
+use pcdiag_core::fix::FIXES;
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::{CheckResult, Mode, Registry, Status, Text};
 
@@ -123,6 +124,29 @@ pub fn list(registry: &Registry, catalog: &Catalog) -> String {
             check.id().as_str(),
             needs.join(","),
             catalog.render(&check.title())
+        );
+    }
+    out
+}
+
+/// The other half of `list`: id, needs and the Polish title.
+pub fn fixes(catalog: &Catalog) -> String {
+    let mut out = format!("\n{}\n", catalog.render(&Text::new("cli.fix.list")));
+    let width = FIXES.iter().map(|fix| fix.id.len()).max().unwrap_or(0);
+    for fix in &FIXES {
+        let mut needs = Vec::new();
+        if fix.requires_admin {
+            needs.push("admin");
+        }
+        if fix.needs_domain() {
+            needs.push("domain");
+        }
+        let _ = writeln!(
+            out,
+            "{:width$}  {:12}  {}",
+            fix.id,
+            needs.join(","),
+            catalog.render(&fix.title())
         );
     }
     out

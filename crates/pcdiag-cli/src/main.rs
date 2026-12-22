@@ -1,9 +1,10 @@
 //! `pcdiag-cli.exe`: command-line interface for scripts, Intune, PsExec
-//! and RMM (PLAN.md section 7). Commands `run` and `list`; `fix` and
-//! `--html` arrive in M6.
+//! and RMM (PLAN.md section 7). Commands `run`, `list` and `fix`;
+//! `--html` arrives later in M6.
 
 mod args;
 mod console;
+mod fix;
 mod output;
 
 use std::io::Write;
@@ -44,9 +45,11 @@ fn main() -> ExitCode {
     match cli.command {
         Command::List => {
             console::out(&output::list(&registry, catalog));
+            console::out(&output::fixes(catalog));
             ExitCode::SUCCESS
         }
         Command::Run(args) => run(&args, &registry, catalog),
+        Command::Fix(args) => ExitCode::from(fix::command(&args, catalog)),
         Command::Worker(args) => {
             let args = pcdiag_scan::WorkerArgs {
                 checks: args.checks,
@@ -257,7 +260,7 @@ mod tests {
         argv.extend_from_slice(list);
         match Cli::try_parse_from(argv).unwrap().command {
             Command::Run(args) => args,
-            Command::List | Command::Worker(_) => unreachable!(),
+            Command::List | Command::Fix(_) | Command::Worker(_) => unreachable!(),
         }
     }
 

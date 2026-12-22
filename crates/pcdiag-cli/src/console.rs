@@ -49,6 +49,22 @@ pub(crate) fn err_line(text: &str) {
     write(&mut stderr.lock(), terminal, &format!("{text}\n"));
 }
 
+/// Writes `text` to stderr as it is, for a question.
+pub(crate) fn err_part(text: &str) {
+    let stderr = std::io::stderr();
+    let terminal = stderr.is_terminal();
+    write(&mut stderr.lock(), terminal, text);
+}
+
+/// Shows `text` over the previous one, only in a console window: in a
+/// file every step would stay.
+pub(crate) fn err_progress(text: &str) {
+    let stderr = std::io::stderr();
+    if stderr.is_terminal() {
+        write(&mut stderr.lock(), true, &format!("\r{text:<6}\r"));
+    }
+}
+
 fn write(stream: &mut impl Write, terminal: bool, text: &str) {
     let result = if terminal {
         stream.write_all(text.as_bytes())
