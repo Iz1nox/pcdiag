@@ -14,11 +14,10 @@ use pcdiag_core::Text;
 use pcdiag_core::fix::{Action, End, FIXES, Fix, LogEntry, Outcome, readable};
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::report::rfc3339;
-use pcdiag_scan::Control;
+use pcdiag_scan::{Control, local_time};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
-use crate::scan::local_time;
 use crate::text::text;
 use crate::{
     AppWindow, Computer, FixCard, FixEntry, FixInfo, FixPhase, Fixes, FollowUp, LogRow, Rights,

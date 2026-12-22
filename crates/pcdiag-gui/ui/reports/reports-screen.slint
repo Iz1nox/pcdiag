@@ -20,12 +20,16 @@ export global Reports {
     // Why the list is empty, or empty.
     in property <string> empty-text;
     in property <string> error;
+    // Where the last HTML report is, or empty.
+    in-out property <string> saved;
     // The report whose deletion waits for a second click, or -1.
     in-out property <int> deleting: -1;
     // The list may have changed.
     callback shown;
     callback open(index: int);
     callback reveal(index: int);
+    // Writes the report as HTML and opens it in the browser.
+    callback html(index: int);
     callback delete(index: int);
 }
 
@@ -34,6 +38,7 @@ component Row inherits Card {
     in property <bool> deleting;
     callback open;
     callback reveal;
+    callback html;
     callback ask;
     callback delete;
     callback keep;
@@ -89,6 +94,12 @@ component Row inherits Card {
                     clicked => { root.open(); }
                 }
                 if !root.deleting: Button {
+                    text: Tr.t("gui.reports.html");
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.html(); }
+                }
+                if !root.deleting: Button {
                     text: Tr.t("gui.reports.reveal");
                     kind: ButtonKind.secondary;
                     compact: true;
@@ -125,11 +136,21 @@ export component ReportsScreen inherits Page {
     lead: Tr.t("gui.reports.lead");
     init => {
         Reports.deleting = -1;
+        Reports.saved = "";
         Reports.shown();
     }
     if Reports.error != "": VerticalLayout {
         padding-bottom: 14px;
         Notice { text: Reports.error; }
+    }
+    if Reports.saved != "": VerticalLayout {
+        padding-bottom: 14px;
+        Text {
+            text: Reports.saved;
+            color: Theme.muted;
+            font-size: Theme.size-description;
+            wrap: word-wrap;
+        }
     }
     if Reports.empty-text != "": Text {
         text: Reports.empty-text;
@@ -147,6 +168,7 @@ export component ReportsScreen inherits Page {
                 root.show-results();
             }
             reveal => { Reports.reveal(n); }
+            html => { Reports.html(n); }
             ask => { Reports.deleting = n; }
             keep => { Reports.deleting = -1; }
             delete => {

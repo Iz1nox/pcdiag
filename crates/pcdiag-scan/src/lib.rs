@@ -8,10 +8,12 @@
 //! - [`serve`] is that `worker` command: both exes call it when started
 //!   as `<exe> worker --checks a.b,c.d --timeout 10 [--offline]`.
 //!
-//! [`apply`] runs a fix, always after the user agreed to it.
+//! [`apply`] runs a fix, always after the user agreed to it, and
+//! [`local_time`] tells the time of a report.
 
 #[cfg(windows)]
 mod apply;
+mod clock;
 mod serve;
 #[cfg(windows)]
 mod service;
@@ -19,6 +21,7 @@ mod supervisor;
 
 #[cfg(windows)]
 pub use apply::{Control, apply};
+pub use clock::local_time;
 pub use serve::{SHUTDOWN_GRACE, WorkerArgs, serve};
 #[cfg(windows)]
 pub use supervisor::ProcessLauncher;

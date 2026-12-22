@@ -125,6 +125,10 @@ pub struct RunArgs {
     )]
     pub json: Option<JsonTarget>,
 
+    /// Raport HTML: jeden plik do wysłania albo wydruku
+    #[arg(long, value_name = "PLIK")]
+    pub html: Option<PathBuf>,
+
     /// Limit czasu jednego testu w sekundach
     #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u64).range(1..=600))]
     pub timeout: u64,
@@ -158,8 +162,8 @@ mod tests {
     fn defaults() {
         let a = run(&[]).unwrap();
         assert_eq!(
-            (a.mode, a.only, a.json, a.timeout, a.offline),
-            (None, None, None, 10, false)
+            (a.mode, a.only, a.json, a.html, a.timeout, a.offline),
+            (None, None, None, None, 10, false)
         );
     }
 

@@ -137,7 +137,7 @@ Naprawy (sekcja 6) mają osobne limity.
 
 ### 3.3 Crate'y (propozycja, zweryfikuj aktualne wersje)
 
-`windows` (windows-rs), `wmi`, `winreg`, `tokio`, `clap`, `serde`/`serde_json`, `slint` + `slint-build`, `quick-xml` (parsowanie gpresult /x, eventów), `tracing`, `anyhow`/`thiserror`, `askama` albo `minijinja` (raport HTML).
+`windows` (windows-rs), `wmi`, `winreg`, `tokio`, `clap`, `serde`/`serde_json`, `slint` + `slint-build`, `quick-xml` (parsowanie gpresult /x, eventów), `tracing`, `anyhow`/`thiserror`. Raport HTML nie ma biblioteki szablonów: to jedna strona, a każdy tekst przechodzi przez `escape` w `html.rs`.
 
 DNS bez osobnego resolvera (`hickory-resolver` odrzucony): `DnsQuery_W` daje ścieżkę systemową (NRPT, sufiksy, cache, czyli to, co widzi logowanie do domeny), a `DnsQueryEx` z jawną listą serwerów odpytuje osobno każdy DNS z kart (`GetAdaptersAddresses`).
 
@@ -363,7 +363,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 
 ## 9. Raporty
 
-- **HTML**: jeden samodzielny plik (CSS inline), czytelny, z sekcją „najważniejsze problemy” na górze, do wysłania mailem.
+- **HTML**: jeden samodzielny plik (CSS inline), czytelny, z sekcją „najważniejsze problemy” na górze, do wysłania mailem. Bez skryptów i zasobów z sieci. Okno zapisuje go obok pliku JSON skanu i usuwa razem z nim.
 - **JSON**: pełne dane, stabilny schemat (`schema_version`), do importu w systemie ticketowym.
 - **Podsumowanie do schowka**: 10–15 linii tekstu do wklejenia w zgłoszenie (hostname, user, domena, DC, problemy).
 - Raport nie zawiera haseł, tokenów ani pełnych zawartości biletów Kerberos. Nazwy użytkowników i hostów: tak (są potrzebne). Dodaj opcję `--redact` do anonimizacji. Używa tego samego modułu anonimizacji w `pcdiag-core` co `xtask redact-fixture` (sekcja 11).

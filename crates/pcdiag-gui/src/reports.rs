@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use pcdiag_core::html;
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::report::{Report, Saved};
 use pcdiag_core::{CheckResult, Environment, Mode, Registry, Text, exit};
@@ -60,6 +61,8 @@ pub fn connect(
             .is_some_and(|(path, _)| data::reveal(&path).is_ok());
         this.say(if shown { "" } else { "gui.reports.not_found" });
     });
+    let this = screen.clone();
+    reports.on_html(move |index| this.export(index));
     let this = screen.clone();
     reports.on_delete(move |index| this.delete(index));
     screen
@@ -128,6 +131,57 @@ impl ReportsScreen {
         serde_json::to_vec_pretty(&report).ok()
     }
 
+    /// Writes the report as HTML next to its JSON file and opens it.
+    fn export(&self, index: i32) {
+        let (Some((_, scan)), Some(dir)) = (self.entry(index), self.dir.clone()) else {
+            return;
+        };
+        let page = self.html(&scan);
+        let name = html_name(&scan);
+        let app = self.app.clone();
+        std::thread::spawn(move || {
+            let path = dir.join(&name);
+            let error = if data::write_whole(&path, page.as_bytes()).is_err() {
+                "gui.reports.html.failed"
+            } else if data::open_file(&path).is_err() {
+                "gui.reports.html.not_opened"
+            } else {
+                ""
+            };
+            let _ = app.upgrade_in_event_loop(move |app| {
+                let reports = app.global::<Reports>();
+                let (error, saved) = if error.is_empty() {
+                    let saved = Text::new("gui.reports.html.saved").arg("name", name);
+                    (String::new(), Catalog::polish().render(&saved))
+                } else {
+                    (text(error), String::new())
+                };
+                reports.set_error(error.into());
+                reports.set_saved(saved.into());
+            });
+        });
+    }
+
+    fn html(&self, scan: &Scan) -> String {
+        let source = &scan.source;
+        let results: Vec<&CheckResult> = scan.results(None).collect();
+        html::page(
+            &html::Page {
+                computer: &source.computer,
+                system: &source.system,
+                user: &source.user,
+                domain: source.domain.as_deref(),
+                notice: &source.notice,
+                mode: scan.mode,
+                time: &scan.finished_at,
+                planned: scan.planned(),
+            },
+            &results,
+            &self.registry,
+            Catalog::polish(),
+        )
+    }
+
     /// Reads the folder without stopping the window.
     fn read_in_background(self: &Rc<Self>) {
         let Some(dir) = self.dir.clone() else {
@@ -182,13 +236,12 @@ impl ReportsScreen {
     }
 
     fn delete(&self, index: i32) {
-        let Some((path, _)) = self.entry(index) else {
+        let Some((path, scan)) = self.entry(index) else {
             return;
         };
-        let gone = match std::fs::remove_file(&path) {
-            Ok(()) => true,
-            Err(err) => err.kind() == io::ErrorKind::NotFound,
-        };
+        // The HTML copy first: once the row is gone, nothing in the
+        // window would lead to it.
+        let gone = remove(&path.with_file_name(html_name(&scan))) && remove(&path);
         if gone {
             self.entries.borrow_mut().retain(|(p, _)| *p != path);
             self.draw();
@@ -257,6 +310,20 @@ fn row(scan: &Scan) -> ReportEntry {
     }
 }
 
+/// Whether the file is not there any more.
+fn remove(file: &Path) -> bool {
+    match std::fs::remove_file(file) {
+        Ok(()) => true,
+        Err(err) => err.kind() == io::ErrorKind::NotFound,
+    }
+}
+
+/// The name of the HTML copy: always one that [`file_name`] gives, so it
+/// never replaces a file of someone else.
+fn html_name(scan: &Scan) -> String {
+    file_name(&scan.finished_utc, &scan.source.computer).replace(".json", ".html")
+}
+
 /// `pcdiag-20261221-200733-PC-KSIEGOWA-07.json`: sorts by time.
 fn file_name(utc: &str, computer: &str) -> String {
     let digits: String = utc.chars().filter(char::is_ascii_digit).collect();
@@ -298,7 +365,9 @@ fn forget_oldest(dir: &Path) {
         .collect();
     own.sort_unstable_by(|a, b| b.cmp(a));
     for name in own.iter().skip(KEPT) {
-        let _ = std::fs::remove_file(dir.join(name));
+        let file = dir.join(name);
+        remove(&file.with_extension("html"));
+        remove(&file);
     }
 }
 
@@ -360,12 +429,17 @@ mod tests {
             std::fs::write(dir.0.join(name), "{}").unwrap();
         }
         std::fs::write(dir.0.join("od-klienta.json"), "{}").unwrap();
+        for second in ["01", "22"] {
+            let name = format!("pcdiag-20261221-2007{second}-PC.html");
+            std::fs::write(dir.0.join(name), "").unwrap();
+        }
         forget_oldest(&dir.0);
         let left: Vec<String> = std::fs::read_dir(&dir.0)
             .unwrap()
             .map(|f| f.unwrap().file_name().into_string().unwrap())
             .collect();
-        assert_eq!(left.len(), 21);
+        assert_eq!(left.len(), 22);
+        assert!(left.contains(&"pcdiag-20261221-200722-PC.html".to_owned()));
         assert!(left.contains(&"od-klienta.json".to_owned()));
         assert!(!left.contains(&"pcdiag-20261221-200702-PC.json".to_owned()));
         assert!(left.contains(&"pcdiag-20261221-200703-PC.json".to_owned()));
@@ -430,8 +504,18 @@ mod tests {
         headless.click(128.0, 121.0);
         assert_eq!(results.get_report_notice(), "");
 
+        // The HTML copy has the same facts, and goes with the report.
+        let (_, saved) = screen.entry(0).unwrap();
+        let html = screen.html(&saved);
+        assert!(html.contains("PC-KSIEGOWA-07") && html.contains("firma.local"));
+        assert!(html.contains("<b>2</b> Problemy"));
+        let copy = file.with_file_name(html_name(&saved));
+        assert_eq!(copy, file.with_extension("html"));
+        std::fs::write(&copy, html).unwrap();
+
         reports.invoke_delete(0);
         assert!(!file.exists());
+        assert!(!copy.exists());
         assert_eq!(reports.get_entries().row_count(), 0);
         assert_ne!(reports.get_empty_text(), "");
         assert!(

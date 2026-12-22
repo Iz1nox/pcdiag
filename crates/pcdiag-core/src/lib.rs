@@ -5,6 +5,7 @@ pub mod check;
 pub mod data_dir;
 pub mod exit;
 pub mod fix;
+pub mod html;
 pub mod id;
 pub mod locale;
 #[cfg(any(test, feature = "test-support"))]

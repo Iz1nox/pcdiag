@@ -36,7 +36,7 @@ pcdiag-cli fix <fix-id> [--yes] [--offline]
 - `--mode`: domyślnie `desk`, gdy komputer jest w domenie, w innym razie `home`.
 - `--only`: identyfikatory testów albo grupy (pierwszy człon identyfikatora, np. `net`), po przecinku.
 - `--json`: raport JSON (`schema_version`, wyniki z kluczami tekstów i gotowymi zdaniami po polsku). Bez ścieżki albo z `-` trafia na standardowe wyjście zamiast tekstu dla ludzi.
-- `--html` pojawi się w M6.
+- `--html raport.html`: raport dla ludzi w jednym pliku, do wysłania mailem albo wydruku. Na górze najważniejsze problemy, niżej wszystkie testy. Nie ma w nim skryptów i niczego nie pobiera z sieci. Zawiera nazwy komputerów i kont oraz adresy. W oknie ten sam raport tworzy przycisk „Raport HTML” na ekranie Raporty.
 - `fix`: najpierw pokazuje, co się stanie, i pyta o zgodę. `--yes` pomija pytanie; bez niego i bez okna konsoli (skrypt, zaplanowane zadanie) nic się nie wykona. Nie otwiera okna UAC: naprawy z uwagą `admin` na liście uruchamiaj w konsoli administratora. Po restarcie usługi, synchronizacji zegara i `sfc` sprawdza jeszcze, czy to zadziałało. Ctrl+C przerywa `sfc` i `DISM`; krótkie naprawy zawsze dochodzą do końca. Rejestracja w DNS trwa w tle, więc kod 0 znaczy tam tylko, że Windows ją zaczął.
 
 Kodowanie: w oknie konsoli tekst pokazuje się zawsze poprawnie. Przekierowany (`>`, potok, `$x = ...`) jest kodowany w stronie kodowej konsoli, tak jak w `ipconfig`: na polskim Windows to 852, a Windows PowerShell 5.1 czyta go wtedy bez krzaków. Znaki, których ta strona nie ma, zastępują proste odpowiedniki („” → `"`, `·` → `|`, `…` → `...`, `→` → `->`). Po `chcp 65001` i w PowerShell 7 z UTF-8 tekst idzie w UTF-8. Raport JSON jest zawsze w UTF-8. W Windows PowerShell 5.1 zapisuj go więc do pliku (`--json raport.json`), bo przez potok PowerShell odczyta go w stronie kodowej konsoli i zepsuje polskie litery.
@@ -77,7 +77,7 @@ Ta tabela opisuje stan docelowy i będzie aktualizowana razem z kodem: każdy no
 
 ## Dane programu
 
-Okno zapisuje ustawienia (`settings.toml`), 20 ostatnich skanów (`reports\`, pliki JSON) i wpis o każdej wykonanej naprawie (`fixes.log`: data, użytkownik, polecenie, wynik) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko plik wskazany w `--json` i, po naprawie, wpis w `fixes.log` konta, na którym działa. Rejestru program nie używa.
+Okno zapisuje ustawienia (`settings.toml`), 20 ostatnich skanów (`reports\`, pliki JSON i raporty HTML, które z nich zrobisz) i wpis o każdej wykonanej naprawie (`fixes.log`: data, użytkownik, polecenie, wynik) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko pliki wskazane w `--json` i `--html` oraz, po naprawie, wpis w `fixes.log` konta, na którym działa. Rejestru program nie używa.
 
 Raport zawiera nazwę komputera i konta, adresy i listę programów. Przejrzyj go, zanim wyślesz go komuś spoza firmy.
 

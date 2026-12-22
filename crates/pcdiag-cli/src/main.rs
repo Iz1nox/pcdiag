@@ -1,6 +1,5 @@
 //! `pcdiag-cli.exe`: command-line interface for scripts, Intune, PsExec
-//! and RMM (PLAN.md section 7). Commands `run`, `list` and `fix`;
-//! `--html` arrives later in M6.
+//! and RMM (PLAN.md section 7). Commands `run`, `list` and `fix`.
 
 mod args;
 mod console;
@@ -8,12 +7,14 @@ mod fix;
 mod output;
 
 use std::io::Write;
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use clap::Parser;
 use pcdiag_core::locale::Catalog;
+use pcdiag_core::report::rfc3339;
 use pcdiag_core::{
     CancelToken, CheckResult, Ctx, Environment, Mode, Probes, Registry, RunOptions, Text,
 };
@@ -157,6 +158,7 @@ async fn scan(
         }
     };
     let computer = probes.system.computer_name().await.unwrap_or_default();
+    let user = probes.system.account_name().await.unwrap_or_default();
     let json_to_stdout = matches!(args.json, Some(JsonTarget::Stdout));
     if !json_to_stdout {
         let header = catalog.render(
@@ -230,23 +232,42 @@ async fn scan(
                 }
             }
             JsonTarget::File(path) => {
-                if let Err(err) = std::fs::write(path, json + "\n") {
-                    say(
-                        catalog,
-                        &Text::new("cli.report_write_failed")
-                            .arg("path", path.display())
-                            .arg("error", err.to_string()),
-                    );
+                if !save(path, &(json + "\n"), catalog) {
                     return INTERNAL;
                 }
-                say(
-                    catalog,
-                    &Text::new("cli.report_saved").arg("path", path.display()),
-                );
             }
         }
     }
+    if let Some(path) = &args.html {
+        let now = rfc3339(SystemTime::now());
+        let page = pcdiag_core::html::Page {
+            computer: &computer,
+            system: "",
+            user: &user,
+            domain: env.domain.as_deref(),
+            notice: "",
+            mode,
+            time: &pcdiag_scan::local_time(&now).unwrap_or(now),
+            planned: results.len(),
+        };
+        let results: Vec<&CheckResult> = results.iter().collect();
+        let html = pcdiag_core::html::page(&page, &results, registry, catalog);
+        if !save(path, &html, catalog) {
+            return INTERNAL;
+        }
+    }
     code
+}
+
+/// Writes a report and says where it is, or why it is not.
+fn save(path: &Path, content: &str, catalog: &Catalog) -> bool {
+    let written = std::fs::write(path, content);
+    let text = match &written {
+        Ok(()) => Text::new("cli.report_saved"),
+        Err(err) => Text::new("cli.report_write_failed").arg("error", err.to_string()),
+    };
+    say(catalog, &text.arg("path", path.display()));
+    written.is_ok()
 }
 
 #[cfg(test)]
@@ -388,6 +409,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_report_that_cannot_be_written_is_an_error() {
+        let machine = MockMachine::from_json(HEALTHY_HOME).unwrap();
+        let folder = std::env::temp_dir();
+        let code = scan(
+            &args(&[
+                "--only",
+                "net",
+                "--offline",
+                "--html",
+                folder.to_str().unwrap(),
+            ]),
+            &registry(),
+            Catalog::polish(),
+            machine.probes(),
+            Isolation::InProcess,
+        )
+        .await;
+        assert_eq!(code, INTERNAL);
+    }
+
+    #[tokio::test]
     async fn domain_checks_need_desk_mode() {
         let machine = MockMachine::from_json(HEALTHY_HOME).unwrap();
         let reg = registry();
@@ -420,7 +462,15 @@ mod tests {
         let path = dir.join("report.json");
         let path_arg = path.to_str().unwrap();
         let code = scan(
-            &args(&["--only", "net", "--offline", "--json", path_arg]),
+            &args(&[
+                "--only",
+                "net",
+                "--offline",
+                "--json",
+                path_arg,
+                "--html",
+                dir.join("raport.html").to_str().unwrap(),
+            ]),
             &registry(),
             Catalog::polish(),
             machine.probes(),
@@ -446,6 +496,9 @@ mod tests {
             report["results"][0]["text"]["summary"],
             "Pominięty w trybie offline"
         );
+        let html = std::fs::read_to_string(dir.join("raport.html")).unwrap();
+        assert!(html.contains("PC-DOM-01"));
+        assert!(html.contains("Pominięty w trybie offline"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
