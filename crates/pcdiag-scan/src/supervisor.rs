@@ -280,10 +280,13 @@ pub async fn supervise(
 }
 
 #[cfg(windows)]
+pub(crate) use process::Job;
+#[cfg(windows)]
 pub use process::ProcessLauncher;
 
 #[cfg(windows)]
 mod process {
+    use std::os::windows::io::RawHandle;
     use std::process::Stdio;
 
     use async_trait::async_trait;
@@ -326,14 +329,14 @@ mod process {
 
     /// A Job Object that kills its processes when the last handle closes,
     /// that is when the scanning process ends, however it ends.
-    struct Job(Option<HANDLE>);
+    pub(crate) struct Job(Option<HANDLE>);
 
     // SAFETY: a job handle is a kernel handle, usable from any thread.
     unsafe impl Send for Job {}
     unsafe impl Sync for Job {}
 
     impl Job {
-        fn new() -> Self {
+        pub(crate) fn new() -> Self {
             // SAFETY: plain Win32 calls with a local, fully initialised
             // structure; failure leaves the worker without a job, which
             // only loses the clean-up when `run` itself is killed.
@@ -354,8 +357,9 @@ mod process {
             Self(handle)
         }
 
-        fn assign(&self, child: &tokio::process::Child) {
-            if let (Some(job), Some(process)) = (self.0, child.raw_handle()) {
+        /// `process` must be open.
+        pub(crate) fn assign(&self, process: Option<RawHandle>) {
+            if let (Some(job), Some(process)) = (self.0, process) {
                 // SAFETY: both handles are open for the call.
                 let _ = unsafe { AssignProcessToJobObject(job, HANDLE(process)) };
             }
@@ -403,7 +407,7 @@ mod process {
                     return End::SpawnFailed(err.to_string());
                 }
             };
-            self.job.assign(&child);
+            self.job.assign(child.raw_handle());
             let Some(stdout) = child.stdout.take() else {
                 let _ = child.kill().await;
                 return End::SpawnFailed("no stdout".into());

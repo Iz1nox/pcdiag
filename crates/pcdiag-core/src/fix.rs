@@ -1,6 +1,8 @@
-//! The registry of fixes (PLAN.md section 6): what the program could do,
-//! with which command and with what effect. Nothing runs from here yet;
-//! that comes in M6 together with the confirmation card.
+//! The registry of fixes (PLAN.md section 6): what the program can do,
+//! with which command and with what effect, and the lines of `fixes.log`.
+//! `pcdiag_scan::apply` runs them.
+
+use std::time::Duration;
 
 use crate::Text;
 
@@ -20,7 +22,78 @@ pub struct Fix {
     pub requires_admin: bool,
 }
 
+/// How a fix ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum End {
+    Exited(i32),
+    /// The window of Windows is open; what happens there is up to the
+    /// user.
+    Opened,
+    /// Killed after [`Fix::limit`].
+    TimedOut,
+    /// It did not start.
+    Failed(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Outcome {
+    pub end: End,
+    /// What the command wrote, for people.
+    pub output: String,
+}
+
+impl Outcome {
+    #[must_use]
+    pub fn success(&self) -> bool {
+        matches!(self.end, End::Exited(0) | End::Opened)
+    }
+}
+
+/// Fixes that already run from the program. The others wait for the
+/// elevated process and for tests in the lab; until then their commands
+/// can only be copied.
+const READY: [&str; 4] = [
+    "net.flush_dns",
+    "domain.klist_purge",
+    "storage.open_disk_cleanup",
+    "sys.open_device_manager",
+];
+
 impl Fix {
+    #[must_use]
+    pub fn find(id: &str) -> Option<&'static Self> {
+        FIXES.iter().find(|fix| fix.id == id)
+    }
+
+    #[must_use]
+    pub fn ready(&self) -> bool {
+        READY.contains(&self.id)
+    }
+
+    /// The longest time that the command may take.
+    #[must_use]
+    pub fn limit(&self) -> Duration {
+        Duration::from_secs(60)
+    }
+
+    /// About how long it takes.
+    #[must_use]
+    pub fn time(&self) -> Text {
+        Text::new(format!("fix.{}.time", self.id))
+    }
+
+    /// Whether and how it can be undone.
+    #[must_use]
+    pub fn undo(&self) -> Text {
+        Text::new(format!("fix.{}.undo", self.id))
+    }
+
+    /// What to do after a success.
+    #[must_use]
+    pub fn done(&self) -> Text {
+        Text::new(format!("fix.{}.done", self.id))
+    }
+
     #[must_use]
     pub fn title(&self) -> Text {
         Text::new(format!("fix.{}.title", self.id))
@@ -106,6 +179,83 @@ pub const FIXES: [Fix; 13] = [
     fix("integrity.sfc", Action::Run("sfc", &["/scannow"]), true),
 ];
 
+/// Characters of the output kept in the log.
+const SUMMARY: usize = 200;
+
+/// One line of `fixes.log`: fields separated by tabs, so it can be read
+/// in Notepad and opened in a spreadsheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LogEntry {
+    /// UTC, as in reports.
+    pub time: String,
+    pub user: String,
+    pub id: String,
+    pub command: String,
+    /// The exit code, `opened`, `timeout` or `error: ...`.
+    pub result: String,
+    pub summary: String,
+}
+
+impl LogEntry {
+    #[must_use]
+    pub fn new(time: String, user: &str, fix: &Fix, outcome: &Outcome) -> Self {
+        Self {
+            time,
+            user: one_line(user),
+            id: fix.id.into(),
+            command: fix.command_line(),
+            result: match &outcome.end {
+                End::Exited(code) => code.to_string(),
+                End::Opened => "opened".into(),
+                End::TimedOut => "timeout".into(),
+                End::Failed(why) => format!("error: {}", one_line(why)),
+            },
+            summary: one_line(&outcome.output).chars().take(SUMMARY).collect(),
+        }
+    }
+
+    #[must_use]
+    pub fn line(&self) -> String {
+        [
+            &self.time,
+            &self.user,
+            &self.id,
+            &self.command,
+            &self.result,
+            &self.summary,
+        ]
+        .map(String::as_str)
+        .join("\t")
+    }
+
+    #[must_use]
+    pub fn parse(line: &str) -> Option<Self> {
+        let mut fields = line
+            .trim_end_matches(['\r', '\n'])
+            .split('\t')
+            .map(str::to_owned);
+        let entry = Self {
+            time: fields.next()?,
+            user: fields.next()?,
+            id: fields.next()?,
+            command: fields.next()?,
+            result: fields.next()?,
+            summary: fields.next()?,
+        };
+        fields.next().is_none().then_some(entry)
+    }
+
+    #[must_use]
+    pub fn success(&self) -> bool {
+        matches!(self.result.as_str(), "0" | "opened")
+    }
+}
+
+/// Any run of white space becomes one space.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,10 +268,52 @@ mod tests {
         for fix in &FIXES {
             // Panics on a bad one.
             assert!(ids.insert(FixId::new(fix.id)), "{} twice", fix.id);
-            for text in [fix.title(), fix.effect()] {
+            let mut texts = vec![fix.title(), fix.effect()];
+            if fix.ready() {
+                texts.extend([fix.time(), fix.undo(), fix.done()]);
+            }
+            for text in texts {
                 assert_ne!(Catalog::polish().render(&text), text.key);
             }
         }
+        for id in READY {
+            assert!(Fix::find(id).is_some(), "{id}");
+        }
+    }
+
+    #[test]
+    fn lines_of_the_log() {
+        let entry = LogEntry::new(
+            "2026-12-22T20:15:00Z".into(),
+            "FIRMA\\a.nowak",
+            Fix::find("domain.klist_purge").unwrap(),
+            &Outcome {
+                end: End::Exited(0),
+                output: "\r\n\tDeleting all tickets:\r\n\tTicket(s) purged!\r\n".into(),
+            },
+        );
+        let line = entry.line();
+        assert_eq!(
+            line,
+            "2026-12-22T20:15:00Z\tFIRMA\\a.nowak\tdomain.klist_purge\tklist purge\t0\t\
+             Deleting all tickets: Ticket(s) purged!"
+        );
+        assert_eq!(LogEntry::parse(&line), Some(entry));
+        assert_eq!(LogEntry::parse("half a line\tof a full disk"), None);
+        assert!(LogEntry::parse(&line).unwrap().success());
+        assert!(
+            !LogEntry::parse(&line.replace("\t0\t", "\t1\t"))
+                .unwrap()
+                .success()
+        );
+
+        let long = Outcome {
+            end: End::Failed("a\tb\nc".into()),
+            output: "ż".repeat(1000),
+        };
+        let entry = LogEntry::new("t".into(), "u", &FIXES[0], &long);
+        assert_eq!(entry.result, "error: a b c");
+        assert_eq!(entry.summary.chars().count(), SUMMARY);
     }
 
     #[test]

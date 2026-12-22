@@ -7,10 +7,16 @@
 //!   `Error` for the check it was running.
 //! - [`serve`] is that `worker` command: both exes call it when started
 //!   as `<exe> worker --checks a.b,c.d --timeout 10 [--offline]`.
+//!
+//! [`apply`] runs a fix, always after the user agreed to it.
 
+#[cfg(windows)]
+mod apply;
 mod serve;
 mod supervisor;
 
+#[cfg(windows)]
+pub use apply::apply;
 pub use serve::{SHUTDOWN_GRACE, WorkerArgs, serve};
 #[cfg(windows)]
 pub use supervisor::ProcessLauncher;
