@@ -1,20 +1,20 @@
-//! How the window is drawn (PLAN.md section 3.4). `FemtoVG` on OpenGL is
-//! the default. Slint itself turns to its software renderer when the
-//! driver has no OpenGL 2 (Remote Desktop, virtual machines); this module
-//! adds the rest: a second start when the window fails to open all the
-//! same, and a switch for a driver that crashes or draws garbage.
+//! How the window is drawn (PLAN.md section 3.4). The processor does it
+//! by default: this program runs on computers with something wrong, and a
+//! broken graphics driver must not leave its window empty. `--gpu` gives
+//! the work to the graphics card (`FemtoVG` on OpenGL).
 
 use slint::PlatformError;
 
-/// `pcdiag.exe --software-renderer`.
-pub const SOFTWARE: &str = "--software-renderer";
+/// `pcdiag.exe --gpu`.
+pub const GPU: &str = "--gpu";
 
-pub fn software_requested(args: &[String]) -> bool {
-    args.iter().any(|arg| arg == SOFTWARE)
+pub fn gpu_requested(args: &[String]) -> bool {
+    args.iter().any(|arg| arg == GPU)
 }
 
-/// Must come before any other Slint call.
-pub fn use_software() -> Result<(), PlatformError> {
+/// Must come before any other Slint call. Without it Slint takes the
+/// graphics card.
+pub fn use_processor() -> Result<(), PlatformError> {
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("software".into())
@@ -24,9 +24,8 @@ pub fn use_software() -> Result<(), PlatformError> {
 
 /// Starts the program again without the graphics card. A new process:
 /// Slint sets its platform up once per process.
-pub fn restart_in_software() -> std::io::Result<()> {
+pub fn restart_without_gpu() -> std::io::Result<()> {
     std::process::Command::new(std::env::current_exe()?)
-        .arg(SOFTWARE)
         .spawn()
         .map(drop)
 }

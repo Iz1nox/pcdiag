@@ -52,17 +52,18 @@ fn main() -> ExitCode {
             }
         };
     }
-    let software = renderer::software_requested(&args);
-    let shown = if software {
-        renderer::use_software().and_then(|()| window::run())
+    let gpu = renderer::gpu_requested(&args);
+    let ready = if gpu {
+        renderer::test_failure()
     } else {
-        renderer::test_failure().and_then(|()| window::run())
+        renderer::use_processor()
     };
+    let shown = ready.and_then(|()| window::run());
     let Err(err) = shown else {
         return ExitCode::SUCCESS;
     };
     eprintln!("pcdiag: {err}");
-    if !software && renderer::restart_in_software().is_ok() {
+    if gpu && renderer::restart_without_gpu().is_ok() {
         return ExitCode::SUCCESS;
     }
     ExitCode::from(70)

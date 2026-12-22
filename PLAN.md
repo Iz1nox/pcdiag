@@ -147,10 +147,9 @@ Design (sekcja 8) opiera się na płynnych animacjach: wjazd elementów, przesuw
 
 - Animacje i stany są deklaratywne w języku `.slint` (`animate`, `states`, `transitions`), więc nie trzeba ich pisać ręcznie klatka po klatce jak w egui.
 - Dalej jest to jedno natywne exe bez WebView2. Diagnozowany komputer często jest „chory”, więc to ważne. Dlatego nie Tauri.
-- Renderer: domyślnie Skia (albo FemtoVG). **Fallback na renderer programowy**, gdy nie ma sprawnej karty graficznej (RDP, maszyny wirtualne, uszkodzone sterowniki): wybór przez `SLINT_BACKEND` albo automatycznie po nieudanej inicjalizacji.
 - Wątki: pętla zdarzeń Slint na wątku głównym, runner (tokio) na osobnym. Wyniki trafiają do UI przez `Weak::upgrade_in_event_loop` / `slint::invoke_from_event_loop`. UI nigdy nie czeka na check.
 - **Licencja (sprawdzona 2026-12-15 na slint.dev i w `LICENSE.md` Slinta):** Slint jest dostępny na Royalty-free 2.0, GPLv3 albo komercyjnej. Wybór: **Royalty-free 2.0**, nasz kod `MIT OR Apache-2.0`. Atrybucja: widżet `AboutSlint` na ekranie „O programie”, dostępnym jako stała pozycja bocznego menu (licencja wymaga dostępu z głównego menu). GPLv3 odrzucone: wymusza GPL na całości i forkach, bez zysku. Opisz wybór w README (sekcja „Licencje”).
-- **Renderer (M5, krok f):** zostaje FemtoVG, bez Skii (Skia pobiera przy budowie gotowe biblioteki z sieci). Slint przechodzi na renderer programowy, gdy sterownik nie ma OpenGL 2; gdy okna nie da się otworzyć, program uruchamia się ponownie z `--software-renderer`, a tę opcję można też podać ręcznie. Pomiary z 2026-12-21 (1280×800 przy skali 150%, animacje skanu): FemtoVG 11% rdzenia i 165 MB pamięci, programowy 9% i 17 MB. Do decyzji właściciela, czy programowy nie powinien być domyślny.
+- **Renderer (M5, krok f; decyzja właściciela 2026-12-22):** domyślnie programowy (`software`), bo pcdiag działa na komputerach, z którymi coś jest nie tak. `--gpu` włącza FemtoVG (OpenGL); gdy okna nie da się tak otworzyć, program uruchamia się ponownie bez tej opcji. Skia odpada, bo pobiera przy budowie gotowe biblioteki z sieci. Pomiary z 2026-12-22 na i7-13700K, program przypięty do jednego rdzenia E, okno 5120×1440 przy skali 100%: programowy 61 klatek/s i 12% rdzenia w animacjach skanu, 155–187 klatek/s przy zmianie ekranów, 36 MB pamięci; FemtoVG 61 klatek/s i 19%, 322–328 klatek/s, 292 MB.
 
 ### 3.5 Dane programu
 

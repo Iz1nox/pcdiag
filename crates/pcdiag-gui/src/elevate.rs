@@ -31,8 +31,8 @@ pub fn restart_as_admin() -> Outcome {
     let exe = HSTRING::from(exe);
     // The elevated copy draws the same way.
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let args = HSTRING::from(if crate::renderer::software_requested(&args) {
-        crate::renderer::SOFTWARE
+    let args = HSTRING::from(if crate::renderer::gpu_requested(&args) {
+        crate::renderer::GPU
     } else {
         ""
     });
