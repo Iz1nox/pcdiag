@@ -8,6 +8,7 @@ import { Menu, Sidebar, Screen } from "sidebar.slint";
 import { AboutScreen } from "../about/about-screen.slint";
 import { FixCard, FixCardView, FixPhase } from "../fixes/fix-card.slint";
 import { FixesScreen } from "../fixes/fixes-screen.slint";
+import { FollowBar, FollowUp } from "../fixes/follow-bar.slint";
 import { Reports, ReportsScreen } from "../reports/reports-screen.slint";
 import { ResultsScreen } from "../results/results-screen.slint";
 import { SettingsScreen } from "../settings/settings-screen.slint";
@@ -103,6 +104,16 @@ export component AppWindow inherits Window {
                 }
                 if root.screen == Screen.about: AboutScreen {
                     horizontal-stretch: 1;
+                }
+            }
+            if FollowUp.open: HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-bottom: 12px;
+                vertical-stretch: 0;
+                FollowBar {
+                    // Its button goes with it.
+                    closed => { keys.focus(); }
                 }
             }
         }

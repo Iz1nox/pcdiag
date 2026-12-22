@@ -2,7 +2,9 @@
 //! screenshots and the tests. All names are invented: the pictures may
 //! be shown to others.
 
+use pcdiag_checks::followup::Verdict;
 use pcdiag_core::fix::{End, Fix, LogEntry, Outcome};
+use pcdiag_core::locale::Catalog;
 use pcdiag_core::{Category, CheckId, CheckResult, Finding, Text};
 use pcdiag_scan::Message;
 
@@ -59,7 +61,7 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
         end: End::Opened,
         output: String::new(),
     };
-    let log: Vec<LogEntry> = [
+    let mut log: Vec<LogEntry> = [
         ("2026-12-18T13:42:00Z", "storage.open_disk_cleanup", &opened),
         ("2026-12-21T07:15:00Z", "time.resync", &failed),
         ("2026-12-21T07:18:00Z", "domain.klist_purge", &done),
@@ -74,7 +76,24 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
         ))
     })
     .collect();
-    if page.starts_with("fix-") {
+    let dns = Fix::find("net.register_dns");
+    if let (Some(dns), "fix-wait" | "fix-note") = (dns, page) {
+        screen.wait_for(dns);
+        let seen = Text::new("followup.dns.no_pointer")
+            .arg("name", "PC-KSIEGOWA-07.firma.local")
+            .arg("address", "192.0.2.50");
+        if page == "fix-note" {
+            let text = Catalog::polish().render(&seen);
+            log.push(LogEntry::checked(
+                "2026-12-21T07:21:00Z".into(),
+                "FIRMA\\a.nowak",
+                dns,
+                "note",
+                &text,
+            ));
+            screen.answered(dns, &Verdict::Note(seen));
+        }
+    } else if page.starts_with("fix-") {
         screen.open(if page == "fix-uac" {
             "time.resync"
         } else {
@@ -87,8 +106,8 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
             screen.begin();
         }
         match page {
-            "fix-done" => screen.finish(&done),
-            "fix-failed" => screen.finish(&failed),
+            "fix-done" => _ = screen.finish(&done),
+            "fix-failed" => _ = screen.finish(&failed),
             _ => {}
         }
     }

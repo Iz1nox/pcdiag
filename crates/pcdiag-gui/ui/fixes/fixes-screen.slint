@@ -21,7 +21,9 @@ export struct LogRow {
     time: string,
     title: string,
     result: string,
-    success: bool,
+    // What a later look has shown, or empty.
+    detail: string,
+    status: UiStatus,
 }
 
 // Filled by the Rust side.
@@ -132,10 +134,10 @@ export component FixesScreen inherits Page {
         padding-bottom: 6px;
         spacing: Theme.space-12;
         accessible-role: list-item;
-        accessible-label: row.time + ", " + row.title + ", " + row.result;
+        accessible-label: row.time + ", " + row.title + ", " + row.result + (row.detail == "" ? "" : ", " + row.detail);
         VerticalLayout {
             alignment: center;
-            StatusDot { status: row.success ? UiStatus.ok : UiStatus.fail; }
+            StatusDot { status: row.status; }
         }
         Text {
             text: row.time;
@@ -143,12 +145,21 @@ export component FixesScreen inherits Page {
             color: Theme.subtle;
             font-size: Theme.size-description;
         }
-        Text {
-            text: row.title;
-            color: Theme.text-2;
-            font-size: Theme.size-description;
-            overflow: elide;
+        VerticalLayout {
             horizontal-stretch: 1;
+            spacing: 3px;
+            Text {
+                text: row.title;
+                color: Theme.text-2;
+                font-size: Theme.size-description;
+                overflow: elide;
+            }
+            if row.detail != "": Text {
+                text: row.detail;
+                color: Theme.muted;
+                font-size: Theme.size-meta;
+                wrap: word-wrap;
+            }
         }
         Text {
             text: row.result;

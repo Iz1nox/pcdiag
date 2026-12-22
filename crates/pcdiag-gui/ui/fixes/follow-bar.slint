@@ -1,0 +1,69 @@
+// The bar at the bottom of the window after a fix: pcdiag is looking
+// whether it has worked, then what it has seen. Nothing moves here: the
+// wait may take 15 minutes.
+
+import { Theme, UiStatus } from "../theme.slint";
+import { Tr } from "../tr.slint";
+import { Button, ButtonKind } from "../components/button.slint";
+import { StatusDot } from "../components/status.slint";
+
+// Filled by the Rust side.
+export global FollowUp {
+    in property <bool> open;
+    in property <UiStatus> status;
+    // Of the fix.
+    in property <string> title;
+    in property <string> text;
+    callback close;
+}
+
+export component FollowBar inherits Rectangle {
+    callback closed;
+
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: FollowUp.title + ": " + FollowUp.text;
+    background: Theme.surface-2;
+    border-radius: Theme.radius-row;
+    border-width: 1px;
+    border-color: Theme.border-strong;
+
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: Theme.space-18;
+        spacing: Theme.space-14;
+        VerticalLayout {
+            alignment: center;
+            StatusDot { status: FollowUp.status; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: FollowUp.title;
+                color: Theme.text;
+                font-weight: Theme.weight-semibold;
+                overflow: elide;
+            }
+            Text {
+                text: FollowUp.text;
+                color: Theme.text-2;
+                font-size: Theme.size-description;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 0;
+            alignment: center;
+            Button {
+                text: Tr.t("gui.fix.close");
+                kind: ButtonKind.secondary;
+                compact: true;
+                clicked => {
+                    FollowUp.close();
+                    root.closed();
+                }
+            }
+        }
+    }
+}

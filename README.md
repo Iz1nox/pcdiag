@@ -60,10 +60,10 @@ pcdiag nie wysyła żadnych danych o komputerze ani użytkowniku. Nie sprawdza a
 | Dokąd | Czym | Po co | Test |
 |---|---|---|---|
 | brama domyślna | ICMP (ping) | czy sieć lokalna działa | `net.basics` |
-| serwery DNS skonfigurowane na kartach | DNS | czy rozwiązywanie nazw działa | `net.basics`, `domain.dns_srv` |
+| serwery DNS skonfigurowane na kartach | DNS | czy rozwiązywanie nazw działa; po naprawie „Zarejestruj komputer w DNS” w domenie także, czy serwer zna nazwę tego komputera | `net.basics`, `domain.dns_srv`, sprawdzenie po naprawie |
 | `www.msftconnecttest.com` (`/connecttest.txt`) | HTTP, bezpośrednio (bez proxy) | dostęp do internetu, wykrycie portalu logowania; ten sam adres, którego używa sam Windows (NCSI) | `net.basics` |
 | `dns.msftncsi.com` | DNS | jak wyżej | `net.basics` |
-| serwer czasu ustawiony w Windows (domyślnie `time.windows.com`, w domenie kontrolery domeny) | DNS, jedno zapytanie SNTP (UDP 123) | czy zegar komputera jest dokładny | `time.sync` |
+| serwer czasu ustawiony w Windows (domyślnie `time.windows.com`, w domenie kontrolery domeny) | DNS, jedno zapytanie SNTP (UDP 123) | czy zegar komputera jest dokładny | `time.sync`, także po naprawie „Zsynchronizuj zegar” |
 | kontrolery domeny | lokalizator DC (DNS, LDAP UDP), LDAP 389 z logowaniem bieżącego użytkownika i LDAPS 636 bez logowania, SMB (odczyt `SYSVOL` i `NETLOGON`, a w `SYSVOL` plików `gpt.ini` zastosowanych GPO), SNTP (UDP 123), próba połączenia TCP z portami 53, 88, 135, 389, 445, 464, 3268 | testy domenowe; działa także w trybie `--offline`, bo nie wychodzi poza domenę | checki `domain.*`, `gpo.*` |
 | serwery z zasad (WSUS, udziały, drukarki, proxy) | zależnie od usługi | czy odpowiadają | `updates.wsus`, `drives.mapped`, `printers.gpo`, `net.proxy` |
 
@@ -75,7 +75,7 @@ Ta tabela opisuje stan docelowy i będzie aktualizowana razem z kodem: każdy no
 
 ## Dane programu
 
-Okno zapisuje ustawienia (`settings.toml`) 20 ostatnich skanów (`reports\`, pliki JSON) i wpis o każdej wykonanej naprawie (`fixes.log`: data, użytkownik, polecenie, wynik) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko plik wskazany w `--json`. Rejestru program nie używa.
+Okno zapisuje ustawienia (`settings.toml`), 20 ostatnich skanów (`reports\`, pliki JSON) i wpis o każdej wykonanej naprawie (`fixes.log`: data, użytkownik, polecenie, wynik) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko plik wskazany w `--json`. Rejestru program nie używa.
 
 Raport zawiera nazwę komputera i konta, adresy i listę programów. Przejrzyj go, zanim wyślesz go komuś spoza firmy.
 

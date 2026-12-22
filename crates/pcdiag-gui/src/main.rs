@@ -17,6 +17,7 @@ mod demo;
 mod elevate;
 mod elevated;
 mod fixes;
+mod followup;
 mod headless;
 #[cfg(test)]
 mod motion_tests;

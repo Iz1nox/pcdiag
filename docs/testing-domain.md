@@ -445,4 +445,20 @@ Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator {
 }
 ```
 
-Usługa we wspólnym procesie (`svchost`) może po restarcie dostać ten sam proces, więc stara godzina startu nie znaczy jeszcze, że restart się nie udał.
+Usługa we wspólnym procesie (`svchost`) może po restarcie dostać ten sam proces, więc stara godzina startu nie znaczy jeszcze, że restart się nie udał. Tak jest z Netlogon: działa w `lsass.exe`.
+
+### Czy naprawa zadziałała
+
+Po rejestracji w DNS, restarcie usługi i synchronizacji zegara pcdiag sprawdza w tle efekt i pokazuje go na pasku na dole okna. Trzy przypadki:
+
+1. **Bufor wydruku**: po około 10 sekundach „Usługa Spooler działa”.
+2. **Rejestracja w DNS**: po około minucie „Serwer DNS zna ten komputer”, z uwagą o wpisie odwrotnym, bo lab nie ma strefy odwrotnej (zdarzenie 8010).
+3. **Odmowa serwera DNS**: wyłącz aktualizacje strefy, wykonaj rejestrację jeszcze raz (pasek ma pokazać odmowę z numerem zdarzenia), a potem włącz je z powrotem.
+
+```powershell
+Invoke-Command -VMName DC01 -Credential FIRMA\Administrator { Set-DnsServerPrimaryZone -Name firma.local -DynamicUpdate None; (Get-DnsServerZone firma.local).DynamicUpdate }
+```
+
+```powershell
+Invoke-Command -VMName DC01 -Credential FIRMA\Administrator { Set-DnsServerPrimaryZone -Name firma.local -DynamicUpdate Secure; (Get-DnsServerZone firma.local).DynamicUpdate }
+```

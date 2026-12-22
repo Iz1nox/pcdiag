@@ -1,12 +1,13 @@
 //! Fixes: the card that asks before each one, the run itself, `fixes.log`
 //! and the screen "Naprawy".
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use pcdiag_checks::followup::{Plan, Verdict, plan};
 use pcdiag_core::Text;
 use pcdiag_core::fix::{Action, End, FIXES, Fix, LogEntry, Outcome};
 use pcdiag_core::locale::Catalog;
@@ -14,10 +15,13 @@ use pcdiag_core::report::rfc3339;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
-use crate::elevated;
 use crate::scan::local_time;
 use crate::text::text;
-use crate::{AppWindow, Computer, FixCard, FixEntry, FixInfo, FixPhase, Fixes, LogRow, Rights};
+use crate::{
+    AppWindow, Computer, FixCard, FixEntry, FixInfo, FixPhase, Fixes, FollowUp, LogRow, Rights,
+    Settings, UiStatus,
+};
+use crate::{elevated, followup};
 
 /// Entries of the log on the screen.
 const SHOWN: usize = 20;
@@ -65,6 +69,26 @@ pub struct FixesScreen {
     log: Option<PathBuf>,
     /// What the card is about.
     current: Cell<Option<&'static Fix>>,
+    /// Fixes with a wait or a result for the bar, in the order they ended.
+    followed: RefCell<Vec<Followed>>,
+}
+
+struct Followed {
+    fix: &'static Fix,
+    /// `None`: still waiting.
+    answer: Option<(UiStatus, String)>,
+    /// The user closed the bar during the wait; the result still comes.
+    hidden: bool,
+    /// The wait itself, to give it up.
+    task: Option<slint::JoinHandle<()>>,
+}
+
+impl Drop for Followed {
+    fn drop(&mut self) {
+        if let Some(task) = self.task.take() {
+            task.abort();
+        }
+    }
 }
 
 pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesScreen> {
@@ -72,6 +96,7 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
         app: app.as_weak(),
         log,
         current: Cell::new(None),
+        followed: RefCell::default(),
     });
     let catalog = Catalog::polish();
     let entries: Vec<FixEntry> = FIXES
@@ -105,18 +130,29 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     let this = screen.clone();
     card.on_close(move || this.close());
     let this = screen.clone();
+    app.global::<FollowUp>().on_close(move || this.close_bar());
+    let this = screen.clone();
     card.on_run(move || {
         let Some(fix) = this.begin() else { return };
+        let since = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(0));
         let mut answer = run(fix, this.needs_uac(fix).then(|| this.folder()));
         let this = this.clone();
         let _ = slint::spawn_local(async move {
             match answer.recv().await {
-                Some(Answer::Ended(outcome)) => this.finish(&outcome),
+                Some(Answer::Ended(outcome)) => {
+                    if let Some(plan) = this.finish(&outcome) {
+                        this.follow(fix, plan, since);
+                    }
+                }
                 Some(Answer::Declined) => this.declined(),
-                None => this.finish(&Outcome {
-                    end: End::Failed("no answer".into()),
-                    output: String::new(),
-                }),
+                None => {
+                    this.finish(&Outcome {
+                        end: End::Failed("no answer".into()),
+                        output: String::new(),
+                    });
+                }
             }
         });
     });
@@ -221,17 +257,19 @@ impl FixesScreen {
         }
     }
 
-    pub fn finish(&self, outcome: &Outcome) {
-        let (Some(app), Some(fix)) = (self.app.upgrade(), self.current.get()) else {
-            return;
-        };
+    /// Shows the end of the fix. With a plan its effect is still to be
+    /// looked at.
+    pub fn finish(&self, outcome: &Outcome) -> Option<Plan> {
+        let (app, fix) = (self.app.upgrade()?, self.current.get()?);
         let user = app.global::<Computer>().get_user();
-        let entry = LogEntry::new(rfc3339(SystemTime::now()), &user, fix, outcome);
-        let logged = self
-            .log
-            .as_deref()
-            .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
-            .and_then(|log| append(log, &entry));
+        let logged = self.write(&LogEntry::new(
+            rfc3339(SystemTime::now()),
+            &user,
+            fix,
+            outcome,
+        ));
+        let in_domain = !app.global::<Computer>().get_domain().is_empty();
+        let plan = plan(fix, in_domain).filter(|_| outcome.success());
 
         let catalog = Catalog::polish();
         let result = match &outcome.end {
@@ -249,7 +287,12 @@ impl FixesScreen {
         card.set_next(if outcome.wants_restart() {
             text("gui.fix.next.restart").into()
         } else if outcome.success() {
-            catalog.render(&fix.done()).into()
+            let mut next = catalog.render(&fix.done());
+            if plan.is_some() {
+                next.push(' ');
+                next.push_str(&text("gui.fix.followup"));
+            }
+            next.into()
         } else {
             slint::SharedString::default()
         });
@@ -261,6 +304,132 @@ impl FixesScreen {
         });
         card.set_phase(FixPhase::Done);
         self.show_log();
+        plan
+    }
+
+    fn write(&self, entry: &LogEntry) -> io::Result<()> {
+        self.log
+            .as_deref()
+            .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))
+            .and_then(|log| append(log, entry))
+    }
+
+    /// Looks in the background, until the program is closed.
+    fn follow(self: &Rc<Self>, fix: &'static Fix, plan: Plan, since: i64) {
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
+        self.wait_for(fix);
+        let offline = app.global::<Settings>().get_offline();
+        let mut answer = followup::watch(fix, plan, since, offline);
+        let this = self.clone();
+        let task = slint::spawn_local(async move {
+            let verdict = answer.recv().await;
+            this.answered(
+                fix,
+                &verdict.unwrap_or_else(|| Verdict::Note(Text::new("followup.unknown"))),
+            );
+        });
+        if let Some(followed) = self
+            .followed
+            .borrow_mut()
+            .iter_mut()
+            .find(|followed| followed.fix.id == fix.id)
+        {
+            followed.task = task.ok();
+        }
+    }
+
+    /// The bar shows the wait. An earlier wait or result of the same fix
+    /// says nothing any more.
+    pub fn wait_for(&self, fix: &'static Fix) {
+        let mut followed = self.followed.borrow_mut();
+        followed.retain(|followed| followed.fix.id != fix.id);
+        followed.push(Followed {
+            fix,
+            answer: None,
+            hidden: false,
+            task: None,
+        });
+        drop(followed);
+        self.show_bar();
+    }
+
+    pub fn answered(&self, fix: &'static Fix, verdict: &Verdict) {
+        let (status, state, text) = match verdict {
+            Verdict::Waiting => return,
+            Verdict::Good(text) => (UiStatus::Ok, "ok", text),
+            Verdict::Note(text) => (UiStatus::Warning, "note", text),
+            Verdict::Bad(text) => (UiStatus::Fail, "failed", text),
+        };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
+        let text = Catalog::polish().render(text);
+        let user = app.global::<Computer>().get_user();
+        // The bar has the result also when the log cannot be written.
+        let _ = self.write(&LogEntry::checked(
+            rfc3339(SystemTime::now()),
+            &user,
+            fix,
+            state,
+            &text,
+        ));
+        if let Some(followed) = self
+            .followed
+            .borrow_mut()
+            .iter_mut()
+            .find(|followed| followed.fix.id == fix.id)
+        {
+            followed.answer = Some((status, text));
+            followed.hidden = false;
+        }
+        self.show_log();
+        self.show_bar();
+    }
+
+    /// Which one the bar shows: the oldest unread result, so none is
+    /// missed, or else the newest wait.
+    fn on_bar(&self) -> Option<usize> {
+        let followed = self.followed.borrow();
+        followed
+            .iter()
+            .position(|followed| followed.answer.is_some())
+            .or_else(|| followed.iter().rposition(|followed| !followed.hidden))
+    }
+
+    fn show_bar(&self) {
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
+        let bar = app.global::<FollowUp>();
+        let shown = self.on_bar();
+        if let Some(index) = shown {
+            let followed = &self.followed.borrow()[index];
+            let (status, message) = followed
+                .answer
+                .clone()
+                .unwrap_or_else(|| (UiStatus::Running, text("gui.fix.followup.waiting")));
+            bar.set_title(Catalog::polish().render(&followed.fix.title()).into());
+            bar.set_status(status);
+            bar.set_text(message.into());
+        }
+        bar.set_open(shown.is_some());
+    }
+
+    fn close_bar(&self) {
+        if let Some(index) = self.on_bar() {
+            let mut followed = self.followed.borrow_mut();
+            if followed[index].answer.is_some() {
+                followed.remove(index);
+            } else {
+                // All waits: the next one would only say the same.
+                for followed in followed.iter_mut() {
+                    followed.hidden = true;
+                }
+            }
+        }
+        self.show_bar();
     }
 
     fn close(&self) {
@@ -307,7 +476,17 @@ impl FixesScreen {
                     .map_or_else(|| entry.id.clone(), |fix| catalog.render(&fix.title()))
                     .into(),
                 result: catalog.render(&log_result(&entry.result)).into(),
-                success: entry.success(),
+                detail: if entry.result.starts_with(CHECKED) {
+                    entry.summary.as_str().into()
+                } else {
+                    slint::SharedString::default()
+                },
+                status: match entry.result.strip_prefix(CHECKED) {
+                    Some("ok") => UiStatus::Ok,
+                    Some("note") => UiStatus::Warning,
+                    None if entry.success() => UiStatus::Ok,
+                    _ => UiStatus::Fail,
+                },
             })
             .collect();
         app.global::<Fixes>()
@@ -315,8 +494,14 @@ impl FixesScreen {
     }
 }
 
+/// The result of a later look, in the log.
+const CHECKED: &str = "checked: ";
+
 fn log_result(result: &str) -> Text {
     match result {
+        "checked: ok" => Text::new("gui.fixes.log.checked.ok"),
+        "checked: note" => Text::new("gui.fixes.log.checked.note"),
+        "checked: failed" => Text::new("gui.fixes.log.checked.failed"),
         "0" => Text::new("gui.fixes.log.done"),
         "opened" => Text::new("gui.fixes.log.opened"),
         "timeout" => Text::new("gui.fixes.log.timeout"),
@@ -572,6 +757,80 @@ mod tests {
         app.global::<Computer>().set_domain("firma.local".into());
         screen.open("service.netlogon");
         assert_eq!(phase(&app), FixPhase::Confirm);
+    }
+
+    #[test]
+    fn the_bar_shows_whether_a_fix_has_worked() {
+        use slint::Model;
+        let dir = TestDir::new("follow");
+        let (headless, app, screen) = screen(Some(&dir));
+        let (card, bar) = (app.global::<FixCard>(), app.global::<FollowUp>());
+        let done = Outcome {
+            end: End::Exited(0),
+            output: String::new(),
+        };
+        let end = |id: &str, outcome: &Outcome| {
+            screen.open(id);
+            screen.begin().unwrap();
+            let plan = screen.finish(outcome);
+            card.invoke_close();
+            plan
+        };
+        assert!(end("domain.klist_purge", &done).is_none());
+        let failed = Outcome {
+            end: End::Exited(1),
+            output: String::new(),
+        };
+        assert!(end("net.register_dns", &failed).is_none());
+        assert!(!card.get_next().contains(&text("gui.fix.followup")));
+        assert!(end("net.register_dns", &done).is_some());
+        assert!(card.get_next().contains(&text("gui.fix.followup")));
+
+        let dns = Fix::find("net.register_dns").unwrap();
+        let spooler = Fix::find("service.print_spooler").unwrap();
+        let runs = Verdict::Good(Text::new("followup.service.runs").arg("name", "Spooler"));
+        let refused = Verdict::Bad(Text::new("followup.dns.refused").arg("event", 8018));
+        assert!(!bar.get_open());
+        screen.wait_for(dns);
+        screen.wait_for(spooler);
+        assert!(bar.get_open());
+        assert_eq!(bar.get_status(), UiStatus::Running);
+        bar.invoke_close();
+        assert!(!bar.get_open(), "closed for the wait");
+        screen.answered(spooler, &runs);
+        screen.answered(dns, &refused);
+        // The one waited for longer is first; closing it shows the other.
+        assert_eq!(bar.get_status(), UiStatus::Fail);
+        assert!(bar.get_text().contains("8018"));
+        headless.settle();
+        bar.invoke_close();
+        assert_eq!(bar.get_status(), UiStatus::Ok);
+        // Run again: the old answer is gone.
+        screen.wait_for(spooler);
+        assert_eq!(bar.get_status(), UiStatus::Running);
+        screen.answered(spooler, &runs);
+        bar.invoke_close();
+        assert!(!bar.get_open());
+
+        let rows: Vec<LogRow> = app.global::<Fixes>().get_log().iter().collect();
+        assert_eq!(rows[1].status, UiStatus::Fail);
+        assert_eq!(rows[1].result, "sprawdzono: nie działa");
+        assert!(rows[1].detail.contains("8018"));
+        assert_eq!(rows[3].detail, "", "the fix itself");
+    }
+
+    #[test]
+    fn the_bar_closes_with_a_click_and_gives_the_keyboard_back() {
+        let (headless, app, screen) = screen(None);
+        screen.wait_for(Fix::find("net.register_dns").unwrap());
+        headless.settle();
+        headless.click(1210.0, 760.0);
+        headless.settle();
+        assert!(!app.global::<FollowUp>().get_open());
+        headless.ctrl("k");
+        headless.settle();
+        headless.type_text("d");
+        assert_eq!(app.global::<crate::Search>().get_query(), "d");
     }
 
     #[test]

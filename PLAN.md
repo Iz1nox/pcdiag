@@ -280,7 +280,7 @@ Wygląd i zachowanie: **sekcja 8 (Design)** oraz makiety na płótnie „pcdiag 
 
 Wyboru języka nie ma, dopóki jest tylko polski.
 
-Stan M6: z programu działają wszystkie naprawy poza `sfc` i `DISM`; wymagające administratora przez UAC tylko dla jednej naprawy. `time.resync` najpierw uruchamia usługę czasu, bo poza domeną zwykle jest zatrzymana. Restarty usług, `/registerdns` i `gpupdate` czekają na test w labie (`docs/testing-domain.md`, punkt 6). Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. `sfc` i `DISM` pokazują opis i kopiują polecenie, dopóki nie powstanie postęp i „Anuluj”. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
+Stan M6: z programu działają wszystkie naprawy poza `sfc` i `DISM`; wymagające administratora przez UAC tylko dla jednej naprawy. `time.resync` najpierw uruchamia usługę czasu, bo poza domeną zwykle jest zatrzymana. Wszystkie te naprawy przeszły test na komputerze dewelopera albo w labie (`docs/testing-domain.md`, punkt 6). Po rejestracji w DNS, restarcie usługi i synchronizacji zegara program sprawdza w tle, czy naprawa zadziałała (DNS najdłużej 15 minut), i pokazuje wynik na pasku na dole okna oraz w `fixes.log`. Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. `sfc` i `DISM` pokazują opis i kopiują polecenie, dopóki nie powstanie postęp i „Anuluj”. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
 
 ### CLI
 ```
