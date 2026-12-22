@@ -9,30 +9,14 @@ use std::fmt::Write;
 
 use crate::fix::Fix;
 use crate::locale::Catalog;
+use crate::report::{Facts, Tally};
 use crate::{CheckResult, Detail, Finding, Mode, Registry, Severity, Status, Text};
 
 const STYLE: &str = include_str!("report.css");
 
-/// Where and when the scan ran. Empty texts are left out.
-#[derive(Debug, Clone, Copy)]
-pub struct Page<'a> {
-    pub computer: &'a str,
-    pub system: &'a str,
-    pub user: &'a str,
-    pub domain: Option<&'a str>,
-    /// Something the reader has to know, like a scan as another account.
-    pub notice: &'a str,
-    pub mode: Mode,
-    /// Local time.
-    pub time: &'a str,
-    /// How many checks the scan had; more than results when it was
-    /// interrupted.
-    pub planned: usize,
-}
-
 #[must_use]
 pub fn page(
-    page: &Page<'_>,
+    page: &Facts<'_>,
     results: &[&CheckResult],
     registry: &Registry,
     catalog: &Catalog,
@@ -72,7 +56,7 @@ impl Html<'_> {
         self.text(&Text::new(key))
     }
 
-    fn header(&self, out: &mut String, page: &Page<'_>, title: &str, results: &[&CheckResult]) {
+    fn header(&self, out: &mut String, page: &Facts<'_>, title: &str, results: &[&CheckResult]) {
         let _ = writeln!(out, "<header>\n<h1>{title}</h1>\n<dl class=\"facts\">");
         let mode = self.catalog.render(&Text::new(match page.mode {
             Mode::Home => "mode.home",
@@ -95,20 +79,13 @@ impl Html<'_> {
             }
         }
         out.push_str("</dl>\n<ul class=\"counts\">\n");
-        let findings = |severity| {
-            results
-                .iter()
-                .flat_map(|r| r.findings())
-                .filter(|f| f.severity == severity)
-                .count()
-        };
-        let checks = |status| results.iter().filter(|r| r.status() == status).count();
+        let tally = Tally::of(results);
         for (class, label, count) in [
-            ("fail", "html.count.fail", findings(Severity::Fail)),
-            ("warning", "html.count.warning", findings(Severity::Warning)),
-            ("error", "html.count.error", checks(Status::Error)),
-            ("ok", "html.count.ok", checks(Status::Ok)),
-            ("skipped", "html.count.skipped", checks(Status::Skipped)),
+            ("fail", "html.count.fail", tally.problems),
+            ("warning", "html.count.warning", tally.warnings),
+            ("error", "html.count.error", tally.errors),
+            ("ok", "html.count.ok", tally.ok),
+            ("skipped", "html.count.skipped", tally.skipped),
         ] {
             let class = if count == 0 { "none" } else { class };
             let _ = writeln!(
@@ -293,7 +270,7 @@ mod tests {
     const EVIL: &str = "<script>alert('x')</script>\"&\u{1}";
 
     fn render(results: &[CheckResult], planned: usize) -> String {
-        let facts = Page {
+        let facts = Facts {
             computer: "PC-KSIEGOWA-07",
             system: "",
             user: EVIL,

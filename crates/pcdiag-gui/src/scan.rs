@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use pcdiag_core::report::{Saved, rfc3339};
+use pcdiag_core::locale::Catalog;
+use pcdiag_core::report::{Facts, Saved, rfc3339};
+use pcdiag_core::summary::summary;
 use pcdiag_core::{CancelToken, Check, CheckId, CheckResult, Mode, Registry, Severity, Status};
 use pcdiag_scan::{Message, local_time};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
@@ -156,6 +158,26 @@ impl Scan {
             notice: String::new(),
         };
         scan
+    }
+
+    /// What reports say about the scan besides its results.
+    pub fn facts(&self) -> Facts<'_> {
+        Facts {
+            computer: &self.source.computer,
+            system: &self.source.system,
+            user: &self.source.user,
+            domain: self.source.domain.as_deref(),
+            notice: &self.source.notice,
+            mode: self.mode,
+            time: &self.finished_at,
+            planned: self.planned(),
+        }
+    }
+
+    /// The scan as a few lines for a ticket.
+    pub fn summary(&self, registry: &Registry) -> String {
+        let results: Vec<&CheckResult> = self.results(None).collect();
+        summary(&self.facts(), &results, registry, Catalog::polish())
     }
 
     pub fn planned(&self) -> usize {

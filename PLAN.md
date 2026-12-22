@@ -365,7 +365,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 
 - **HTML**: jeden samodzielny plik (CSS inline), czytelny, z sekcją „najważniejsze problemy” na górze, do wysłania mailem. Bez skryptów i zasobów z sieci. Okno zapisuje go obok pliku JSON skanu i usuwa razem z nim.
 - **JSON**: pełne dane, stabilny schemat (`schema_version`), do importu w systemie ticketowym.
-- **Podsumowanie do schowka**: 10–15 linii tekstu do wklejenia w zgłoszenie (hostname, user, domena, DC, problemy).
+- **Podsumowanie do schowka**: 10–15 linii tekstu do wklejenia w zgłoszenie (hostname, user, domena, DC, problemy). Przyciski: szybka akcja na ekranie Start (po skanie) i „Kopiuj” przy każdym raporcie. Najwyżej 7 pozycji, najpierw problemy; reszta jest tylko policzona.
 - Raport nie zawiera haseł, tokenów ani pełnych zawartości biletów Kerberos. Nazwy użytkowników i hostów: tak (są potrzebne). Dodaj opcję `--redact` do anonimizacji. Używa tego samego modułu anonimizacji w `pcdiag-core` co `xtask redact-fixture` (sekcja 11).
 - Gdzie GUI zapisuje raporty: sekcja 3.5.
 

@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::locale::Catalog;
-use crate::{CheckResult, Environment, Mode, Registry, Status, Text};
+use crate::{CheckResult, Environment, Mode, Registry, Severity, Status, Text};
 
 /// Bumped on any incompatible change of the layout below.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -181,6 +181,56 @@ impl Saved {
     }
 }
 
+/// Where and when the scan ran. Empty texts are left out.
+#[derive(Debug, Clone, Copy)]
+pub struct Facts<'a> {
+    pub computer: &'a str,
+    pub system: &'a str,
+    pub user: &'a str,
+    pub domain: Option<&'a str>,
+    /// Something the reader has to know, like a scan as another account.
+    pub notice: &'a str,
+    pub mode: Mode,
+    /// Local time.
+    pub time: &'a str,
+    /// How many checks the scan had; more than results when it was
+    /// interrupted.
+    pub planned: usize,
+}
+
+/// What a scan found, for people: findings, not checks, make problems
+/// and warnings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Tally {
+    pub problems: usize,
+    pub warnings: usize,
+    pub errors: usize,
+    pub ok: usize,
+    pub skipped: usize,
+}
+
+impl Tally {
+    #[must_use]
+    pub fn of(results: &[&CheckResult]) -> Self {
+        let mut tally = Self::default();
+        for result in results {
+            match result.status() {
+                Status::Ok => tally.ok += 1,
+                Status::Skipped => tally.skipped += 1,
+                Status::Error => tally.errors += 1,
+                Status::Warning | Status::Fail => {}
+            }
+            for finding in result.findings() {
+                match finding.severity {
+                    Severity::Fail => tally.problems += 1,
+                    Severity::Warning => tally.warnings += 1,
+                }
+            }
+        }
+        tally
+    }
+}
+
 /// `2026-12-17T21:42:17Z`.
 #[must_use]
 pub fn rfc3339(time: SystemTime) -> String {
@@ -210,7 +260,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
-    use crate::{Category, CheckId, Finding, Severity};
+    use crate::{Category, CheckId, Finding};
 
     #[test]
     fn timestamps() {

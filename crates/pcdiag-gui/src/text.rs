@@ -7,6 +7,19 @@ pub fn text(key: &str) -> String {
     Catalog::polish().render(&Text::new(key))
 }
 
+/// Puts `content` on the clipboard and says how it went, for the button.
+/// Not for tests: the clipboard belongs to the user.
+pub fn copy(content: &str) -> String {
+    // Windows programs expect these line ends.
+    let content = content.replace("\r\n", "\n").replace('\n', "\r\n");
+    let copied = arboard::Clipboard::new().and_then(|mut c| c.set_text(content));
+    text(if copied.is_ok() {
+        "gui.details.copied"
+    } else {
+        "gui.details.copy_failed"
+    })
+}
+
 pub fn with_count(key: &str, count: usize) -> String {
     Catalog::polish().render(&Text::new(key).arg("count", count))
 }

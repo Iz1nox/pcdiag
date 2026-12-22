@@ -30,6 +30,10 @@ export global Reports {
     callback reveal(index: int);
     // Writes the report as HTML and opens it in the browser.
     callback html(index: int);
+    // The report whose summary was just copied, or -1, and how it went.
+    in-out property <int> copied: -1;
+    in property <string> copied-text;
+    callback copy(index: int);
     callback delete(index: int);
 }
 
@@ -39,6 +43,8 @@ component Row inherits Card {
     callback open;
     callback reveal;
     callback html;
+    in property <string> copied;
+    callback copy;
     callback ask;
     callback delete;
     callback keep;
@@ -63,7 +69,10 @@ component Row inherits Card {
             alignment: center;
             spacing: 6px;
             horizontal-stretch: 1;
+            // The texts take what the buttons leave: buttons of all rows
+            // stand in columns.
             Text {
+                preferred-width: 0px;
                 text: root.entry.title;
                 color: Theme.text;
                 font-size: 15px;
@@ -71,6 +80,7 @@ component Row inherits Card {
                 overflow: elide;
             }
             Text {
+                preferred-width: 0px;
                 text: root.entry.meta;
                 color: Theme.subtle;
                 font-size: Theme.size-description;
@@ -85,6 +95,7 @@ component Row inherits Card {
         }
         VerticalLayout {
             alignment: center;
+            horizontal-stretch: 0;
             HorizontalLayout {
                 spacing: 8px;
                 if !root.deleting: Button {
@@ -92,6 +103,13 @@ component Row inherits Card {
                     kind: ButtonKind.secondary;
                     compact: true;
                     clicked => { root.open(); }
+                }
+                if !root.deleting: Button {
+                    text: root.copied == "" ? Tr.t("gui.reports.copy") : root.copied;
+                    accessible-label: root.copied == "" ? Tr.t("gui.reports.copy.hint") : root.copied;
+                    kind: ButtonKind.secondary;
+                    compact: true;
+                    clicked => { root.copy(); }
                 }
                 if !root.deleting: Button {
                     text: Tr.t("gui.reports.html");
@@ -137,7 +155,13 @@ export component ReportsScreen inherits Page {
     init => {
         Reports.deleting = -1;
         Reports.saved = "";
+        Reports.copied = -1;
         Reports.shown();
+    }
+    Timer {
+        interval: 2s;
+        running: Reports.copied >= 0;
+        triggered => { Reports.copied = -1; }
     }
     if Reports.error != "": VerticalLayout {
         padding-bottom: 14px;
@@ -169,6 +193,8 @@ export component ReportsScreen inherits Page {
             }
             reveal => { Reports.reveal(n); }
             html => { Reports.html(n); }
+            copied: Reports.copied == n ? Reports.copied-text : "";
+            copy => { Reports.copy(n); }
             ask => { Reports.deleting = n; }
             keep => { Reports.deleting = -1; }
             delete => {

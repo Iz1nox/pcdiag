@@ -16,6 +16,7 @@ pub mod redact;
 pub mod registry;
 pub mod report;
 pub mod runner;
+pub mod summary;
 pub mod text;
 
 pub use check::{Check, Ctx, DESK_ONLY, Environment, HOME_AND_DESK};

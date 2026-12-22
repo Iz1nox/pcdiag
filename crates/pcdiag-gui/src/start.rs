@@ -18,8 +18,8 @@ use crate::scan::{Scan, Source, Tally};
 use crate::search;
 use crate::settings::{self, Settings, Store};
 use crate::text::{
-    ERRORS, FOUND_PROBLEMS, FOUND_WARNINGS, OK_LONG, PROBLEMS, SKIPPED, TESTS, WARNINGS, counted,
-    plural, text, with_count,
+    ERRORS, FOUND_PROBLEMS, FOUND_WARNINGS, OK_LONG, PROBLEMS, SKIPPED, TESTS, WARNINGS, copy,
+    counted, plural, text, with_count,
 };
 use crate::{AppWindow, AreaTile, Computer, Icons, ScanMode, ScanPhase, Screen, Start, UiStatus};
 
@@ -103,6 +103,13 @@ pub fn connect(
     });
     let this = screen.clone();
     start.on_cancel_scan(move || this.cancel());
+    let this = screen.clone();
+    start.on_copy_summary(move || {
+        if let (Some(app), Some(scan)) = (this.app.upgrade(), this.last_scan()) {
+            let copied = copy(&scan.summary(&this.registry));
+            app.global::<Start>().set_copied(copied.into());
+        }
+    });
     let this = screen.clone();
     start.on_open_results(move || this.open_results(None));
     let this = screen.clone();

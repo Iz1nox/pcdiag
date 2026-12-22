@@ -11,7 +11,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::areas::{self, Area};
 use crate::scan::Scan;
-use crate::text::{self, counted, text};
+use crate::text::{self, copy, counted, text};
 use crate::{AppWindow, Details, FixLink, Pill, ResultRow, Results, TechLine, UiStatus};
 
 const ROW_HEIGHT: f32 = 72.0;
@@ -467,15 +467,7 @@ impl ResultsScreen {
         let Some(ticket) = self.ticket() else {
             return;
         };
-        let copied = arboard::Clipboard::new().and_then(|mut c| c.set_text(ticket));
-        app.global::<Results>().set_copied(
-            text(if copied.is_ok() {
-                "gui.details.copied"
-            } else {
-                "gui.details.copy_failed"
-            })
-            .into(),
-        );
+        app.global::<Results>().set_copied(copy(&ticket).into());
     }
 
     fn ticket(&self) -> Option<String> {
@@ -626,8 +618,7 @@ fn ticket(
     }
     out.push(String::new());
     out.extend_from_slice(facts);
-    // Windows programs expect these line ends on the clipboard.
-    out.join("\r\n")
+    out.join("\n")
 }
 
 pub fn severity_status(severity: Severity) -> UiStatus {

@@ -44,6 +44,10 @@ export global Start {
     // The results of one tile, or of the whole scan.
     callback open-area(index: int);
     callback open-results;
+    // Text of the copy button after a copy, or empty.
+    in-out property <string> copied;
+    // Puts the finished scan on the clipboard, for a ticket.
+    callback copy-summary;
 }
 
 component SectionTitle inherits Text {
@@ -147,6 +151,12 @@ export component StartScreen inherits ScrollView {
         triggered => { Loops.clock += Loops.step; }
     }
 
+    Timer {
+        interval: 2s;
+        running: Start.copied != "";
+        triggered => { Start.copied = ""; }
+    }
+
     page := VerticalLayout {
         // The rest of the 32 px margin, with the scroll bar in it.
         width: root.visible-width - 24px;
@@ -197,8 +207,8 @@ export component StartScreen inherits ScrollView {
             SectionTitle { text: Tr.t("gui.start.actions"); }
         }
         Rectangle { height: 11px; }
-        // A fix opens its confirmation card. Those without one, or that
-        // the program cannot run yet, are not active.
+        // A fix opens its confirmation card. The one without a fix copies
+        // the last scan, so it waits for one.
         Enter {
             order: 6;
             FlexboxLayout {
@@ -207,18 +217,24 @@ export component StartScreen inherits ScrollView {
                     { text: Tr.t("gui.action.gpupdate"), icon: Icons.refresh-cw, fix: "gpo.gpupdate_force" },
                     { text: Tr.t("gui.action.klist_purge"), icon: Icons.key, fix: "domain.klist_purge" },
                     { text: Tr.t("gui.action.register_dns"), icon: Icons.globe, fix: "net.register_dns" },
-                    { text: Tr.t("gui.action.copy_ticket"), icon: Icons.clipboard, fix: "" },
+                    { text: Start.copied == "" ? Tr.t("gui.action.copy_ticket") : Start.copied, icon: Icons.clipboard, fix: "" },
                 ] : [
                     { text: Tr.t("gui.action.flush_dns"), icon: Icons.globe, fix: "net.flush_dns" },
                     { text: Tr.t("gui.action.time_resync"), icon: Icons.refresh-cw, fix: "time.resync" },
                     { text: Tr.t("gui.action.disk_cleanup"), icon: Icons.hard-drive, fix: "storage.open_disk_cleanup" },
-                    { text: Tr.t("gui.action.copy_summary"), icon: Icons.clipboard, fix: "" },
+                    { text: Start.copied == "" ? Tr.t("gui.action.copy_summary") : Start.copied, icon: Icons.clipboard, fix: "" },
                 ]: Button {
                     text: action.text;
                     icon: action.icon;
                     kind: ButtonKind.action;
-                    enabled: FixCard.can-run(action.fix);
-                    clicked => { FixCard.open(action.fix); }
+                    enabled: action.fix == "" ? Start.phase == ScanPhase.done : FixCard.can-run(action.fix);
+                    clicked => {
+                        if action.fix == "" {
+                            Start.copy-summary();
+                        } else {
+                            FixCard.open(action.fix);
+                        }
+                    }
                 }
             }
         }

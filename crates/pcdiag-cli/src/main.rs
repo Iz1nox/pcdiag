@@ -240,7 +240,7 @@ async fn scan(
     }
     if let Some(path) = &args.html {
         let now = rfc3339(SystemTime::now());
-        let page = pcdiag_core::html::Page {
+        let page = pcdiag_core::report::Facts {
             computer: &computer,
             system: "",
             user: &user,

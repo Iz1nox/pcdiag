@@ -14,7 +14,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::results::ResultsScreen;
 use crate::scan::Scan;
-use crate::text::{ERRORS, OK, PROBLEMS, SKIPPED, WARNINGS, counted, text};
+use crate::text::{ERRORS, OK, PROBLEMS, SKIPPED, WARNINGS, copy, counted, text};
 use crate::{AppWindow, Computer, ReportEntry, Reports, Rights, UiStatus, data};
 
 const KEPT: usize = 20;
@@ -63,6 +63,15 @@ pub fn connect(
     });
     let this = screen.clone();
     reports.on_html(move |index| this.export(index));
+    let this = screen.clone();
+    reports.on_copy(move |index| {
+        if let (Some(app), Some((_, scan))) = (this.app.upgrade(), this.entry(index)) {
+            let copied = copy(&scan.summary(&this.registry));
+            let reports = app.global::<Reports>();
+            reports.set_copied_text(copied.into());
+            reports.set_copied(index);
+        }
+    });
     let this = screen.clone();
     reports.on_delete(move |index| this.delete(index));
     screen
@@ -163,23 +172,8 @@ impl ReportsScreen {
     }
 
     fn html(&self, scan: &Scan) -> String {
-        let source = &scan.source;
         let results: Vec<&CheckResult> = scan.results(None).collect();
-        html::page(
-            &html::Page {
-                computer: &source.computer,
-                system: &source.system,
-                user: &source.user,
-                domain: source.domain.as_deref(),
-                notice: &source.notice,
-                mode: scan.mode,
-                time: &scan.finished_at,
-                planned: scan.planned(),
-            },
-            &results,
-            &self.registry,
-            Catalog::polish(),
-        )
+        html::page(&scan.facts(), &results, &self.registry, Catalog::polish())
     }
 
     /// Reads the folder without stopping the window.
@@ -509,6 +503,10 @@ mod tests {
         let html = screen.html(&saved);
         assert!(html.contains("PC-KSIEGOWA-07") && html.contains("firma.local"));
         assert!(html.contains("<b>2</b> Problemy"));
+        let summary = saved.summary(&screen.registry);
+        assert!(summary.contains("Komputer: PC-KSIEGOWA-07 (Windows 11 Pro 24H2)"));
+        assert!(summary.contains("[PROBLEM] Dysk H: nie podłącza się. "));
+        assert!(summary.lines().count() <= 15, "{summary}");
         let copy = file.with_file_name(html_name(&saved));
         assert_eq!(copy, file.with_extension("html"));
         std::fs::write(&copy, html).unwrap();
