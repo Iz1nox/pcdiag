@@ -280,7 +280,7 @@ Wygląd i zachowanie: **sekcja 8 (Design)** oraz makiety na płótnie „pcdiag 
 
 Wyboru języka nie ma, dopóki jest tylko polski.
 
-Stan po M5: eksport HTML i kopiowanie podsumowania z Raportów oraz uruchamianie napraw z kartą potwierdzenia i logiem dochodzą w M6. Do tego czasu Naprawy pokazują opisy i kopiują polecenia. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
+Stan M6: z programu działają `domain.klist_purge` i otwieranie okien Windows, a `net.flush_dns` tylko w programie uruchomionym jako administrator (bez niego Windows 11 odmawia). Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. Pozostałe naprawy pokazują opis i kopiują polecenie, dopóki nie powstanie osobny proces z UAC i testy w labie. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
 
 ### CLI
 ```

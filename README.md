@@ -75,7 +75,7 @@ Ta tabela opisuje stan docelowy i będzie aktualizowana razem z kodem: każdy no
 
 ## Dane programu
 
-Okno zapisuje ustawienia (`settings.toml`) i 20 ostatnich skanów (`reports\`, pliki JSON) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko plik wskazany w `--json`. Rejestru program nie używa.
+Okno zapisuje ustawienia (`settings.toml`) 20 ostatnich skanów (`reports\`, pliki JSON) i wpis o każdej wykonanej naprawie (`fixes.log`: data, użytkownik, polecenie, wynik) w `%LOCALAPPDATA%\pcdiag`. Gdy obok `pcdiag.exe` leży pusty plik `pcdiag.portable`, dane trafiają do folderu `pcdiag-data` obok programu, na przykład na pendrive. `pcdiag-cli` zapisuje tylko plik wskazany w `--json`. Rejestru program nie używa.
 
 Raport zawiera nazwę komputera i konta, adresy i listę programów. Przejrzyj go, zanim wyślesz go komuś spoza firmy.
 
