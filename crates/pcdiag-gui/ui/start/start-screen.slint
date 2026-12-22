@@ -217,7 +217,7 @@ export component StartScreen inherits ScrollView {
                     text: action.text;
                     icon: action.icon;
                     kind: ButtonKind.action;
-                    enabled: FixCard.can-run(action.fix);
+                    enabled: FixCard.available(action.fix);
                     clicked => { FixCard.open(action.fix); }
                 }
             }

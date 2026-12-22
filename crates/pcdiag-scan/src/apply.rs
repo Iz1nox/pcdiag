@@ -21,6 +21,7 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{HSTRING, PCWSTR, w};
 
+use crate::service;
 use crate::supervisor::Job;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -38,6 +39,10 @@ pub fn apply(fix: &Fix) -> Outcome {
     };
     match fix.action {
         Action::Run(exe, args) => run(&system.join(format!("{exe}.exe")), args, fix.limit()),
+        Action::RunWithService(service, exe, args) => match service::start(service, fix.limit()) {
+            Ok(()) => run(&system.join(format!("{exe}.exe")), args, fix.limit()),
+            Err(why) => failed(why.message()),
+        },
         Action::Open(what) => {
             let file = if Path::new(what).extension().is_some() {
                 system.join(what)
@@ -52,7 +57,7 @@ pub fn apply(fix: &Fix) -> Outcome {
                 Err(why) => failed(why.message()),
             }
         }
-        // Needs an administrator: comes with the elevated process.
+        // Comes after tests in the lab.
         Action::RestartService(_) => failed("not supported yet".into()),
     }
 }

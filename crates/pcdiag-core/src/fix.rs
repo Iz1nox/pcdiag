@@ -4,12 +4,16 @@
 
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 use crate::Text;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     /// A program of Windows with its arguments, started without a shell.
     Run(&'static str, &'static [&'static str]),
+    /// The same, after starting a service that the program talks to.
+    RunWithService(&'static str, &'static str, &'static [&'static str]),
     /// Opens a window of Windows, where the user decides.
     Open(&'static str),
     RestartService(&'static str),
@@ -23,7 +27,8 @@ pub struct Fix {
 }
 
 /// How a fix ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum End {
     Exited(i32),
     /// The window of Windows is open; what happens there is up to the
@@ -35,7 +40,7 @@ pub enum End {
     Failed(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Outcome {
     pub end: End,
     /// What the command wrote, for people.
@@ -49,11 +54,11 @@ impl Outcome {
     }
 }
 
-/// Fixes that already run from the program. The others wait for the
-/// elevated process and for tests in the lab; until then their commands
-/// can only be copied.
-const READY: [&str; 4] = [
+/// Fixes that already run from the program. The others wait for tests in
+/// the lab; until then their commands can only be copied.
+const READY: [&str; 5] = [
     "net.flush_dns",
+    "time.resync",
     "domain.klist_purge",
     "storage.open_disk_cleanup",
     "sys.open_device_manager",
@@ -113,6 +118,11 @@ impl Fix {
                 .chain(args.iter().copied())
                 .collect::<Vec<_>>()
                 .join(" "),
+            // One command per line: cmd and PowerShell join them in
+            // different ways.
+            Action::RunWithService(service, exe, args) => {
+                format!("net start {service}\n{exe} {}", args.join(" "))
+            }
             Action::Open(what) => what.to_owned(),
             Action::RestartService(name) => {
                 format!("powershell -Command Restart-Service {name} -Force")
@@ -141,7 +151,13 @@ pub const FIXES: [Fix; 13] = [
         Action::Run("ipconfig", &["/registerdns"]),
         true,
     ),
-    fix("time.resync", Action::Run("w32tm", &["/resync"]), true),
+    // Outside a domain the service is usually stopped, and w32tm then
+    // ends with 0x80070426.
+    fix(
+        "time.resync",
+        Action::RunWithService("w32time", "w32tm", &["/resync"]),
+        true,
+    ),
     // Never /logoff or /boot: the program does not log anybody off.
     fix(
         "gpo.gpupdate_force",
@@ -203,7 +219,7 @@ impl LogEntry {
             time,
             user: one_line(user),
             id: fix.id.into(),
-            command: fix.command_line(),
+            command: fix.command_line().replace('\n', " & "),
             result: match &outcome.end {
                 End::Exited(code) => code.to_string(),
                 End::Opened => "opened".into(),
@@ -306,6 +322,19 @@ mod tests {
                 .unwrap()
                 .success()
         );
+
+        // Two commands stay on one line.
+        let clock = LogEntry::new(
+            "t".into(),
+            "u",
+            Fix::find("time.resync").unwrap(),
+            &Outcome {
+                end: End::Exited(0),
+                output: String::new(),
+            },
+        );
+        assert_eq!(clock.command, "net start w32time & w32tm /resync");
+        assert_eq!(LogEntry::parse(&clock.line()), Some(clock));
 
         let long = Outcome {
             end: End::Failed("a\tb\nc".into()),

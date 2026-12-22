@@ -13,6 +13,8 @@
 #[cfg(windows)]
 mod apply;
 mod serve;
+#[cfg(windows)]
+mod service;
 mod supervisor;
 
 #[cfg(windows)]

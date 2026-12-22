@@ -15,6 +15,7 @@ mod computer;
 mod data;
 mod demo;
 mod elevate;
+mod elevated;
 mod fixes;
 mod headless;
 #[cfg(test)]
@@ -41,6 +42,11 @@ fn main() -> ExitCode {
             Ok(worker) => ExitCode::from(serve(&worker)),
             Err(_) => ExitCode::from(64),
         };
+    }
+    // Hidden: one fix with the rights of an administrator, started by the
+    // window through UAC.
+    if let Some(code) = elevated::serve(&args) {
+        return ExitCode::from(code);
     }
     // Hidden: renders a page to PNG for comparison with the mockups.
     if let Some(options) = screenshot::Options::parse(&args) {

@@ -14,6 +14,7 @@ use pcdiag_core::report::rfc3339;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
+use crate::elevated;
 use crate::scan::local_time;
 use crate::text::text;
 use crate::{AppWindow, Computer, FixCard, FixEntry, FixInfo, FixPhase, Fixes, LogRow, Rights};
@@ -26,24 +27,35 @@ const OUTPUT_LINES: usize = 8;
 /// broken, and a double click on "Wykonaj" would close the result.
 const SHORTEST: Duration = Duration::from_millis(700);
 
-/// Starts a fix; its outcome comes through the channel.
-pub type RunFix = fn(&'static Fix) -> UnboundedReceiver<Outcome>;
+/// Starts a fix; its end comes through the channel. With a folder the
+/// fix goes through UAC, and its result through a file there.
+pub type RunFix = fn(&'static Fix, Option<PathBuf>) -> UnboundedReceiver<Answer>;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    Ended(Outcome),
+    /// The user said no in the UAC window: nothing ran.
+    Declined,
+}
 
 /// Really runs it, on a thread of its own.
 #[cfg(windows)]
-pub fn run(fix: &'static Fix) -> UnboundedReceiver<Outcome> {
+pub fn run(fix: &'static Fix, elevate: Option<PathBuf>) -> UnboundedReceiver<Answer> {
     let (sender, receiver) = unbounded_channel();
     std::thread::spawn(move || {
         let started = Instant::now();
-        let outcome = pcdiag_scan::apply(fix);
+        let answer = match elevate {
+            Some(folder) => elevated::run(fix, &folder),
+            None => Answer::Ended(pcdiag_scan::apply(fix)),
+        };
         std::thread::sleep(SHORTEST.saturating_sub(started.elapsed()));
-        let _ = sender.send(outcome);
+        let _ = sender.send(answer);
     });
     receiver
 }
 
 /// Changes nothing: for pictures and tests.
-pub fn pretend(_: &'static Fix) -> UnboundedReceiver<Outcome> {
+pub fn pretend(_: &'static Fix, _: Option<PathBuf>) -> UnboundedReceiver<Answer> {
     unbounded_channel().1
 }
 
@@ -87,7 +99,7 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     });
 
     let card = app.global::<FixCard>();
-    card.on_available(|id, admin| Fix::find(&id).is_some_and(|fix| available(fix, admin)));
+    card.on_available(|id| Fix::find(&id).is_some_and(Fix::ready));
     let this = screen.clone();
     card.on_open(move |id| this.open(&id));
     let this = screen.clone();
@@ -95,25 +107,40 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     let this = screen.clone();
     card.on_run(move || {
         let Some(fix) = this.begin() else { return };
-        let mut outcome = run(fix);
+        let mut answer = run(fix, this.needs_uac(fix).then(|| this.folder()));
         let this = this.clone();
         let _ = slint::spawn_local(async move {
-            let outcome = outcome.recv().await.unwrap_or_else(|| Outcome {
-                end: End::Failed("no answer".into()),
-                output: String::new(),
-            });
-            this.finish(&outcome);
+            match answer.recv().await {
+                Some(Answer::Ended(outcome)) => this.finish(&outcome),
+                Some(Answer::Declined) => this.declined(),
+                None => this.finish(&Outcome {
+                    end: End::Failed("no answer".into()),
+                    output: String::new(),
+                }),
+            }
         });
     });
     screen.show_log();
     screen
 }
 
-fn available(fix: &Fix, admin: bool) -> bool {
-    fix.ready() && (admin || !fix.requires_admin)
-}
-
 impl FixesScreen {
+    fn needs_uac(&self, fix: &Fix) -> bool {
+        fix.requires_admin
+            && self
+                .app
+                .upgrade()
+                .is_none_or(|app| app.global::<Computer>().get_rights() != Rights::Administrator)
+    }
+
+    /// For the result of an elevated fix: next to the log.
+    fn folder(&self) -> PathBuf {
+        self.log
+            .as_deref()
+            .and_then(Path::parent)
+            .map_or_else(std::env::temp_dir, Path::to_owned)
+    }
+
     /// Shows what the fix would do. Nothing runs before the user agrees.
     pub fn open(&self, id: &str) {
         let (Some(app), Some(fix)) = (self.app.upgrade(), Fix::find(id)) else {
@@ -121,7 +148,7 @@ impl FixesScreen {
         };
         let card = app.global::<FixCard>();
         let admin = app.global::<Computer>().get_rights() == Rights::Administrator;
-        if card.get_phase() != FixPhase::Closed || !available(fix, admin) {
+        if card.get_phase() != FixPhase::Closed || !fix.ready() {
             return;
         }
         let catalog = Catalog::polish();
@@ -132,10 +159,18 @@ impl FixesScreen {
             command: fix.command_line().into(),
             time: catalog.render(&fix.time()).into(),
             undo: catalog.render(&fix.undo()).into(),
-            rights: text(if fix.requires_admin {
+            rights: text(if self.needs_uac(fix) {
+                "gui.fix.rights.uac"
+            } else if fix.requires_admin {
                 "gui.fix.rights.admin"
             } else {
                 "gui.fix.rights.user"
+            })
+            .into(),
+            running: text(if self.needs_uac(fix) {
+                "gui.fix.running.uac"
+            } else {
+                "gui.fix.running"
             })
             .into(),
             warning: if fix.id == "domain.klist_purge" {
@@ -150,6 +185,7 @@ impl FixesScreen {
                 slint::SharedString::default()
             },
         });
+        card.set_declined(false);
         card.set_phase(FixPhase::Confirm);
     }
 
@@ -163,6 +199,15 @@ impl FixesScreen {
         let fix = self.current.get()?;
         card.set_phase(FixPhase::Running);
         Some(fix)
+    }
+
+    /// Nothing ran, so nothing goes to the log.
+    pub fn declined(&self) {
+        if let Some(app) = self.app.upgrade() {
+            let card = app.global::<FixCard>();
+            card.set_declined(true);
+            card.set_phase(FixPhase::Confirm);
+        }
     }
 
     pub fn finish(&self, outcome: &Outcome) {
@@ -181,7 +226,7 @@ impl FixesScreen {
         let result = match &outcome.end {
             End::Exited(0) => Text::new("gui.fix.result.done"),
             End::Opened => Text::new("gui.fix.result.opened"),
-            End::Exited(code) => Text::new("gui.fix.result.code").arg("code", code),
+            End::Exited(code) => Text::new("gui.fix.result.code").arg("code", readable(*code)),
             End::TimedOut => {
                 Text::new("gui.fix.result.timeout").arg("seconds", fix.limit().as_secs())
             }
@@ -262,8 +307,20 @@ fn log_result(result: &str) -> Text {
         "0" => Text::new("gui.fixes.log.done"),
         "opened" => Text::new("gui.fixes.log.opened"),
         "timeout" => Text::new("gui.fixes.log.timeout"),
-        code if code.parse::<i32>().is_ok() => Text::new("gui.fixes.log.code").arg("code", code),
-        _ => Text::new("gui.fixes.log.error"),
+        code => match code.parse() {
+            Ok(code) => Text::new("gui.fixes.log.code").arg("code", readable(code)),
+            Err(_) => Text::new("gui.fixes.log.error"),
+        },
+    }
+}
+
+/// Windows errors as everybody writes them: 0x80070426, not a negative
+/// number.
+fn readable(code: i32) -> String {
+    if code < 0 {
+        pcdiag_scan::code_text(code)
+    } else {
+        code.to_string()
     }
 }
 
@@ -429,16 +486,32 @@ mod tests {
 
     #[test]
     fn a_fix_for_administrators_needs_one() {
-        let (_headless, app, screen) = screen(None);
-        screen.open("net.flush_dns");
-        assert_eq!(phase(&app), FixPhase::Closed);
+        let dir = TestDir::new("uac");
+        let (_headless, app, screen) = screen(Some(&dir));
+        let card = app.global::<FixCard>();
         // Known, but not run by the program yet.
-        app.global::<Computer>().set_rights(Rights::Administrator);
         screen.open("integrity.sfc");
         assert_eq!(phase(&app), FixPhase::Closed);
-        screen.open("net.flush_dns");
-        assert_eq!(phase(&app), FixPhase::Confirm);
-        app.global::<FixCard>().invoke_close();
+
+        let fix = Fix::find("net.flush_dns").unwrap();
+        assert!(screen.needs_uac(fix));
+        assert_eq!(screen.folder(), dir.0);
+        assert!(!screen.needs_uac(Fix::find("domain.klist_purge").unwrap()));
+        screen.open(fix.id);
+        assert_eq!(card.get_info().rights, text("gui.fix.rights.uac"));
+        screen.begin().unwrap();
+        screen.declined();
+        assert_eq!(phase(&app), FixPhase::Confirm, "it can be tried again");
+        assert!(card.get_declined());
+        assert!(!dir.0.join("fixes.log").exists(), "nothing ran");
+        card.invoke_close();
+
+        app.global::<Computer>().set_rights(Rights::Administrator);
+        assert!(!screen.needs_uac(fix));
+        screen.open(fix.id);
+        assert!(!card.get_declined());
+        assert_eq!(card.get_info().rights, text("gui.fix.rights.admin"));
+        card.invoke_close();
         screen.open("domain.klist_purge");
         assert!(!app.global::<FixCard>().get_info().warning.is_empty());
     }
@@ -462,6 +535,12 @@ mod tests {
         headless.click(620.0, 660.0);
         assert_eq!(phase(&app), FixPhase::Confirm);
         assert_eq!(app.global::<FixCard>().get_info().command, "klist purge");
+    }
+
+    #[test]
+    fn codes_are_written_as_windows_does() {
+        assert_eq!(readable(1), "1");
+        assert_eq!(readable(-2_147_023_834), "0x80070426");
     }
 
     #[test]

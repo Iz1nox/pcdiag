@@ -10,7 +10,6 @@ import { EnterState } from "../components/enter.slint";
 import { Notice } from "../components/notice.slint";
 import { Spinner } from "../components/spinner.slint";
 import { StatusPill } from "../components/status.slint";
-import { Computer, Rights } from "../shell/computer.slint";
 
 export enum FixPhase { closed, confirm, running, done }
 
@@ -21,6 +20,8 @@ export struct FixInfo {
     time: string,
     undo: string,
     rights: string,
+    // The text of the wait.
+    running: string,
     // Something about this computer to know before, or empty.
     warning: string,
 }
@@ -29,6 +30,8 @@ export struct FixInfo {
 export global FixCard {
     in property <FixPhase> phase: FixPhase.closed;
     in property <FixInfo> info;
+    // The user said no in the UAC window; the card asks again.
+    in property <bool> declined;
     // The result.
     in property <bool> success;
     in property <string> result;
@@ -43,13 +46,8 @@ export global FixCard {
     // The user agreed.
     callback run;
     callback close;
-    // Whether the program can run this fix with or without the rights of
-    // an administrator.
-    pure callback available(id: string, admin: bool) -> bool;
-
-    public pure function can-run(id: string) -> bool {
-        available(id, Computer.rights == Rights.administrator)
-    }
+    // Whether the program can run this fix.
+    pure callback available(id: string) -> bool;
 }
 
 component Fact inherits HorizontalLayout {
@@ -154,6 +152,7 @@ export component FixCardView {
                 Rectangle { height: 18px; }
                 if FixCard.phase == FixPhase.confirm: VerticalLayout {
                     spacing: 18px;
+                    if FixCard.declined: Notice { text: Tr.t("gui.fix.declined"); }
                     if FixCard.info.warning != "": Notice { text: FixCard.info.warning; }
                     Section {
                         label: Tr.t("gui.fix.effect");
@@ -177,7 +176,7 @@ export component FixCardView {
                     spacing: Theme.space-14;
                     Spinner { }
                     Text {
-                        text: Tr.t("gui.fix.running");
+                        text: FixCard.info.running;
                         color: Theme.text-2;
                         font-size: Theme.size-lead;
                         vertical-alignment: center;

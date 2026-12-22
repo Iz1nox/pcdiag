@@ -52,8 +52,8 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
         output: "Current LogonId is 0:0x4d277\n\tDeleting all tickets:\n\tTicket(s) purged!".into(),
     };
     let failed = Outcome {
-        end: End::Exited(1),
-        output: "Żądana operacja wymaga podniesienia uprawnień.".into(),
+        end: End::Exited(-2_147_023_834),
+        output: "Usługa nie została uruchomiona. (0x80070426)".into(),
     };
     let opened = Outcome {
         end: End::Opened,
@@ -61,7 +61,7 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
     };
     let log: Vec<LogEntry> = [
         ("2026-12-18T13:42:00Z", "storage.open_disk_cleanup", &opened),
-        ("2026-12-21T07:15:00Z", "net.flush_dns", &failed),
+        ("2026-12-21T07:15:00Z", "time.resync", &failed),
         ("2026-12-21T07:18:00Z", "domain.klist_purge", &done),
     ]
     .into_iter()
@@ -75,8 +75,15 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
     })
     .collect();
     if page.starts_with("fix-") {
-        screen.open("domain.klist_purge");
-        if page != "fix-confirm" {
+        screen.open(if page == "fix-uac" {
+            "time.resync"
+        } else {
+            "domain.klist_purge"
+        });
+        if page == "fix-uac" {
+            screen.begin();
+            screen.declined();
+        } else if page != "fix-confirm" {
             screen.begin();
         }
         match page {

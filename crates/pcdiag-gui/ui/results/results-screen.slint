@@ -339,7 +339,7 @@ component DetailPanel inherits Card {
                 }
             }
             for fix in root.d.fixes: VerticalLayout {
-                if FixCard.can-run(fix.id): HorizontalLayout {
+                if FixCard.available(fix.id): HorizontalLayout {
                     padding-top: 20px;
                     alignment: start;
                     Button {

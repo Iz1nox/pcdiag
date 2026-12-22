@@ -237,7 +237,7 @@ Zawsze osobno, z potwierdzeniem, z logiem tego, co zrobiono.
 
 **Rejestr napraw** (w `pcdiag-core`, wspólny dla GUI i CLI). Każdy wpis ma: `id`, dokładną komendę (exe + argumenty, bez powłoki), `requires_admin`, opis skutków (np. „wydruki w kolejce zostaną usunięte”), czy jest odwracalna, przewidywany czas, automatyczne odpowiedzi na pytania. Karta potwierdzenia pokazuje to wszystko.
 
-- **Admin tylko dla pojedynczej naprawy:** gdy program działa bez admina, przycisk nie jest wyszarzony. Naprawa uruchamia się w osobnym procesie przez UAC „runas” (`pcdiag.exe --elevated-fix <id>`, bez konsoli). Wynik wraca przez plik tymczasowy w folderze danych. GUI zostaje `asInvoker`.
+- **Admin tylko dla pojedynczej naprawy:** gdy program działa bez admina, przycisk nie jest wyszarzony. Naprawa uruchamia się w osobnym procesie przez UAC „runas” (`pcdiag.exe --elevated-fix <id> --result <plik>`, bez konsoli; przyjmuje tylko gotowe naprawy z rejestru i tylko nowy plik `fix-*.json`). Wynik wraca przez plik tymczasowy w folderze danych. GUI zostaje `asInvoker`.
 - **Log:** każda naprawa trafia do `fixes.log` (data, użytkownik, komenda, kod wyjścia, skrót wyjścia). Ten sam log pokazuje ekran Naprawy.
 - **Limity:** timeout 10 s checków nie dotyczy napraw. Długie naprawy (`sfc`, `DISM`) mają własny limit (ok. 2 h), postęp i „Anuluj” (ubija Job Object).
 - **Testowanie:** na komputerze dewelopera tylko bezpieczne naprawy (`ipconfig /flushdns`, `klist purge`, `w32tm /resync`, otwieranie okien). `sfc`, `DISM` i restart usług w VM w labie.
@@ -280,7 +280,7 @@ Wygląd i zachowanie: **sekcja 8 (Design)** oraz makiety na płótnie „pcdiag 
 
 Wyboru języka nie ma, dopóki jest tylko polski.
 
-Stan M6: z programu działają `domain.klist_purge` i otwieranie okien Windows, a `net.flush_dns` tylko w programie uruchomionym jako administrator (bez niego Windows 11 odmawia). Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. Pozostałe naprawy pokazują opis i kopiują polecenie, dopóki nie powstanie osobny proces z UAC i testy w labie. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
+Stan M6: z programu działają `domain.klist_purge`, otwieranie okien Windows oraz, przez UAC tylko dla jednej naprawy, `net.flush_dns` i `time.resync` (ta najpierw uruchamia usługę czasu, bo poza domeną zwykle jest zatrzymana). Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. Pozostałe naprawy pokazują opis i kopiują polecenie, dopóki nie przejdą testów w labie. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
 
 ### CLI
 ```
