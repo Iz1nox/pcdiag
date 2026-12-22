@@ -96,6 +96,8 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
     } else if page.starts_with("fix-") {
         screen.open(if page == "fix-uac" {
             "time.resync"
+        } else if matches!(page, "fix-long" | "fix-stopped") {
+            "integrity.sfc"
         } else {
             "domain.klist_purge"
         });
@@ -108,6 +110,13 @@ pub fn fixes(screen: &FixesScreen, page: &str) {
         match page {
             "fix-done" => _ = screen.finish(&done),
             "fix-failed" => _ = screen.finish(&failed),
+            "fix-long" => screen.running(Some(41)),
+            "fix-stopped" => {
+                _ = screen.finish(&Outcome {
+                    end: End::Cancelled,
+                    output: String::new(),
+                });
+            }
             _ => {}
         }
     }

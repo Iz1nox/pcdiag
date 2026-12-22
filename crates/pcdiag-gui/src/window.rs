@@ -34,6 +34,9 @@ pub fn run() -> Result<(), PlatformError> {
     let registry =
         crate::registry().ok_or_else(|| PlatformError::Other("duplicate check id".into()))?;
     let settings = Store::load(DataDir::find());
+    if let Some(log) = settings.dir().map(DataDir::fixes_log) {
+        crate::elevated::tidy(log.parent().unwrap_or(&log));
+    }
     settings::connect(&app, &settings);
     fixes::connect(&app, settings.dir().map(DataDir::fixes_log), fixes::run);
     start::connect(&app, registry, crate::scan::run, settings);

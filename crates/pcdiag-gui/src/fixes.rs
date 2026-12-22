@@ -5,6 +5,8 @@ use std::cell::{Cell, RefCell};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pcdiag_checks::followup::{Plan, Verdict, plan};
@@ -12,6 +14,7 @@ use pcdiag_core::Text;
 use pcdiag_core::fix::{Action, End, FIXES, Fix, LogEntry, Outcome};
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::report::rfc3339;
+use pcdiag_scan::Control;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 
@@ -32,11 +35,14 @@ const OUTPUT_LINES: usize = 8;
 const SHORTEST: Duration = Duration::from_millis(700);
 
 /// Starts a fix; its end comes through the channel. With a folder the
-/// fix goes through UAC, and its result through a file there.
-pub type RunFix = fn(&'static Fix, Option<PathBuf>) -> UnboundedReceiver<Answer>;
+/// fix goes through UAC, and its result through a file there. The flag
+/// stops a long one.
+pub type RunFix = fn(&'static Fix, Option<PathBuf>, Arc<AtomicBool>) -> UnboundedReceiver<Answer>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
+    /// The command runs, with its percentage when it says one.
+    Running(Option<u8>),
     Ended(Outcome),
     /// The user said no in the UAC window: nothing ran.
     Declined,
@@ -44,13 +50,26 @@ pub enum Answer {
 
 /// Really runs it, on a thread of its own.
 #[cfg(windows)]
-pub fn run(fix: &'static Fix, elevate: Option<PathBuf>) -> UnboundedReceiver<Answer> {
+pub fn run(
+    fix: &'static Fix,
+    elevate: Option<PathBuf>,
+    stop: Arc<AtomicBool>,
+) -> UnboundedReceiver<Answer> {
     let (sender, receiver) = unbounded_channel();
     std::thread::spawn(move || {
         let started = Instant::now();
-        let answer = match elevate {
-            Some(folder) => elevated::run(fix, &folder),
-            None => Answer::Ended(pcdiag_scan::apply(fix)),
+        let tell = |answer| _ = sender.send(answer);
+        let answer = if let Some(folder) = elevate {
+            elevated::run(fix, &folder, &stop, &tell)
+        } else {
+            tell(Answer::Running(None));
+            Answer::Ended(pcdiag_scan::apply(
+                fix,
+                &mut Control {
+                    progress: &mut |percent| tell(Answer::Running(Some(percent))),
+                    stopped: &|| stop.load(Ordering::Relaxed),
+                },
+            ))
         };
         std::thread::sleep(SHORTEST.saturating_sub(started.elapsed()));
         let _ = sender.send(answer);
@@ -59,7 +78,11 @@ pub fn run(fix: &'static Fix, elevate: Option<PathBuf>) -> UnboundedReceiver<Ans
 }
 
 /// Changes nothing: for pictures and tests.
-pub fn pretend(_: &'static Fix, _: Option<PathBuf>) -> UnboundedReceiver<Answer> {
+pub fn pretend(
+    _: &'static Fix,
+    _: Option<PathBuf>,
+    _: Arc<AtomicBool>,
+) -> UnboundedReceiver<Answer> {
     unbounded_channel().1
 }
 
@@ -69,6 +92,8 @@ pub struct FixesScreen {
     log: Option<PathBuf>,
     /// What the card is about.
     current: Cell<Option<&'static Fix>>,
+    /// Stops the fix that runs now.
+    stop: RefCell<Arc<AtomicBool>>,
     /// Fixes with a wait or a result for the bar, in the order they ended.
     followed: RefCell<Vec<Followed>>,
 }
@@ -96,6 +121,7 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
         app: app.as_weak(),
         log,
         current: Cell::new(None),
+        stop: RefCell::default(),
         followed: RefCell::default(),
     });
     let catalog = Catalog::polish();
@@ -124,11 +150,15 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     });
 
     let card = app.global::<FixCard>();
-    card.on_available(|id, in_domain| Fix::find(&id).is_some_and(|fix| available(fix, in_domain)));
+    card.on_available(|id, in_domain, offline| {
+        Fix::find(&id).is_some_and(|fix| available(fix, in_domain, offline))
+    });
     let this = screen.clone();
     card.on_open(move |id| this.open(&id));
     let this = screen.clone();
     card.on_close(move || this.close());
+    let this = screen.clone();
+    card.on_stop(move || this.stop());
     let this = screen.clone();
     app.global::<FollowUp>().on_close(move || this.close_bar());
     let this = screen.clone();
@@ -137,17 +167,26 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
         let since = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |time| i64::try_from(time.as_secs()).unwrap_or(0));
-        let mut answer = run(fix, this.needs_uac(fix).then(|| this.folder()));
+        let mut answers = run(
+            fix,
+            this.needs_uac(fix).then(|| this.folder()),
+            this.stop.borrow().clone(),
+        );
         let this = this.clone();
         let _ = slint::spawn_local(async move {
-            match answer.recv().await {
+            let mut answer = answers.recv().await;
+            while let Some(Answer::Running(percent)) = answer {
+                this.running(percent);
+                answer = answers.recv().await;
+            }
+            match answer {
                 Some(Answer::Ended(outcome)) => {
                     if let Some(plan) = this.finish(&outcome) {
                         this.follow(fix, plan, since);
                     }
                 }
                 Some(Answer::Declined) => this.declined(),
-                None => {
+                Some(Answer::Running(_)) | None => {
                     this.finish(&Outcome {
                         end: End::Failed("no answer".into()),
                         output: String::new(),
@@ -160,8 +199,8 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     screen
 }
 
-fn available(fix: &Fix, in_domain: bool) -> bool {
-    fix.ready() && (in_domain || !fix.needs_domain())
+fn available(fix: &Fix, in_domain: bool, offline: bool) -> bool {
+    (in_domain || !fix.needs_domain()) && !(offline && fix.uses_internet(in_domain))
 }
 
 impl FixesScreen {
@@ -189,7 +228,8 @@ impl FixesScreen {
         let card = app.global::<FixCard>();
         let admin = app.global::<Computer>().get_rights() == Rights::Administrator;
         let in_domain = !app.global::<Computer>().get_domain().is_empty();
-        if card.get_phase() != FixPhase::Closed || !available(fix, in_domain) {
+        let offline = app.global::<Settings>().get_offline();
+        if card.get_phase() != FixPhase::Closed || !available(fix, in_domain, offline) {
             return;
         }
         let catalog = Catalog::polish();
@@ -244,8 +284,33 @@ impl FixesScreen {
             return None;
         }
         let fix = self.current.get()?;
+        self.stop.replace(Arc::default());
+        card.set_long(false);
+        card.set_stopping(false);
+        card.set_percent(-1);
         card.set_phase(FixPhase::Running);
         Some(fix)
+    }
+
+    /// The command itself has started, or has got further.
+    pub fn running(&self, percent: Option<u8>) {
+        if let (Some(app), Some(fix)) = (self.app.upgrade(), self.current.get()) {
+            let card = app.global::<FixCard>();
+            card.set_long(fix.long());
+            if let Some(percent) = percent {
+                card.set_percent(percent.into());
+            }
+        }
+    }
+
+    fn stop(&self) {
+        if let Some(app) = self.app.upgrade() {
+            let card = app.global::<FixCard>();
+            if card.get_phase() == FixPhase::Running && card.get_long() {
+                self.stop.borrow().store(true, Ordering::Relaxed);
+                card.set_stopping(true);
+            }
+        }
     }
 
     /// Nothing ran, so nothing goes to the log.
@@ -269,20 +334,31 @@ impl FixesScreen {
             outcome,
         ));
         let in_domain = !app.global::<Computer>().get_domain().is_empty();
-        let plan = plan(fix, in_domain).filter(|_| outcome.success());
+        let plan = plan(fix, in_domain).filter(|_| {
+            // The code of sfc does not tell damaged files from a failure.
+            outcome.success() || (fix.long() && matches!(outcome.end, End::Exited(_)))
+        });
 
         let catalog = Catalog::polish();
         let result = match &outcome.end {
             End::Exited(0) => Text::new("gui.fix.result.done"),
             End::Opened => Text::new("gui.fix.result.opened"),
+            End::Cancelled => Text::new("gui.fix.result.cancelled"),
+            _ if outcome.success() => Text::new("gui.fix.result.done"),
             End::Exited(code) => Text::new("gui.fix.result.code").arg("code", readable(*code)),
             End::TimedOut => {
-                Text::new("gui.fix.result.timeout").arg("seconds", fix.limit().as_secs())
+                if fix.long() {
+                    Text::new("gui.fix.result.timeout_long")
+                        .arg("hours", fix.limit().as_secs() / 3600)
+                } else {
+                    Text::new("gui.fix.result.timeout").arg("seconds", fix.limit().as_secs())
+                }
             }
             End::Failed(why) => Text::new("gui.fix.result.error").arg("error", why),
         };
         let card = app.global::<FixCard>();
         card.set_success(outcome.success());
+        card.set_cancelled(outcome.end == End::Cancelled);
         card.set_result(catalog.render(&result).into());
         card.set_next(if outcome.wants_restart() {
             text("gui.fix.next.restart").into()
@@ -293,6 +369,8 @@ impl FixesScreen {
                 next.push_str(&text("gui.fix.followup"));
             }
             next.into()
+        } else if plan.is_some() {
+            text("gui.fix.followup").into()
         } else {
             slint::SharedString::default()
         });
@@ -485,6 +563,7 @@ impl FixesScreen {
                     Some("ok") => UiStatus::Ok,
                     Some("note") => UiStatus::Warning,
                     None if entry.success() => UiStatus::Ok,
+                    None if entry.result == "cancelled" => UiStatus::Skipped,
                     _ => UiStatus::Fail,
                 },
             })
@@ -502,7 +581,8 @@ fn log_result(result: &str) -> Text {
         "checked: ok" => Text::new("gui.fixes.log.checked.ok"),
         "checked: note" => Text::new("gui.fixes.log.checked.note"),
         "checked: failed" => Text::new("gui.fixes.log.checked.failed"),
-        "0" => Text::new("gui.fixes.log.done"),
+        "0" | "3010" => Text::new("gui.fixes.log.done"),
+        "cancelled" => Text::new("gui.fixes.log.cancelled"),
         "opened" => Text::new("gui.fixes.log.opened"),
         "timeout" => Text::new("gui.fixes.log.timeout"),
         code => match code.parse() {
@@ -687,10 +767,6 @@ mod tests {
         let dir = TestDir::new("uac");
         let (_headless, app, screen) = screen(Some(&dir));
         let card = app.global::<FixCard>();
-        // Known, but not run by the program yet.
-        screen.open("integrity.sfc");
-        assert_eq!(phase(&app), FixPhase::Closed);
-
         let fix = Fix::find("net.flush_dns").unwrap();
         assert!(screen.needs_uac(fix));
         assert_eq!(screen.folder(), dir.0);
@@ -746,6 +822,67 @@ mod tests {
             output: "OK to log off? (Y/N)".into(),
         });
         assert_eq!(card.get_next(), text("gui.fix.next.restart"));
+    }
+
+    #[test]
+    fn a_long_fix_shows_progress_and_can_be_stopped() {
+        use slint::platform::Key;
+        let dir = TestDir::new("long");
+        let (headless, app, screen) = screen(Some(&dir));
+        let card = app.global::<FixCard>();
+        screen.open("integrity.sfc");
+        screen.begin().unwrap();
+        headless.settle();
+        assert!(!card.get_long(), "the UAC window is open: nothing to stop");
+        card.invoke_stop();
+        assert!(!card.get_stopping());
+        screen.running(None);
+        assert_eq!(card.get_percent(), -1);
+        screen.running(Some(41));
+        assert_eq!(card.get_percent(), 41);
+        headless.settle();
+        key(&headless, Key::Escape);
+        assert!(!card.get_stopping(), "not by accident");
+        headless.tab();
+        headless.settle();
+        key(&headless, Key::Return);
+        assert!(card.get_stopping());
+        assert!(screen.stop.borrow().load(Ordering::Relaxed));
+        assert_eq!(phase(&app), FixPhase::Running, "until it has really ended");
+        let plan = screen.finish(&Outcome {
+            end: End::Cancelled,
+            output: String::new(),
+        });
+        assert!(plan.is_none());
+        assert!(card.get_cancelled());
+        use slint::Model;
+        let row = app.global::<Fixes>().get_log().row_data(0).unwrap();
+        assert_eq!(row.status, UiStatus::Skipped);
+        card.invoke_close();
+
+        // sfc says "1" also when it has found something.
+        screen.open("integrity.sfc");
+        screen.begin().unwrap();
+        assert!(!screen.stop.borrow().load(Ordering::Relaxed));
+        let failed = Outcome {
+            end: End::Exited(1),
+            output: String::new(),
+        };
+        assert!(screen.finish(&failed).is_some());
+    }
+
+    #[test]
+    fn offline_mode_stops_what_goes_to_the_internet() {
+        let dism = Fix::find("integrity.dism").unwrap();
+        let clock = Fix::find("time.resync").unwrap();
+        assert!(available(dism, true, false));
+        assert!(!available(dism, true, true));
+        assert!(available(clock, true, true), "the domain has a clock");
+        assert!(!available(clock, false, true));
+        let (_headless, app, screen) = screen(None);
+        app.global::<Settings>().set_offline(true);
+        screen.open(dism.id);
+        assert_eq!(phase(&app), FixPhase::Closed);
     }
 
     #[test]

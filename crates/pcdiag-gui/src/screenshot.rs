@@ -181,7 +181,7 @@ fn screen(page: &str) -> Result<Screen, String> {
         "results" | "results-empty" | "results-gpo" => Screen::Results,
         "reports" | "reports-empty" | "reports-delete" => Screen::Reports,
         "fixes" | "fixes-empty" | "fix-confirm" | "fix-running" | "fix-done" | "fix-failed"
-        | "fix-uac" | "fix-wait" | "fix-note" => Screen::Fixes,
+        | "fix-uac" | "fix-wait" | "fix-note" | "fix-long" | "fix-stopped" => Screen::Fixes,
         "settings" => Screen::Settings,
         "about" => Screen::About,
         other => return Err(format!("unknown page {other}")),

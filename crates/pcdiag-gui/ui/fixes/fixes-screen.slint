@@ -104,9 +104,9 @@ export component FixesScreen inherits Page {
     title: Tr.t("gui.nav.fixes");
     lead: Tr.t("gui.fixes.lead");
     init => { Fixes.copied = -1; }
-    VerticalLayout {
+    if Fixes.copy-failed || !FixCard.can-run("integrity.dism") || !FixCard.can-run("service.netlogon"): VerticalLayout {
         padding-bottom: 14px;
-        Notice { text: Fixes.copy-failed ? Tr.t("gui.details.copy_failed") : Tr.t("gui.fixes.not_yet"); }
+        Notice { text: Fixes.copy-failed ? Tr.t("gui.details.copy_failed") : Tr.t("gui.fixes.unavailable"); }
     }
     VerticalLayout {
         spacing: 10px;

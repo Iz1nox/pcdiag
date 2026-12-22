@@ -11,6 +11,7 @@ import { Notice } from "../components/notice.slint";
 import { Spinner } from "../components/spinner.slint";
 import { StatusPill } from "../components/status.slint";
 import { Computer } from "../shell/computer.slint";
+import { Settings } from "../settings/settings-screen.slint";
 
 export enum FixPhase { closed, confirm, running, done }
 
@@ -34,8 +35,14 @@ export global FixCard {
     in property <FixInfo> info;
     // The user said no in the UAC window; the card asks again.
     in property <bool> declined;
+    // A long fix has started: it shows progress and can be stopped.
+    in property <bool> long;
+    // -1: the command has not said yet.
+    in property <int> percent: -1;
+    in property <bool> stopping;
     // The result.
     in property <bool> success;
+    in property <bool> cancelled;
     in property <string> result;
     // What to do now, or empty.
     in property <string> next;
@@ -48,11 +55,12 @@ export global FixCard {
     // The user agreed.
     callback run;
     callback close;
+    callback stop;
     // Whether the program can run this fix here.
-    pure callback available(id: string, in-domain: bool) -> bool;
+    pure callback available(id: string, in-domain: bool, offline: bool) -> bool;
 
     public pure function can-run(id: string) -> bool {
-        available(id, Computer.domain != "")
+        available(id, Computer.domain != "", Settings.offline)
     }
 }
 
@@ -72,6 +80,59 @@ component Fact inherits HorizontalLayout {
         font-size: Theme.size-description;
         wrap: word-wrap;
         horizontal-stretch: 1;
+    }
+}
+
+// Moves only with the percentage: a fix may take an hour, and a spinner
+// would keep the processor busy all that time.
+component Progress inherits VerticalLayout {
+    private property <int> seconds;
+    spacing: 14px;
+    HorizontalLayout {
+        Text {
+            text: FixCard.stopping ? Tr.t("gui.fix.stopping") : Tr.t("gui.fix.running");
+            color: Theme.text-2;
+            font-size: Theme.size-lead;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: FixCard.percent < 0 ? "" : FixCard.percent + "%";
+            color: Theme.text;
+            font-size: Theme.size-lead;
+            font-weight: Theme.weight-semibold;
+        }
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.inset;
+        accessible-role: progress-indicator;
+        accessible-label: FixCard.info.title;
+        accessible-value: max(FixCard.percent, 0);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+        Rectangle {
+            x: 0;
+            width: parent.width * max(FixCard.percent, 0) / 100;
+            border-radius: 3px;
+            background: Theme.accent;
+        }
+    }
+    Text {
+        text: Tr.t("gui.fix.elapsed") + " " + floor(root.seconds / 60) + ":" + (mod(root.seconds, 60) < 10 ? "0" : "") + mod(root.seconds, 60);
+        color: Theme.subtle;
+        font-size: Theme.size-description;
+    }
+    Text {
+        text: Tr.t("gui.fix.long");
+        color: Theme.muted;
+        font-size: Theme.size-description;
+        wrap: word-wrap;
+    }
+    Timer {
+        interval: 1s;
+        running: true;
+        triggered => { root.seconds += 1; }
     }
 }
 
@@ -127,7 +188,11 @@ export component FixCardView {
             if event.text == Key.Tab || event.text == Key.Backtab {
                 if FixCard.phase == FixPhase.confirm && !cancel.has-focus {
                     cancel.focus();
-                } else if FixCard.phase != FixPhase.running {
+                } else if FixCard.phase == FixPhase.running {
+                    if FixCard.long && !FixCard.stopping {
+                        cancel.focus();
+                    }
+                } else {
                     main.focus();
                 }
                 return accept;
@@ -176,7 +241,8 @@ export component FixCardView {
                         Fact { label: Tr.t("gui.fix.undo"); value: FixCard.info.undo; }
                     }
                 }
-                if FixCard.phase == FixPhase.running: HorizontalLayout {
+                if FixCard.phase == FixPhase.running && FixCard.long: Progress { }
+                if FixCard.phase == FixPhase.running && !FixCard.long: HorizontalLayout {
                     padding-top: 10px;
                     padding-bottom: 10px;
                     spacing: Theme.space-14;
@@ -197,8 +263,8 @@ export component FixCardView {
                             alignment: start;
                             width: pill.preferred-width;
                             pill := StatusPill {
-                                status: FixCard.success ? UiStatus.ok : UiStatus.fail;
-                                text: FixCard.success ? Tr.t("gui.fix.done") : Tr.t("gui.fix.failed");
+                                status: FixCard.success ? UiStatus.ok : FixCard.cancelled ? UiStatus.skipped : UiStatus.fail;
+                                text: FixCard.success ? Tr.t("gui.fix.done") : FixCard.cancelled ? Tr.t("gui.fix.cancelled") : Tr.t("gui.fix.failed");
                             }
                         }
                         Text {
@@ -223,15 +289,24 @@ export component FixCardView {
                 Rectangle { height: Theme.space-24; }
                 HorizontalLayout {
                     alignment: end;
-                    spacing: 10px;
+                    spacing: main.visible ? 10px : 0px;
                     cancel := Button {
-                        visible: FixCard.phase == FixPhase.confirm;
-                        enabled: self.visible;
+                        visible: FixCard.phase == FixPhase.confirm || (FixCard.phase == FixPhase.running && FixCard.long);
+                        enabled: self.visible && !(FixCard.phase == FixPhase.running && FixCard.stopping);
                         text: Tr.t("gui.fix.cancel");
                         kind: ButtonKind.secondary;
-                        clicked => { FixCard.close(); }
+                        clicked => {
+                            if FixCard.phase == FixPhase.running {
+                                FixCard.stop();
+                            } else {
+                                FixCard.close();
+                            }
+                        }
                     }
                     main := Button {
+                        visible: !(FixCard.phase == FixPhase.running && FixCard.long);
+                        // A hidden element keeps its place otherwise.
+                        width: self.visible ? self.preferred-width : 0px;
                         enabled: FixCard.phase != FixPhase.running;
                         text: FixCard.phase == FixPhase.done ? Tr.t("gui.fix.close") : Tr.t("gui.fix.run");
                         clicked => {

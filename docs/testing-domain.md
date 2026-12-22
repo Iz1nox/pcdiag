@@ -462,3 +462,18 @@ Invoke-Command -VMName DC01 -Credential FIRMA\Administrator { Set-DnsServerPrima
 ```powershell
 Invoke-Command -VMName DC01 -Credential FIRMA\Administrator { Set-DnsServerPrimaryZone -Name firma.local -DynamicUpdate Secure; (Get-DnsServerZone firma.local).DynamicUpdate }
 ```
+
+### Długie naprawy: sfc i DISM
+
+1. **Postęp i wynik**: uruchom „Sprawdź pliki systemowe (sfc)”. Procenty mają rosnąć, a po końcu pasek na dole okna ma podać wynik z `CBS.log`.
+2. **Anuluj**: uruchom sfc jeszcze raz i po kilku procentach kliknij „Anuluj”. Karta ma pokazać „Przerwane”.
+3. **Zamknięcie okna**: uruchom sfc trzeci raz i po kilku procentach zamknij pcdiag.
+4. **DISM**: potrzebuje źródła plików, a sieć labu nie ma internetu. Przy zdrowym magazynie i tak powinien się udać, bo nie ma czego pobierać.
+
+Po punkcie 2 i 3 żaden proces nie może zostać (na gospodarzu):
+
+```powershell
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator { "procesy: $(@(Get-Process sfc, Dism, DismHost, pcdiag -ErrorAction SilentlyContinue).Name -join ', ')"; Get-ChildItem C:\Users\a.nowak\AppData\Local\pcdiag\fix-* | ForEach-Object Name }
+```
+
+Po zamknięciu okna może zostać jeden plik `fix-*.json`, bo nikt już nie odczytał wyniku. Program usuwa go przy starcie, gdy ma ponad dobę.

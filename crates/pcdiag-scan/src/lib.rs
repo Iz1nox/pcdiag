@@ -18,7 +18,7 @@ mod service;
 mod supervisor;
 
 #[cfg(windows)]
-pub use apply::apply;
+pub use apply::{Control, apply};
 pub use serve::{SHUTDOWN_GRACE, WorkerArgs, serve};
 #[cfg(windows)]
 pub use supervisor::ProcessLauncher;

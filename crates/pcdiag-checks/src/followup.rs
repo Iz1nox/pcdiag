@@ -7,13 +7,17 @@ use std::net::IpAddr;
 use std::time::Duration;
 
 use pcdiag_core::fix::{Action, Fix};
-use pcdiag_core::probe::{DnsRecordType, EventFilter};
+use pcdiag_core::probe::events::format_system_time;
+use pcdiag_core::probe::{DnsRecordType, EventFilter, Folder};
 use pcdiag_core::{Check, Ctx, Severity, Status, Text};
 
+use crate::common::Clock;
+use crate::home::integrity_hint::{TAIL_BYTES, Trace, classify, log_path};
 use crate::home::time_sync::TimeSync;
 
 const DNS: &str = "net.register_dns";
 const CLOCK: &str = "time.resync";
+const SFC: &str = "integrity.sfc";
 
 /// Events of `Microsoft-Windows-DNS-Client` in the System log: the
 /// adapter or the name of the computer (A, AAAA) was not registered...
@@ -67,6 +71,8 @@ pub fn plan(fix: &Fix, in_domain: bool) -> Option<Plan> {
         // A service that cannot work ends soon after its start.
         Action::RestartService(_) => Some(once(10)),
         _ if fix.id == CLOCK => Some(once(5)),
+        // Windows writes the end of its log a moment later.
+        _ if fix.id == SFC => Some(once(10)),
         _ => None,
     }
 }
@@ -79,6 +85,7 @@ pub async fn look(fix: &Fix, ctx: &Ctx, since: i64, elapsed: Duration) -> Verdic
         Action::RestartService(name) => service(ctx, name).await,
         _ if fix.id == DNS => registration(ctx, since, elapsed, last).await,
         _ if fix.id == CLOCK => clock(ctx).await,
+        _ if fix.id == SFC => files(ctx, since).await,
         _ => None,
     };
     match verdict {
@@ -97,6 +104,42 @@ async fn service(ctx: &Ctx, name: &str) -> Option<Verdict> {
         "Start Pending" => return None,
         _ => Verdict::Bad(Text::new("followup.service.stopped").arg("name", name)),
     })
+}
+
+/// What sfc wrote to CBS.log since the start: its answer is in the
+/// language of Windows, and its exit code says little.
+async fn files(ctx: &Ctx, since: i64) -> Option<Verdict> {
+    let offset = Clock::read(ctx).await?.offset_minutes * 60;
+    // `2026-12-22 22:10:05` in local time, in the order of the clock.
+    let mut start = format_system_time(since + offset);
+    start.truncate(19);
+    let start = start.replace('T', " ");
+
+    let fs = &ctx.probes.fs;
+    let path = log_path(&fs.folder(Folder::Windows).await.ok()?);
+    let bytes = fs.read_tail(&path, TAIL_BYTES).await.ok()??;
+    let text = String::from_utf8_lossy(&bytes);
+    let (mut checked, mut damaged, mut repaired) = (false, 0, 0);
+    for line in text
+        .lines()
+        .filter(|line| line.contains("[SR]") && line.get(..19).is_some_and(|time| *time >= *start))
+    {
+        checked |= line.contains("Verify complete");
+        match classify(line) {
+            Some(Trace::SfcUnrepaired) => damaged += 1,
+            Some(Trace::SfcRepaired) => repaired += 1,
+            _ => {}
+        }
+    }
+    if damaged > 0 {
+        Some(Verdict::Bad(Text::new("followup.sfc.damaged")))
+    } else if !checked {
+        None
+    } else if repaired > 0 {
+        Some(Verdict::Good(Text::new("followup.sfc.repaired")))
+    } else {
+        Some(Verdict::Good(Text::new("followup.sfc.clean")))
+    }
 }
 
 /// The check of the clock, asked again.
@@ -322,6 +365,35 @@ mod tests {
         // WMI does not answer.
         let verdict = ask("service.print_spooler", &json!({}), 25).await;
         assert_eq!(key(&verdict), "followup.unknown");
+    }
+
+    #[tokio::test]
+    async fn sfc_is_judged_by_its_log() {
+        // Local time is an hour ahead: the fix started at 21:29.
+        let verdict = |lines: &'static str| async move {
+            let machine = json!({
+                "wmi": [{"namespace": "root\\cimv2", "query": Clock::QUERY,
+                    "rows": [{"LocalDateTime": "20261222214500.000000+060"}]}],
+                "fs": {"folders": {"windows": "C:\\Windows"},
+                    "files": {"C:\\Windows\\Logs\\CBS\\CBS.log": {"text": lines}}}
+            });
+            let verdict = ask(SFC, &machine, 10).await;
+            (key(&verdict).to_owned(), matches!(verdict, Verdict::Bad(_)))
+        };
+        const OLD: &str = "2026-12-22 21:28:59, Info  CSI  00000001 [SR] Cannot repair member file [l:10]'x.dll'\n2026-12-22 21:28:59, Info  CSI  00000002 [SR] Verify complete\n";
+        assert_eq!(verdict(OLD).await.0, "waiting", "an earlier run");
+        assert_eq!(
+            verdict("2026-12-22 21:30:00, Info  CSI  00000003 [SR] Verify complete\n").await,
+            ("followup.sfc.clean".into(), false)
+        );
+        assert_eq!(
+            verdict("2026-12-22 21:30:00, Info  CSI  00000003 [SR] Repairing corrupted file x\n2026-12-22 21:30:01, Info  CSI  00000004 [SR] Verify complete\n").await,
+            ("followup.sfc.repaired".into(), false)
+        );
+        assert_eq!(
+            verdict("2026-12-22 21:30:00, Info  CSI  00000003 [SR] Cannot repair member file x\n2026-12-22 21:30:01, Info  CSI  00000004 [SR] Verify complete\n").await,
+            ("followup.sfc.damaged".into(), true)
+        );
     }
 
     #[tokio::test]

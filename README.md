@@ -65,6 +65,7 @@ pcdiag nie wysyła żadnych danych o komputerze ani użytkowniku. Nie sprawdza a
 | `dns.msftncsi.com` | DNS | jak wyżej | `net.basics` |
 | serwer czasu ustawiony w Windows (domyślnie `time.windows.com`, w domenie kontrolery domeny) | DNS, jedno zapytanie SNTP (UDP 123) | czy zegar komputera jest dokładny | `time.sync`, także po naprawie „Zsynchronizuj zegar” |
 | kontrolery domeny | lokalizator DC (DNS, LDAP UDP), LDAP 389 z logowaniem bieżącego użytkownika i LDAPS 636 bez logowania, SMB (odczyt `SYSVOL` i `NETLOGON`, a w `SYSVOL` plików `gpt.ini` zastosowanych GPO), SNTP (UDP 123), próba połączenia TCP z portami 53, 88, 135, 389, 445, 464, 3268 | testy domenowe; działa także w trybie `--offline`, bo nie wychodzi poza domenę | checki `domain.*`, `gpo.*` |
+| Windows Update albo źródło ustawione w zasadach | pobiera sam Windows (`DISM /RestoreHealth`) | naprawa magazynu składników, tylko po potwierdzeniu; wyłączona w trybie `--offline` | naprawa „Napraw magazyn składników (DISM)” |
 | serwery z zasad (WSUS, udziały, drukarki, proxy) | zależnie od usługi | czy odpowiadają | `updates.wsus`, `drives.mapped`, `printers.gpo`, `net.proxy` |
 
 Zapytania HTTP mają nagłówek `User-Agent: pcdiag/<wersja>`, bez nazwy komputera i użytkownika.

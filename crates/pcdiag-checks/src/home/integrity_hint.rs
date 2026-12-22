@@ -23,7 +23,7 @@ use pcdiag_core::{
 use crate::common::probe_failed;
 
 /// CBS.log can grow past 100 MB; the newest 8 MB hold weeks of entries.
-const TAIL_BYTES: u64 = 8 * 1024 * 1024;
+pub(crate) const TAIL_BYTES: u64 = 8 * 1024 * 1024;
 
 pub struct IntegrityHint;
 
@@ -31,15 +31,19 @@ fn key(suffix: &str) -> Text {
     Text::new(format!("integrity.hint.{suffix}"))
 }
 
+pub(crate) fn log_path(windows: &str) -> String {
+    format!(r"{}\Logs\CBS\CBS.log", windows.trim_end_matches('\\'))
+}
+
 /// What one line says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Trace {
+pub(crate) enum Trace {
     SfcUnrepaired,
     StoreCorrupt,
     SfcRepaired,
 }
 
-fn classify(line: &str) -> Option<Trace> {
+pub(crate) fn classify(line: &str) -> Option<Trace> {
     if line.contains("[SR] Cannot repair member file") {
         Some(Trace::SfcUnrepaired)
     } else if line.contains("CSI Payload Corrupt") || line.contains("Repair failed") {
@@ -102,7 +106,7 @@ impl Check for IntegrityHint {
             Ok(path) => path,
             Err(err) => return probe_failed(self.id(), self.category(), &err),
         };
-        let path = format!(r"{}\Logs\CBS\CBS.log", windows.trim_end_matches('\\'));
+        let path = log_path(&windows);
         let bytes = match fs.read_tail(&path, TAIL_BYTES).await {
             Ok(Some(bytes)) => bytes,
             Ok(None) => {

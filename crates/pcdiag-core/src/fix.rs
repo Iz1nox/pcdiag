@@ -36,6 +36,8 @@ pub enum End {
     Opened,
     /// Killed after [`Fix::limit`].
     TimedOut,
+    /// Killed because the user wanted it.
+    Cancelled,
     /// It did not start.
     Failed(String),
 }
@@ -49,21 +51,20 @@ pub struct Outcome {
 
 impl Outcome {
     /// The command asked about logging off or restarting: "(Y/N)", in
-    /// Polish "(T/N)".
+    /// Polish "(T/N)", or ended with the code for it.
     #[must_use]
     pub fn wants_restart(&self) -> bool {
-        self.output.contains("/N)")
+        self.output.contains("/N)") || self.end == End::Exited(RESTART_REQUIRED)
     }
 
     #[must_use]
     pub fn success(&self) -> bool {
-        matches!(self.end, End::Exited(0) | End::Opened)
+        matches!(self.end, End::Exited(0 | RESTART_REQUIRED) | End::Opened)
     }
 }
 
-/// Fixes that the program does not run yet: they take up to an hour and
-/// need progress and a way to stop. Their commands can be copied.
-const NOT_READY: [&str; 2] = ["integrity.dism", "integrity.sfc"];
+/// `ERROR_SUCCESS_REBOOT_REQUIRED`, from DISM.
+const RESTART_REQUIRED: i32 = 3010;
 
 impl Fix {
     #[must_use]
@@ -71,9 +72,17 @@ impl Fix {
         FIXES.iter().find(|fix| fix.id == id)
     }
 
+    /// Takes minutes or more: shows its progress and can be stopped.
     #[must_use]
-    pub fn ready(&self) -> bool {
-        !NOT_READY.contains(&self.id)
+    pub fn long(&self) -> bool {
+        matches!(self.id, "integrity.dism" | "integrity.sfc")
+    }
+
+    /// Windows goes beyond the local network and the domain for it: to
+    /// Windows Update, or to a time server.
+    #[must_use]
+    pub fn uses_internet(&self, in_domain: bool) -> bool {
+        self.id == "integrity.dism" || (self.id == "time.resync" && !in_domain)
     }
 
     /// The longest time that the command may take.
@@ -84,6 +93,7 @@ impl Fix {
             "gpo.gpupdate_force" => 180,
             // Renews every DHCP lease first.
             "net.register_dns" => 120,
+            _ if self.long() => 2 * 60 * 60,
             _ => 60,
         })
     }
@@ -231,7 +241,7 @@ pub struct LogEntry {
     pub user: String,
     pub id: String,
     pub command: String,
-    /// The exit code, `opened`, `timeout`, `error: ...` or, for a later
+    /// The exit code, `opened`, `timeout`, `cancelled`, `error: ...` or, for a later
     /// look at the effect, `checked: ...`.
     pub result: String,
     pub summary: String,
@@ -249,6 +259,7 @@ impl LogEntry {
                 End::Exited(code) => code.to_string(),
                 End::Opened => "opened".into(),
                 End::TimedOut => "timeout".into(),
+                End::Cancelled => "cancelled".into(),
                 End::Failed(why) => format!("error: {}", one_line(why)),
             },
             summary: one_line(&outcome.output).chars().take(SUMMARY).collect(),
@@ -302,7 +313,7 @@ impl LogEntry {
 
     #[must_use]
     pub fn success(&self) -> bool {
-        matches!(self.result.as_str(), "0" | "opened")
+        matches!(self.result.as_str(), "0" | "3010" | "opened")
     }
 }
 
@@ -323,17 +334,17 @@ mod tests {
         for fix in &FIXES {
             // Panics on a bad one.
             assert!(ids.insert(FixId::new(fix.id)), "{} twice", fix.id);
-            let mut texts = vec![fix.title(), fix.effect()];
-            if fix.ready() {
-                texts.extend([fix.time(), fix.undo(), fix.done()]);
-            }
-            for text in texts {
+            for text in [
+                fix.title(),
+                fix.effect(),
+                fix.time(),
+                fix.undo(),
+                fix.done(),
+            ] {
                 assert_ne!(Catalog::polish().render(&text), text.key);
             }
         }
-        for id in NOT_READY {
-            assert!(Fix::find(id).is_some(), "{id}");
-        }
+        assert_eq!(FIXES.iter().filter(|fix| fix.long()).count(), 2);
     }
 
     #[test]
