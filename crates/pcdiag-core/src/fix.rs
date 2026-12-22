@@ -57,10 +57,11 @@ const fn fix(id: &'static str, action: Action, requires_admin: bool) -> Fix {
 }
 
 pub const FIXES: [Fix; 13] = [
+    // Exit code 1 and "requires elevation" without it (Windows 11 26H2).
     fix(
         "net.flush_dns",
         Action::Run("ipconfig", &["/flushdns"]),
-        false,
+        true,
     ),
     fix(
         "net.register_dns",
