@@ -59,12 +59,17 @@ pub fn command(args: &FixArgs, catalog: &'static Catalog) -> u8 {
 }
 
 fn ask() -> bool {
-    let question = Catalog::polish().render(&Text::new("cli.fix.ask"));
-    console::err_part(&format!("{question} "));
+    console::err_part(&question());
     let mut answer = String::new();
     std::io::stdin().lock().read_line(&mut answer).is_ok() && is_yes(&answer)
 }
 
+fn question() -> String {
+    let question = Catalog::polish().render(&Text::new("cli.fix.ask"));
+    format!("{question} ")
+}
+
+/// Anything else, Enter alone too, is a no.
 fn is_yes(answer: &str) -> bool {
     matches!(
         answer.trim().to_lowercase().as_str(),
@@ -395,6 +400,8 @@ mod tests {
 
     #[test]
     fn answers() {
+        // Square brackets would vanish: in the catalog they mean something.
+        assert_eq!(question(), "Wykonać? (t/n) ");
         for yes in ["t\r\n", "Tak", "Y", "yes"] {
             assert!(is_yes(yes), "{yes}");
         }
