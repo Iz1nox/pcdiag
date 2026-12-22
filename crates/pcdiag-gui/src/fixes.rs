@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
 
 use pcdiag_core::Text;
-use pcdiag_core::fix::{End, FIXES, Fix, LogEntry, Outcome};
+use pcdiag_core::fix::{Action, End, FIXES, Fix, LogEntry, Outcome};
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::report::rfc3339;
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -99,7 +99,7 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     });
 
     let card = app.global::<FixCard>();
-    card.on_available(|id| Fix::find(&id).is_some_and(Fix::ready));
+    card.on_available(|id, in_domain| Fix::find(&id).is_some_and(|fix| available(fix, in_domain)));
     let this = screen.clone();
     card.on_open(move |id| this.open(&id));
     let this = screen.clone();
@@ -122,6 +122,10 @@ pub fn connect(app: &AppWindow, log: Option<PathBuf>, run: RunFix) -> Rc<FixesSc
     });
     screen.show_log();
     screen
+}
+
+fn available(fix: &Fix, in_domain: bool) -> bool {
+    fix.ready() && (in_domain || !fix.needs_domain())
 }
 
 impl FixesScreen {
@@ -148,7 +152,8 @@ impl FixesScreen {
         };
         let card = app.global::<FixCard>();
         let admin = app.global::<Computer>().get_rights() == Rights::Administrator;
-        if card.get_phase() != FixPhase::Closed || !fix.ready() {
+        let in_domain = !app.global::<Computer>().get_domain().is_empty();
+        if card.get_phase() != FixPhase::Closed || !available(fix, in_domain) {
             return;
         }
         let catalog = Catalog::polish();
@@ -156,6 +161,12 @@ impl FixesScreen {
         card.set_info(FixInfo {
             title: catalog.render(&fix.title()).into(),
             effect: catalog.render(&fix.effect()).into(),
+            command_label: text(if matches!(fix.action, Action::RestartService(_)) {
+                "gui.fix.command.same"
+            } else {
+                "gui.fix.command"
+            })
+            .into(),
             command: fix.command_line().into(),
             time: catalog.render(&fix.time()).into(),
             undo: catalog.render(&fix.undo()).into(),
@@ -235,7 +246,9 @@ impl FixesScreen {
         let card = app.global::<FixCard>();
         card.set_success(outcome.success());
         card.set_result(catalog.render(&result).into());
-        card.set_next(if outcome.success() {
+        card.set_next(if outcome.wants_restart() {
+            text("gui.fix.next.restart").into()
+        } else if outcome.success() {
             catalog.render(&fix.done()).into()
         } else {
             slint::SharedString::default()
@@ -529,12 +542,36 @@ mod tests {
             .invoke_choose_mode(crate::ScanMode::Desk);
         app.set_screen(Screen::Start);
         headless.settle();
-        // "Wymuś odświeżenie GPO": not run by the program yet.
-        headless.click(400.0, 660.0);
+        // "Kopiuj podsumowanie do zgłoszenia": not a fix.
+        headless.click(1060.0, 660.0);
         assert_eq!(phase(&app), FixPhase::Closed);
         headless.click(620.0, 660.0);
         assert_eq!(phase(&app), FixPhase::Confirm);
         assert_eq!(app.global::<FixCard>().get_info().command, "klist purge");
+    }
+
+    #[test]
+    fn a_refresh_of_policies_says_when_to_log_off() {
+        let (_headless, app, screen) = screen(None);
+        let card = app.global::<FixCard>();
+        screen.open("gpo.gpupdate_force");
+        screen.begin().unwrap();
+        screen.finish(&Outcome {
+            end: End::Exited(0),
+            output: "OK to log off? (Y/N)".into(),
+        });
+        assert_eq!(card.get_next(), text("gui.fix.next.restart"));
+    }
+
+    #[test]
+    fn netlogon_is_for_a_domain() {
+        let (_headless, app, screen) = screen(None);
+        app.global::<Computer>().set_domain("".into());
+        screen.open("service.netlogon");
+        assert_eq!(phase(&app), FixPhase::Closed);
+        app.global::<Computer>().set_domain("firma.local".into());
+        screen.open("service.netlogon");
+        assert_eq!(phase(&app), FixPhase::Confirm);
     }
 
     #[test]

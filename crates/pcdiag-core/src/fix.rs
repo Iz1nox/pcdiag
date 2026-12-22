@@ -48,21 +48,22 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// The command asked about logging off or restarting: "(Y/N)", in
+    /// Polish "(T/N)".
+    #[must_use]
+    pub fn wants_restart(&self) -> bool {
+        self.output.contains("/N)")
+    }
+
     #[must_use]
     pub fn success(&self) -> bool {
         matches!(self.end, End::Exited(0) | End::Opened)
     }
 }
 
-/// Fixes that already run from the program. The others wait for tests in
-/// the lab; until then their commands can only be copied.
-const READY: [&str; 5] = [
-    "net.flush_dns",
-    "time.resync",
-    "domain.klist_purge",
-    "storage.open_disk_cleanup",
-    "sys.open_device_manager",
-];
+/// Fixes that the program does not run yet: they take up to an hour and
+/// need progress and a way to stop. Their commands can be copied.
+const NOT_READY: [&str; 2] = ["integrity.dism", "integrity.sfc"];
 
 impl Fix {
     #[must_use]
@@ -72,13 +73,35 @@ impl Fix {
 
     #[must_use]
     pub fn ready(&self) -> bool {
-        READY.contains(&self.id)
+        !NOT_READY.contains(&self.id)
     }
 
     /// The longest time that the command may take.
     #[must_use]
     pub fn limit(&self) -> Duration {
-        Duration::from_secs(60)
+        Duration::from_secs(match self.id {
+            // `/wait:120` counts from the start of the processing.
+            "gpo.gpupdate_force" => 180,
+            // Renews every DHCP lease first.
+            "net.register_dns" => 120,
+            _ => 60,
+        })
+    }
+
+    /// What the program answers when the command asks. `gpupdate` asks
+    /// whether to log off or restart: never without the user.
+    #[must_use]
+    pub fn input(&self) -> &'static str {
+        match self.id {
+            "gpo.gpupdate_force" => "N\r\nN\r\n",
+            _ => "",
+        }
+    }
+
+    /// Makes sense only on a computer of a domain.
+    #[must_use]
+    pub fn needs_domain(&self) -> bool {
+        self.id == "service.netlogon"
     }
 
     /// About how long it takes.
@@ -124,6 +147,7 @@ impl Fix {
                 format!("net start {service}\n{exe} {}", args.join(" "))
             }
             Action::Open(what) => what.to_owned(),
+            // The program does the same through the service manager.
             Action::RestartService(name) => {
                 format!("powershell -Command Restart-Service {name} -Force")
             }
@@ -292,7 +316,7 @@ mod tests {
                 assert_ne!(Catalog::polish().render(&text), text.key);
             }
         }
-        for id in READY {
+        for id in NOT_READY {
             assert!(Fix::find(id).is_some(), "{id}");
         }
     }

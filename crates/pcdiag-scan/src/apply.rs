@@ -2,7 +2,7 @@
 //! without a shell, a console window or anything to type into, in a Job
 //! Object and with a limit of time.
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::windows::io::AsRawHandle;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -38,9 +38,19 @@ pub fn apply(fix: &Fix) -> Outcome {
         return failed("GetSystemDirectory".into());
     };
     match fix.action {
-        Action::Run(exe, args) => run(&system.join(format!("{exe}.exe")), args, fix.limit()),
+        Action::Run(exe, args) => run(
+            &system.join(format!("{exe}.exe")),
+            args,
+            fix.input(),
+            fix.limit(),
+        ),
         Action::RunWithService(service, exe, args) => match service::start(service, fix.limit()) {
-            Ok(()) => run(&system.join(format!("{exe}.exe")), args, fix.limit()),
+            Ok(()) => run(
+                &system.join(format!("{exe}.exe")),
+                args,
+                fix.input(),
+                fix.limit(),
+            ),
             Err(why) => failed(why.message()),
         },
         Action::Open(what) => {
@@ -57,12 +67,17 @@ pub fn apply(fix: &Fix) -> Outcome {
                 Err(why) => failed(why.message()),
             }
         }
-        // Comes after tests in the lab.
-        Action::RestartService(_) => failed("not supported yet".into()),
+        Action::RestartService(name) => match service::restart(name, fix.limit()) {
+            Ok(names) => Outcome {
+                end: End::Exited(0),
+                output: names.join("\n"),
+            },
+            Err(why) => failed(why.message()),
+        },
     }
 }
 
-fn run(exe: &Path, args: &[&str], limit: Duration) -> Outcome {
+fn run(exe: &Path, args: &[&str], input: &'static str, limit: Duration) -> Outcome {
     let failed = |why: std::io::Error| Outcome {
         end: End::Failed(why.to_string()),
         output: String::new(),
@@ -70,7 +85,7 @@ fn run(exe: &Path, args: &[&str], limit: Duration) -> Outcome {
     let job = Job::new();
     let mut child = match Command::new(exe)
         .args(args)
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW)
@@ -80,6 +95,11 @@ fn run(exe: &Path, args: &[&str], limit: Duration) -> Outcome {
         Err(err) => return failed(err),
     };
     job.assign(Some(child.as_raw_handle()));
+    // The pipe keeps the answers until the command asks, and closes: a
+    // further question gets no answer instead of waiting for one.
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(input.as_bytes());
+    }
     // Read all the time: a full pipe would stop the command.
     let stdout = child.stdout.take().map(collect);
     let stderr = child.stderr.take().map(collect);
@@ -175,12 +195,18 @@ mod tests {
 
     #[test]
     fn output_and_exit_code() {
-        let ok = run(&system("where.exe"), &["ipconfig"], Duration::from_secs(20));
+        let ok = run(
+            &system("where.exe"),
+            &["ipconfig"],
+            "",
+            Duration::from_secs(20),
+        );
         assert_eq!(ok.end, End::Exited(0));
         assert!(ok.output.to_lowercase().contains("ipconfig.exe"), "{ok:?}");
         let bad = run(
             &system("reg.exe"),
             &["query", r"HKCU\pcdiag-nie-ma-takiego"],
+            "",
             Duration::from_secs(20),
         );
         assert_eq!(bad.end, End::Exited(1));
@@ -189,11 +215,23 @@ mod tests {
     }
 
     #[test]
+    fn questions_get_the_prepared_answer() {
+        let sorted = run(
+            &system("sort.exe"),
+            &[],
+            "N\r\nA\r\n",
+            Duration::from_secs(20),
+        );
+        assert_eq!(sorted.output, "A\nN");
+    }
+
+    #[test]
     fn a_command_that_takes_too_long_is_killed() {
         let started = Instant::now();
         let outcome = run(
             &system("ping.exe"),
             &["-n", "30", "127.0.0.1"],
+            "",
             Duration::from_millis(300),
         );
         assert_eq!(outcome.end, End::TimedOut);
@@ -202,7 +240,12 @@ mod tests {
 
     #[test]
     fn a_missing_program_is_an_error() {
-        let outcome = run(&system("pcdiag-nie-ma.exe"), &[], Duration::from_secs(5));
+        let outcome = run(
+            &system("pcdiag-nie-ma.exe"),
+            &[],
+            "",
+            Duration::from_secs(5),
+        );
         assert!(matches!(outcome.end, End::Failed(_)), "{outcome:?}");
     }
 }

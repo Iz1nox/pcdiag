@@ -10,12 +10,14 @@ import { EnterState } from "../components/enter.slint";
 import { Notice } from "../components/notice.slint";
 import { Spinner } from "../components/spinner.slint";
 import { StatusPill } from "../components/status.slint";
+import { Computer } from "../shell/computer.slint";
 
 export enum FixPhase { closed, confirm, running, done }
 
 export struct FixInfo {
     title: string,
     effect: string,
+    command-label: string,
     command: string,
     time: string,
     undo: string,
@@ -46,8 +48,12 @@ export global FixCard {
     // The user agreed.
     callback run;
     callback close;
-    // Whether the program can run this fix.
-    pure callback available(id: string) -> bool;
+    // Whether the program can run this fix here.
+    pure callback available(id: string, in-domain: bool) -> bool;
+
+    public pure function can-run(id: string) -> bool {
+        available(id, Computer.domain != "")
+    }
 }
 
 component Fact inherits HorizontalLayout {
@@ -160,7 +166,7 @@ export component FixCardView {
                     }
                     VerticalLayout {
                         spacing: 8px;
-                        SectionLabel { text: Tr.t("gui.fix.command"); }
+                        SectionLabel { text: FixCard.info.command-label; }
                         Mono { text: FixCard.info.command; }
                     }
                     VerticalLayout {

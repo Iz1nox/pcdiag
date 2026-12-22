@@ -280,7 +280,7 @@ Wygląd i zachowanie: **sekcja 8 (Design)** oraz makiety na płótnie „pcdiag 
 
 Wyboru języka nie ma, dopóki jest tylko polski.
 
-Stan M6: z programu działają `domain.klist_purge`, otwieranie okien Windows oraz, przez UAC tylko dla jednej naprawy, `net.flush_dns` i `time.resync` (ta najpierw uruchamia usługę czasu, bo poza domeną zwykle jest zatrzymana). Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. Pozostałe naprawy pokazują opis i kopiują polecenie, dopóki nie przejdą testów w labie. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
+Stan M6: z programu działają wszystkie naprawy poza `sfc` i `DISM`; wymagające administratora przez UAC tylko dla jednej naprawy. `time.resync` najpierw uruchamia usługę czasu, bo poza domeną zwykle jest zatrzymana. Restarty usług, `/registerdns` i `gpupdate` czekają na test w labie (`docs/testing-domain.md`, punkt 6). Każda naprawa przechodzi przez kartę potwierdzenia i trafia do `fixes.log`. `sfc` i `DISM` pokazują opis i kopiują polecenie, dopóki nie powstanie postęp i „Anuluj”. Eksport HTML i kopiowanie podsumowania z Raportów też dochodzą w M6. Licencje zależności generuje `cargo xtask licenses` (bez `cargo-about`), a wynik jest w repozytorium.
 
 ### CLI
 ```

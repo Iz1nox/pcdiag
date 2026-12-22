@@ -411,3 +411,38 @@ Start-VM DC01
 Start-Sleep 120
 Start-VM PC-KSIEGOWA-07
 ```
+
+## 6. Naprawy (M6)
+
+Przywróć punkt kontrolny `sprawny-gpo`, zbuduj program i skopiuj okno na klienta (na gospodarzu, jako administrator, w folderze repozytorium):
+
+```powershell
+$s = New-PSSession -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator
+Invoke-Command -Session $s { New-Item -ItemType Directory -Force C:\pcdiag | Out-Null }
+Copy-Item (Resolve-Path target\release\pcdiag.exe) -Destination C:\pcdiag\pcdiag.exe -ToSession $s -Force
+Remove-PSSession $s
+```
+
+Zaloguj się na kliencie jako `a.nowak` i otwórz `C:\pcdiag\pcdiag.exe` zwykłym podwójnym kliknięciem. Okno UAC prosi o hasło administratora, bo Anna nim nie jest: podaj konto `FIRMA\Administrator`. To sprawdza też, czy wynik wraca z procesu innego konta do folderu danych Anny.
+
+W „Naprawy” wykonaj po kolei: odświeżenie zasad grupy, bilety Kerberos, rejestrację w DNS i cztery restarty usług. Potem sprawdź efekt po stronie Windows (na gospodarzu):
+
+```powershell
+Invoke-Command -VMName PC-KSIEGOWA-07 -Credential FIRMA\Administrator {
+    foreach ($n in 'wuauserv', 'Spooler', 'Netlogon', 'W32Time') {
+        $u = Get-CimInstance Win32_Service -Filter "Name='$n'"
+        $start = if ($u.ProcessId) { (Get-Process -Id $u.ProcessId).StartTime }
+        '{0,-10} {1,-8} proces od {2}' -f $n, $u.State, $start
+    }
+    '=== zdarzenia GPO i DNS ==='
+    Get-WinEvent -FilterHashtable @{ LogName = 'System'; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
+        Where-Object ProviderName -Match 'GroupPolicy|DNS-Client|NETLOGON|Time-Service' |
+        ForEach-Object { '{0:HH:mm:ss} {1} {2}' -f $_.TimeCreated, $_.Id, $_.ProviderName }
+    '=== fixes.log ==='
+    Get-Content C:\Users\a.nowak\AppData\Local\pcdiag\fixes.log -Encoding UTF8
+    '=== pliki pośrednie (ma być 0) ==='
+    @(Get-ChildItem C:\Users\a.nowak\AppData\Local\pcdiag\fix-*.json -ErrorAction SilentlyContinue).Count
+}
+```
+
+Usługa we wspólnym procesie (`svchost`) może po restarcie dostać ten sam proces, więc stara godzina startu nie znaczy jeszcze, że restart się nie udał.
