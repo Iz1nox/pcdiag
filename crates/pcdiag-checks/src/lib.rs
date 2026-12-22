@@ -5,6 +5,7 @@ use pcdiag_core::{DuplicateCheck, Registry};
 
 mod common;
 pub mod domain;
+pub mod followup;
 pub mod gpo;
 pub mod home;
 

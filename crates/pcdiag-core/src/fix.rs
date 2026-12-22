@@ -231,7 +231,8 @@ pub struct LogEntry {
     pub user: String,
     pub id: String,
     pub command: String,
-    /// The exit code, `opened`, `timeout` or `error: ...`.
+    /// The exit code, `opened`, `timeout`, `error: ...` or, for a later
+    /// look at the effect, `checked: ...`.
     pub result: String,
     pub summary: String,
 }
@@ -251,6 +252,20 @@ impl LogEntry {
                 End::Failed(why) => format!("error: {}", one_line(why)),
             },
             summary: one_line(&outcome.output).chars().take(SUMMARY).collect(),
+        }
+    }
+
+    /// What was seen some time after the fix: `state` is `ok`, `note` or
+    /// `failed`.
+    #[must_use]
+    pub fn checked(time: String, user: &str, fix: &Fix, state: &str, text: &str) -> Self {
+        Self {
+            time,
+            user: one_line(user),
+            id: fix.id.into(),
+            command: String::new(),
+            result: format!("checked: {state}"),
+            summary: one_line(text).chars().take(SUMMARY).collect(),
         }
     }
 
@@ -346,6 +361,10 @@ mod tests {
                 .unwrap()
                 .success()
         );
+
+        let later = LogEntry::checked("t".into(), "u", &FIXES[1], "note", "a\nb");
+        assert_eq!(later.line(), "t\tu\tnet.register_dns\t\tchecked: note\ta b");
+        assert_eq!(LogEntry::parse(&later.line()), Some(later));
 
         // Two commands stay on one line.
         let clock = LogEntry::new(
