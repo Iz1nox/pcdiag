@@ -1,9 +1,10 @@
 //! The search field of the title bar (PLAN.md section 7): checks by
-//! title and id, and the problems found by the last scan.
+//! title and id, the problems found by the last scan, and the fixes.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use pcdiag_core::fix::{FIXES, Fix};
 use pcdiag_core::locale::Catalog;
 use pcdiag_core::{CheckId, Registry, Text};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -11,7 +12,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::results::{ResultsScreen, check_status, severity_status};
 use crate::scan::Scan;
 use crate::text::text;
-use crate::{AppWindow, Screen, Search, SearchHit, UiStatus};
+use crate::{AppWindow, FixCard, Screen, Search, SearchHit, UiStatus};
 
 /// More would not fit in the smallest window.
 const SHOWN: usize = 8;
@@ -21,11 +22,19 @@ struct Entry {
     title: String,
     meta: String,
     status: UiStatus,
-    check: CheckId,
-    /// Number of the finding, for a problem.
-    finding: Option<usize>,
-    /// The last scan has a result of this check.
-    scanned: bool,
+    /// Found too, besides the title.
+    words: String,
+    target: Target,
+}
+
+#[derive(Debug, Clone)]
+enum Target {
+    /// The last scan has a result of this check; with the number of the
+    /// finding, for a problem.
+    Result(CheckId, Option<usize>),
+    /// Not scanned yet.
+    Check(CheckId),
+    Fix(&'static Fix),
 }
 
 struct State {
@@ -78,21 +87,33 @@ pub fn connect(app: &AppWindow, registry: Rc<Registry>, results: Rc<ResultsScree
         let Some(hit) = usize::try_from(index).ok().and_then(|n| hits.get(n)) else {
             return false;
         };
-        if hit.scanned {
-            app.set_screen(Screen::Results);
-            state.results.open_entry(&hit.check, hit.finding);
-            return true;
+        match &hit.target {
+            Target::Result(check, finding) => {
+                app.set_screen(Screen::Results);
+                state.results.open_entry(check, *finding);
+                true
+            }
+            Target::Check(check) => {
+                let search = app.global::<Search>();
+                search.set_title(hit.title.as_str().into());
+                search.set_id(check.as_str().into());
+                search.set_about(text(&format!("{check}.about")).into());
+                search.set_described(true);
+                false
+            }
+            Target::Fix(fix) => {
+                app.set_screen(Screen::Fixes);
+                // The card asks first. It stays closed for a fix that is
+                // not for this computer; the screen says why.
+                app.global::<FixCard>().invoke_open(fix.id.into());
+                true
+            }
         }
-        let search = app.global::<Search>();
-        search.set_title(hit.title.as_str().into());
-        search.set_id(hit.check.as_str().into());
-        search.set_about(text(&format!("{}.about", hit.check)).into());
-        search.set_described(true);
-        false
     });
 }
 
-/// Everything there is to find: first the problems, then every check.
+/// Everything there is to find: first the problems, then every check and
+/// every fix.
 fn entries(registry: &Registry, scan: Option<&Scan>) -> Vec<Entry> {
     let catalog = Catalog::polish();
     let results = || scan.into_iter().flat_map(|scan| scan.results(None));
@@ -103,9 +124,8 @@ fn entries(registry: &Registry, scan: Option<&Scan>) -> Vec<Entry> {
                 title: catalog.render(&finding.title),
                 meta: catalog.render(&registry.title(result.id())),
                 status: severity_status(finding.severity),
-                check: result.id().clone(),
-                finding: Some(n),
-                scanned: true,
+                words: result.id().to_string(),
+                target: Target::Result(result.id().clone(), Some(n)),
             });
         }
     }
@@ -122,15 +142,28 @@ fn entries(registry: &Registry, scan: Option<&Scan>) -> Vec<Entry> {
                 },
             ),
             status: result.map_or(UiStatus::Idle, |r| check_status(r.status())),
-            check: id,
-            finding: None,
-            scanned: result.is_some(),
+            words: id.to_string(),
+            target: if result.is_some() {
+                Target::Result(id, None)
+            } else {
+                Target::Check(id)
+            },
+        });
+    }
+    for fix in &FIXES {
+        all.push(Entry {
+            title: catalog.render(&fix.title()),
+            meta: text("gui.search.fix"),
+            status: UiStatus::Idle,
+            words: plain(&format!("{} {}", fix.id, fix.command_line())),
+            target: Target::Fix(fix),
         });
     }
     all
 }
 
-/// The entries with every word of the query in the title or the id. A
+/// The entries with every word of the query in the title, the id or the
+/// command. A
 /// title that starts with the query comes first, then words that do.
 fn find(query: &str, all: &[Entry]) -> Vec<Entry> {
     let query = plain(query);
@@ -142,7 +175,7 @@ fn find(query: &str, all: &[Entry]) -> Vec<Entry> {
         .iter()
         .filter_map(|entry| {
             let title = plain(&entry.title);
-            let text = format!("{title} {}", entry.check);
+            let text = format!("{title} {}", entry.words);
             if !words.iter().all(|word| text.contains(word)) {
                 return None;
             }
@@ -205,7 +238,11 @@ mod tests {
         assert_eq!(titles("  ", None), Vec::<String>::new());
         assert_eq!(
             titles("DYSK", None)[..],
-            ["Wolne miejsce na dyskach", "Stan dysków"]
+            [
+                "Wolne miejsce na dyskach",
+                "Stan dysków",
+                "Otwórz Oczyszczanie dysku"
+            ]
         );
         assert_eq!(
             titles("polaczenie siec", None),
@@ -222,6 +259,13 @@ mod tests {
         // The title that starts so comes before those that contain it.
         assert_eq!(titles("wolne", None)[0], "Wolne miejsce na dyskach");
         assert!(titles("xyz", None).is_empty());
+    }
+
+    #[test]
+    fn fixes_by_title_id_and_command() {
+        assert_eq!(titles("SFC", None), ["Sprawdź pliki systemowe (sfc)"]);
+        assert_eq!(titles("flushdns", None), ["Wyczyść pamięć DNS"]);
+        assert!(titles("spooler", None).contains(&"Uruchom ponownie bufor wydruku".to_owned()));
     }
 
     #[test]
@@ -286,6 +330,30 @@ mod tests {
         headless.ctrl("k");
         type_all(&headless, "x");
         assert!(search.get_open());
+    }
+
+    #[test]
+    fn a_fix_opens_its_card_and_waits_for_consent() {
+        use crate::FixPhase;
+        let (headless, app, _start) = window();
+        let _fixes = crate::fixes::connect(&app, None, crate::fixes::pretend);
+        crate::window::show_computer(&app, &demo::computer());
+        headless.ctrl("k");
+        type_all(&headless, "sfc");
+        key(&headless, Key::Return);
+        headless.settle();
+        let card = app.global::<FixCard>();
+        assert!(!app.global::<Search>().get_open());
+        assert_eq!(app.get_screen(), Screen::Fixes);
+        assert_eq!(card.get_phase(), FixPhase::Confirm);
+        assert_eq!(card.get_info().command, "sfc /scannow");
+        // The card has the keyboard, not the window under it.
+        key(&headless, Key::Escape);
+        headless.settle();
+        assert_eq!(card.get_phase(), FixPhase::Closed);
+        headless.ctrl("k");
+        type_all(&headless, "x");
+        assert_eq!(app.global::<Search>().get_query(), "x");
     }
 
     #[test]

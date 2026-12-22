@@ -834,7 +834,7 @@ net.wifi.tech.channel = Kanał
 
 # --- Window (pcdiag.exe) -----------------------------------------------------------------
 gui.app_name = pcdiag
-gui.search.placeholder = Szukaj testu lub problemu…
+gui.search.placeholder = Szukaj testu, problemu lub naprawy…
 gui.window.minimize = Minimalizuj
 gui.window.maximize = Maksymalizuj
 gui.window.restore = Przywróć w dół
@@ -1120,6 +1120,7 @@ fix.integrity.sfc.undo = Nie da się cofnąć: uszkodzone pliki Windows są zast
 fix.integrity.sfc.done = Szczegóły są w pliku C:\Windows\Logs\CBS\CBS.log.
 gui.search.nothing = Nic nie pasuje do „{query}”.
 gui.search.not_scanned = Jeszcze nie sprawdzono
+gui.search.fix = Naprawa
 
 # --- What each check does, for the search before a scan -------------------
 sys.info.about = Pokazuje wersję i kompilację Windows oraz model komputera.

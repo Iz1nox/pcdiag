@@ -37,9 +37,14 @@ export component AppWindow inherits Window {
     private property <int> search-left: Search.left;
     private property <ScanPhase> phase: Start.phase;
     private property <int> deleting: Reports.deleting;
-    changed search-left => { keys.focus(); }
+    // A fix chosen in the search opens its card, which has the keyboard.
+    changed search-left => {
+        if !root.card-open {
+            keys.focus();
+        }
+    }
     changed screen => {
-        if !Menu.by-keyboard {
+        if !Menu.by-keyboard && !root.card-open {
             keys.focus();
         }
         Menu.by-keyboard = false;

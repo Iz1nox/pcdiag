@@ -146,6 +146,7 @@ pub fn capture(options: &Options) -> Result<(), String> {
         if let Some(query) = match options.page.as_str() {
             "search" => Some("domeny"),
             "search-about" => Some("bateria"),
+            "search-fix" => Some("sfc"),
             _ => None,
         } {
             let search = app.global::<crate::Search>();
@@ -176,8 +177,8 @@ pub fn capture(options: &Options) -> Result<(), String> {
 
 fn screen(page: &str) -> Result<Screen, String> {
     Ok(match page {
-        "start" | "search" | "search-about" | "start-home" | "start-account" | "start-scan"
-        | "start-done" => Screen::Start,
+        "start" | "search" | "search-about" | "search-fix" | "start-home" | "start-account"
+        | "start-scan" | "start-done" => Screen::Start,
         "results" | "results-empty" | "results-gpo" => Screen::Results,
         "reports" | "reports-empty" | "reports-delete" => Screen::Reports,
         "fixes" | "fixes-empty" | "fix-confirm" | "fix-running" | "fix-done" | "fix-failed"
