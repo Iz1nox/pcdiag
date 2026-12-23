@@ -30,6 +30,10 @@ SHA256SUMS.txt na stronie wydania:
 Jeśli się zgadza, wybierz „Więcej informacji”, a potem „Uruchom mimo to”.
 Jeśli się nie zgadza, nie uruchamiaj programu.
 
+Bez internetu okno wygląda inaczej: Windows pisze, że nie może połączyć
+się z filtrem SmartScreen, i od razu pokazuje przycisk „Uruchom”. Sumę
+możesz wtedy porównać na innym urządzeniu, na przykład w telefonie.
+
 
 WIERSZ POLECEŃ
 
