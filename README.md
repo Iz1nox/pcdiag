@@ -5,7 +5,7 @@ Przenośne narzędzie diagnostyczne dla Windows. Sprawdza komputer i mówi po lu
 - **Dom:** dla zwykłego użytkownika. Duży przycisk „Sprawdź komputer” i proste wyjaśnienia.
 - **Service desk:** dla technika i komputerów w domenie AD. Domena, GPO, Kerberos, DC, kanał zabezpieczeń, raport do zgłoszenia.
 
-> **Status:** program działa (okno, wiersz poleceń, testy domowe i domenowe, naprawy, raporty); trwa przygotowanie pierwszego wydania, 0.1.0. Pełna specyfikacja i kamienie milowe: [PLAN.md](PLAN.md).
+> **Status:** program działa (okno, wiersz poleceń, testy domowe i domenowe, naprawy, raporty); pierwsze wydanie, 0.1.0, jest [do pobrania](https://github.com/Iz1nox/pcdiag/releases). Pełna specyfikacja i kamienie milowe: [PLAN.md](PLAN.md).
 
 ## Zasady
 

@@ -390,7 +390,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 
 **M7: pakowanie.** Release jako dwa samodzielne exe, `pcdiag.exe` i `pcdiag-cli.exe`, osobno i razem w jednym zipie (statyczny CRT: `-C target-feature=+crt-static`, ustawiony już w `.cargo/config.toml` od M3, bo bez niego exe nie startuje na czystym Windows), ikona, manifest, informacja o wersji. Opcjonalnie MSI (`cargo-wix`). Uwaga: bez podpisu cyfrowego SmartScreen będzie ostrzegał, więc do rozważenia certyfikat code signing.
 
-Stan M7: oba exe mają ikonę, informację o wersji i manifest `asInvoker` (do tej pory manifestu nie było wcale). Zasoby zapisuje `pcdiag-resources`, bez `rc.exe` i dodatkowych bibliotek. Ikonę rysuje `cargo xtask icon`. Pliki wydania składa `cargo xtask package` (opis w README). Zip sprawdzony w labie na kliencie z Windows 11 (2026-12-23): okno działa u zwykłego użytkownika bez instalowania czegokolwiek. Bez internetu SmartScreen pokazuje „can't be reached” z przyciskiem Run. Zostało wydanie na GitHubie.
+Stan M7: oba exe mają ikonę, informację o wersji i manifest `asInvoker` (do tej pory manifestu nie było wcale). Zasoby zapisuje `pcdiag-resources`, bez `rc.exe` i dodatkowych bibliotek. Ikonę rysuje `cargo xtask icon`. Pliki wydania składa `cargo xtask package` (opis w README). Zip sprawdzony w labie na kliencie z Windows 11 (2026-12-23): okno działa u zwykłego użytkownika bez instalowania czegokolwiek. Bez internetu SmartScreen pokazuje „can't be reached” z przyciskiem Run. Wydanie [0.1.0](https://github.com/Iz1nox/pcdiag/releases/tag/v0.1.0) opublikowane 2026-12-23: M7 zrobione, bez MSI (opcjonalne).
 
 ## 11. Testowanie
 
