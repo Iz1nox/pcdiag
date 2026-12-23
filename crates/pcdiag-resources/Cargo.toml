@@ -1,0 +1,8 @@
+[package]
+name = "pcdiag-resources"
+description = "Build helper: icon, version and manifest of pcdiag.exe and pcdiag-cli.exe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false

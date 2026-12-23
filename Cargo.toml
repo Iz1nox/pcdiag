@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 pcdiag-core = { path = "crates/pcdiag-core" }
 pcdiag-checks = { path = "crates/pcdiag-checks" }
+pcdiag-resources = { path = "crates/pcdiag-resources" }
 pcdiag-probes = { path = "crates/pcdiag-probes" }
 pcdiag-scan = { path = "crates/pcdiag-scan" }
 async-trait = "0.1.92"

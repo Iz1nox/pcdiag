@@ -1,6 +1,12 @@
-//! Compiles the Slint UI (`ui/app.slint` and what it imports) into Rust.
+//! Compiles the Slint UI (`ui/app.slint` and what it imports) into Rust,
+//! and adds icon, version and manifest of `pcdiag.exe`.
 
 fn main() {
+    pcdiag_resources::embed(&pcdiag_resources::Program {
+        file: "pcdiag.exe",
+        description: "pcdiag: diagnostyka Windows",
+        windows: true,
+    });
     let config = slint_build::CompilerConfiguration::new()
         .with_style("fluent-dark".into())
         .with_edition((1, 19));

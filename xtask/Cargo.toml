@@ -10,3 +10,5 @@ publish = false
 [dependencies]
 pcdiag-core.workspace = true
 serde_json.workspace = true
+png = "0.18.1"
+resvg = { version = "0.49.0", default-features = false }

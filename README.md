@@ -105,7 +105,7 @@ Kod pcdiag jest dostępny na licencji do wyboru:
 - MIT ([LICENSE-MIT](LICENSE-MIT)), albo
 - Apache License 2.0 ([LICENSE-APACHE](LICENSE-APACHE)).
 
-Lista bibliotek i teksty ich licencji są na ekranie „O programie”. Po zmianie zależności odśwież je przez `cargo xtask licenses`; pilnuje tego test.
+Lista bibliotek i teksty ich licencji są na ekranie „O programie”. Po zmianie zależności odśwież je przez `cargo xtask licenses`; pilnuje tego test. Ikonę obu programów rysuje `cargo xtask icon`.
 
 Interfejs graficzny (od M5) korzysta z biblioteki [Slint](https://slint.dev) na licencji **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0**. Ta licencja wymaga atrybucji; pcdiag spełnia ją widżetem `AboutSlint` na ekranie „O programie”, dostępnym bezpośrednio z bocznego menu. Wybraliśmy ją zamiast GPLv3 Slinta, żeby kod pcdiag mógł zostać na MIT/Apache. Warunki sprawdzone 2026-12-15 i ponownie 2026-12-21 w paczce Slinta 1.19.1 (nadal wersja 2.0 tej licencji).
 

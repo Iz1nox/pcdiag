@@ -3344,6 +3344,7 @@ dependencies = [
  "pcdiag-checks",
  "pcdiag-core",
  "pcdiag-probes",
+ "pcdiag-resources",
  "pcdiag-scan",
  "serde",
  "serde_json",
@@ -3369,6 +3370,7 @@ dependencies = [
  "pcdiag-checks",
  "pcdiag-core",
  "pcdiag-probes",
+ "pcdiag-resources",
  "pcdiag-scan",
  "png",
  "raw-window-handle",
@@ -3391,6 +3393,10 @@ dependencies = [
  "tokio",
  "windows",
 ]
+
+[[package]]
+name = "pcdiag-resources"
+version = "0.1.0"
 
 [[package]]
 name = "pcdiag-scan"
@@ -5789,6 +5795,8 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "pcdiag-core",
+ "png",
+ "resvg",
  "serde_json",
 ]
 

@@ -42,7 +42,67 @@ pub fn run() -> Result<(), PlatformError> {
     start::connect(&app, registry, crate::scan::run, settings);
     read_computer(&app);
     connect_elevation(&app);
+    show_icon(&app, 0);
     app.run()
+}
+
+/// Gives the window the icon of the exe, for the task bar and Alt+Tab:
+/// Windows does not take it by itself. The window comes to life only in
+/// the event loop, so this waits for it.
+#[cfg(windows)]
+fn show_icon(app: &AppWindow, tries: u8) {
+    let weak = app.as_weak();
+    let pause = std::time::Duration::from_millis(u64::from(tries) * 20);
+    slint::Timer::single_shot(pause, move || {
+        let Some(app) = weak.upgrade() else { return };
+        match hwnd(app.window()) {
+            Some(window) => set_icon(window),
+            None if tries < 50 => show_icon(&app, tries + 1),
+            None => {}
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn show_icon(_: &AppWindow, _: u8) {}
+
+#[cfg(windows)]
+fn set_icon(window: windows::Win32::Foundation::HWND) {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED, LoadImageW, SM_CXICON, SM_CXSMICON,
+        SendMessageW, WM_SETICON,
+    };
+    use windows::core::PCWSTR;
+
+    for (kind, metric) in [(ICON_SMALL, SM_CXSMICON), (ICON_BIG, SM_CXICON)] {
+        // SAFETY: the window is ours and alive, on its thread; resource 1
+        // is the icon that `pcdiag-resources` put into this exe, and a
+        // shared one is freed by Windows.
+        unsafe {
+            let size = GetSystemMetricsForDpi(metric, GetDpiForWindow(window));
+            let icon = GetModuleHandleW(None).and_then(|module| {
+                LoadImageW(
+                    Some(module.into()),
+                    PCWSTR(std::ptr::without_provenance(1)),
+                    IMAGE_ICON,
+                    size,
+                    size,
+                    LR_SHARED,
+                )
+            });
+            if let Ok(icon) = icon {
+                SendMessageW(
+                    window,
+                    WM_SETICON,
+                    Some(WPARAM(kind as usize)),
+                    Some(LPARAM(icon.0.expose_provenance().cast_signed())),
+                );
+            }
+        }
+    }
 }
 
 /// Gives the UI what it needs from the Rust side.
@@ -201,26 +261,28 @@ fn elevation_ended(app: &AppWindow, outcome: Outcome) {
 /// window before applying it and puts it back to false.
 #[cfg(windows)]
 fn minimize(window: &slint::Window) {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{SW_MINIMIZE, ShowWindow};
 
-    let handle = window.window_handle();
-    let Ok(handle) = handle.window_handle() else {
-        return;
-    };
-    if let RawWindowHandle::Win32(handle) = handle.as_raw() {
+    if let Some(window) = hwnd(window) {
         // SAFETY: the handle is of our own, live window, on its thread.
         // The result only tells whether the window was visible before.
-        let _ = unsafe {
-            ShowWindow(
-                HWND(std::ptr::with_exposed_provenance_mut(
-                    handle.hwnd.get().cast_unsigned(),
-                )),
-                SW_MINIMIZE,
-            )
-        };
+        let _ = unsafe { ShowWindow(window, SW_MINIMIZE) };
     }
+}
+
+/// `None` until the event loop has made the window.
+#[cfg(windows)]
+fn hwnd(window: &slint::Window) -> Option<windows::Win32::Foundation::HWND> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows::Win32::Foundation::HWND;
+
+    let handle = window.window_handle();
+    let RawWindowHandle::Win32(handle) = handle.window_handle().ok()?.as_raw() else {
+        return None;
+    };
+    Some(HWND(std::ptr::with_exposed_provenance_mut(
+        handle.hwnd.get().cast_unsigned(),
+    )))
 }
 
 #[cfg(not(windows))]

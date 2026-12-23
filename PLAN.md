@@ -44,10 +44,11 @@ E:\PCDiagAPP\
 │   ├── pcdiag-probes/      # warstwa dostępu do systemu: WMI, rejestr, eventlog, sieć, procesy
 │   ├── pcdiag-checks/      # implementacje checków (home/, domain/)
 │   ├── pcdiag-cli/         # binarka pcdiag-cli.exe (clap), bez Slinta
-│   └── pcdiag-gui/         # binarka pcdiag.exe (Slint)
-│       ├── ui/             # pliki .slint: theme.slint (tokeny), components/, screens/
-│       └── src/            # spięcie UI z silnikiem (runner → modele Slint)
-├── xtask/                  # narzędzia deweloperskie (np. redact-fixture)
+│   ├── pcdiag-gui/         # binarka pcdiag.exe (Slint)
+│   │   ├── ui/             # pliki .slint: theme.slint (tokeny), components/, screens/
+│   │   └── src/            # spięcie UI z silnikiem (runner → modele Slint)
+│   └── pcdiag-resources/   # przy budowaniu: ikona, wersja i manifest obu exe
+├── xtask/                  # narzędzia deweloperskie (np. redact-fixture, icon)
 ├── fixtures/               # zanonimizowane dane (JSON/XML) do testów + README ze źródłami
 └── docs/
 ```
@@ -388,6 +389,8 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 **M6: raporty + naprawy.** HTML, schowek, `--redact`, fix actions z sekcji 6.
 
 **M7: pakowanie.** Release jako dwa samodzielne exe, `pcdiag.exe` i `pcdiag-cli.exe`, osobno i razem w jednym zipie (statyczny CRT: `-C target-feature=+crt-static`, ustawiony już w `.cargo/config.toml` od M3, bo bez niego exe nie startuje na czystym Windows), ikona, manifest, informacja o wersji. Opcjonalnie MSI (`cargo-wix`). Uwaga: bez podpisu cyfrowego SmartScreen będzie ostrzegał, więc do rozważenia certyfikat code signing.
+
+Stan M7: oba exe mają ikonę, informację o wersji i manifest `asInvoker` (do tej pory manifestu nie było wcale). Zasoby zapisuje `pcdiag-resources`, bez `rc.exe` i dodatkowych bibliotek. Ikonę rysuje `cargo xtask icon`.
 
 ## 11. Testowanie
 

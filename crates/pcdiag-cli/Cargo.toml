@@ -29,3 +29,6 @@ features = ["Win32_Globalization", "Win32_System_Console"]
 async-trait.workspace = true
 pcdiag-core = { workspace = true, features = ["test-support"] }
 tokio = { workspace = true, features = ["test-util"] }
+
+[build-dependencies]
+pcdiag-resources.workspace = true
