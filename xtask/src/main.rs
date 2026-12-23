@@ -8,9 +8,11 @@
 //! - `licenses`: lists the dependencies and their licences for the screen
 //!   "O programie"; run it after a change of the dependencies.
 //! - `icon`: draws the icon of both programs.
+//! - `package`: builds the files of a release.
 
 mod icon;
 mod licenses;
+mod package;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -20,7 +22,8 @@ use pcdiag_core::redact::{KnownNames, Redactor, find_leaks};
 const USAGE: &str =
     "usage: cargo xtask redact-fixture <file> [--host NAME] [--user NAME] [--domain NAME]
        cargo xtask licenses
-       cargo xtask icon";
+       cargo xtask icon
+       cargo xtask package";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -28,6 +31,7 @@ fn main() -> ExitCode {
         Some("redact-fixture") => redact_fixture(&args[1..]),
         Some("licenses") => licenses::write(),
         Some("icon") => icon::write(),
+        Some("package") => package::write(),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(64);

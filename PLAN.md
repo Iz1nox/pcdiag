@@ -48,7 +48,7 @@ E:\PCDiagAPP\
 │   │   ├── ui/             # pliki .slint: theme.slint (tokeny), components/, screens/
 │   │   └── src/            # spięcie UI z silnikiem (runner → modele Slint)
 │   └── pcdiag-resources/   # przy budowaniu: ikona, wersja i manifest obu exe
-├── xtask/                  # narzędzia deweloperskie (np. redact-fixture, icon)
+├── xtask/                  # narzędzia deweloperskie (redact-fixture, licenses, icon, package)
 ├── fixtures/               # zanonimizowane dane (JSON/XML) do testów + README ze źródłami
 └── docs/
 ```
@@ -390,7 +390,7 @@ Wydajność: animacje nie mogą obciążać CPU, gdy nic się nie dzieje (pętle
 
 **M7: pakowanie.** Release jako dwa samodzielne exe, `pcdiag.exe` i `pcdiag-cli.exe`, osobno i razem w jednym zipie (statyczny CRT: `-C target-feature=+crt-static`, ustawiony już w `.cargo/config.toml` od M3, bo bez niego exe nie startuje na czystym Windows), ikona, manifest, informacja o wersji. Opcjonalnie MSI (`cargo-wix`). Uwaga: bez podpisu cyfrowego SmartScreen będzie ostrzegał, więc do rozważenia certyfikat code signing.
 
-Stan M7: oba exe mają ikonę, informację o wersji i manifest `asInvoker` (do tej pory manifestu nie było wcale). Zasoby zapisuje `pcdiag-resources`, bez `rc.exe` i dodatkowych bibliotek. Ikonę rysuje `cargo xtask icon`.
+Stan M7: oba exe mają ikonę, informację o wersji i manifest `asInvoker` (do tej pory manifestu nie było wcale). Zasoby zapisuje `pcdiag-resources`, bez `rc.exe` i dodatkowych bibliotek. Ikonę rysuje `cargo xtask icon`. Pliki wydania składa `cargo xtask package` (opis w README).
 
 ## 11. Testowanie
 

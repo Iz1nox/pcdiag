@@ -21,7 +21,7 @@ Przenośne narzędzie diagnostyczne dla Windows. Sprawdza komputer i mówi po lu
 | `pcdiag.exe` | interfejs graficzny; użytkownik domowy potrzebuje tylko tego pliku |
 | `pcdiag-cli.exe` | wiersz poleceń do skryptów, Intune, PsExec, RMM (bez interfejsu graficznego, mniejszy) |
 
-Oba działają samodzielnie. Docelowo: Windows 10 22H2+, Windows 11, opcjonalnie Windows Server 2016+.
+Oba działają samodzielnie. Nie mają płatnego podpisu cyfrowego, więc przy pierwszym uruchomieniu Windows (SmartScreen) może ostrzec; jak wtedy sprawdzić plik, opisuje [CZYTAJ.txt](docs/CZYTAJ.txt). Docelowo: Windows 10 22H2+, Windows 11, opcjonalnie Windows Server 2016+.
 
 Okno rysuje procesor, bez udziału karty graficznej, żeby program działał także z uszkodzonym sterownikiem, przez pulpit zdalny i w maszynie wirtualnej. Kartę włącza `pcdiag.exe --gpu`; gdy to się nie uda, program sam wraca do rysowania procesorem.
 
@@ -91,6 +91,14 @@ cargo build --release
 ```
 
 Pliki wynikowe: `target\release\pcdiag.exe` i `target\release\pcdiag-cli.exe`.
+
+Pliki do wydania składa jedno polecenie:
+
+```powershell
+cargo xtask package
+```
+
+W `target\package` powstają oba programy osobno, zip z nimi, instrukcją i licencjami oraz sumy kontrolne `SHA256SUMS.txt`. Polecenie buduje programy od nowa bez ścieżek z komputera, na którym powstają, i przerywa, gdy taka ścieżka albo zależność od `VCRUNTIME140.dll` mimo to się w nich znajdzie.
 
 Przed każdym commitem:
 

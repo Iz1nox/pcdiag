@@ -1,0 +1,58 @@
+pcdiag {version}
+Diagnostyka Windows: sprawdza komputer i mówi po ludzku, co jest nie tak
+i co z tym zrobić.
+
+
+JAK ZACZĄĆ
+
+Uruchom pcdiag.exe i kliknij „Sprawdź komputer”. Instalacja nie jest
+potrzebna: program działa z dowolnego folderu, także z pendrive'a.
+Potrzebny jest Windows 10 (22H2) albo Windows 11, 64-bitowy.
+
+Program tylko odczytuje dane. Naprawy są osobno, zawsze z opisem skutków
+i pytaniem o zgodę. Bez uprawnień administratora część testów zostanie
+pominięta, a program o tym powie.
+
+
+OSTRZEŻENIE WINDOWS PRZY PIERWSZYM URUCHOMIENIU
+
+Program nie ma płatnego podpisu cyfrowego, więc Windows może pokazać
+okno „System Windows ochronił ten komputer”. Najpierw sprawdź, czy plik
+jest oryginalny: w PowerShellu polecenie
+
+    Get-FileHash pcdiag.exe
+
+musi podać tę samą sumę (wielkość liter nie ma znaczenia), co plik
+SHA256SUMS.txt na stronie wydania:
+
+    https://github.com/Iz1nox/pcdiag/releases
+
+Jeśli się zgadza, wybierz „Więcej informacji”, a potem „Uruchom mimo to”.
+Jeśli się nie zgadza, nie uruchamiaj programu.
+
+
+WIERSZ POLECEŃ
+
+pcdiag-cli.exe robi to samo bez okna, do skryptów i zdalnej pomocy:
+
+    pcdiag-cli run
+    pcdiag-cli run --html raport.html
+    pcdiag-cli --help
+
+
+GDZIE SĄ DANE
+
+W folderze %LOCALAPPDATA%\pcdiag: ustawienia, 20 ostatnich skanów i spis
+wykonanych napraw. Żeby program trzymał je obok siebie, na przykład na
+pendrivie, utwórz obok pcdiag.exe pusty plik o nazwie pcdiag.portable.
+Program niczego nie wysyła. Żeby go usunąć, skasuj pliki i ten folder.
+
+Raport zawiera nazwę komputera i konta oraz adresy. Przed wysłaniem go
+poza firmę włącz w Ustawieniach „Ukrywaj nazwy i adresy”.
+
+
+LICENCJA
+
+Kod programu: MIT albo Apache 2.0, do wyboru (pliki LICENSE-MIT.txt
+i LICENSE-APACHE.txt). Użyte biblioteki: LICENCJE-BIBLIOTEK.txt.
+Kod źródłowy: https://github.com/Iz1nox/pcdiag

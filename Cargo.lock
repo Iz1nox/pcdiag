@@ -5798,6 +5798,7 @@ dependencies = [
  "png",
  "resvg",
  "serde_json",
+ "windows",
 ]
 
 [[package]]
