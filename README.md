@@ -5,7 +5,7 @@ Przenośne narzędzie diagnostyczne dla Windows. Sprawdza komputer i mówi po lu
 - **Dom:** dla zwykłego użytkownika. Duży przycisk „Sprawdź komputer” i proste wyjaśnienia.
 - **Service desk:** dla technika i komputerów w domenie AD. Domena, GPO, Kerberos, DC, kanał zabezpieczeń, raport do zgłoszenia.
 
-> **Status:** wczesny etap (M0, szkielet projektu). Program jeszcze niczego nie diagnozuje. Pełna specyfikacja i kamienie milowe: [PLAN.md](PLAN.md).
+> **Status:** program działa (okno, wiersz poleceń, testy domowe i domenowe, naprawy, raporty); trwa przygotowanie pierwszego wydania, 0.1.0. Pełna specyfikacja i kamienie milowe: [PLAN.md](PLAN.md).
 
 ## Zasady
 
@@ -25,7 +25,7 @@ Oba działają samodzielnie. Nie mają płatnego podpisu cyfrowego, więc przy p
 
 Okno rysuje procesor, bez udziału karty graficznej, żeby program działał także z uszkodzonym sterownikiem, przez pulpit zdalny i w maszynie wirtualnej. Kartę włącza `pcdiag.exe --gpu`; gdy to się nie uda, program sam wraca do rysowania procesorem.
 
-## Wiersz poleceń (od M1)
+## Wiersz poleceń
 
 ```
 pcdiag-cli run [--mode home|desk] [--only gpo,domain] [--json [PLIK]] [--html raport.html] [--redact] [--timeout 10] [--offline]
@@ -115,8 +115,7 @@ Kod pcdiag jest dostępny na licencji do wyboru:
 
 Lista bibliotek i teksty ich licencji są na ekranie „O programie”. Po zmianie zależności odśwież je przez `cargo xtask licenses`; pilnuje tego test. Ikonę obu programów rysuje `cargo xtask icon`.
 
-Interfejs graficzny (od M5) korzysta z biblioteki [Slint](https://slint.dev) na licencji **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0**. Ta licencja wymaga atrybucji; pcdiag spełnia ją widżetem `AboutSlint` na ekranie „O programie”, dostępnym bezpośrednio z bocznego menu. Wybraliśmy ją zamiast GPLv3 Slinta, żeby kod pcdiag mógł zostać na MIT/Apache. Warunki sprawdzone 2026-12-15 i ponownie 2026-12-21 w paczce Slinta 1.19.1 (nadal wersja 2.0 tej licencji).
+Interfejs graficzny korzysta z biblioteki [Slint](https://slint.dev) na licencji **Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0**. Ta licencja wymaga atrybucji; pcdiag spełnia ją widżetem `AboutSlint` na ekranie „O programie”, dostępnym bezpośrednio z bocznego menu. Wybraliśmy ją zamiast GPLv3 Slinta, żeby kod pcdiag mógł zostać na MIT/Apache. Warunki sprawdzone 2026-12-15 i ponownie 2026-12-21 w paczce Slinta 1.19.1 (nadal wersja 2.0 tej licencji).
 
 Ikony interfejsu pochodzą z zestawu [Lucide](https://lucide.dev) (licencja ISC, część ikon z projektu Feather na MIT). Pełny tekst: [`crates/pcdiag-gui/ui/icons/LICENSE`](crates/pcdiag-gui/ui/icons/LICENSE).
 
-Licencje pozostałych zależności będą wypisane na ekranie „O programie” (generowane przy budowie).
